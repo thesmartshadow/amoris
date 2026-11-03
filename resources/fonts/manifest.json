@@ -1,0 +1,112 @@
+{
+ "Alexandria": [
+  {
+   "file": "alexandria/alexandria-arabic-100-900.woff2",
+   "subset": "arabic",
+   "weight": "100 900",
+   "bytes": 31348
+  },
+  {
+   "file": "alexandria/alexandria-latin-100-900.woff2",
+   "subset": "latin",
+   "weight": "100 900",
+   "bytes": 30140
+  }
+ ],
+ "Readex Pro": [
+  {
+   "file": "readex-pro/readex-pro-arabic-160-700.woff2",
+   "subset": "arabic",
+   "weight": "160 700",
+   "bytes": 22864
+  },
+  {
+   "file": "readex-pro/readex-pro-latin-160-700.woff2",
+   "subset": "latin",
+   "weight": "160 700",
+   "bytes": 31428
+  }
+ ],
+ "Lexend Zetta": [
+  {
+   "file": "lexend-zetta/lexend-zetta-latin-100-900.woff2",
+   "subset": "latin",
+   "weight": "100 900",
+   "bytes": 45404
+  }
+ ],
+ "Syncopate": [
+  {
+   "file": "syncopate/syncopate-latin-400.woff2",
+   "subset": "latin",
+   "weight": "400",
+   "bytes": 32344
+  },
+  {
+   "file": "syncopate/syncopate-latin-700.woff2",
+   "subset": "latin",
+   "weight": "700",
+   "bytes": 17432
+  }
+ ],
+ "Reem Kufi": [
+  {
+   "file": "reem-kufi/reem-kufi-arabic-400-700.woff2",
+   "subset": "arabic",
+   "weight": "400 700",
+   "bytes": 12348
+  },
+  {
+   "file": "reem-kufi/reem-kufi-latin-400-700.woff2",
+   "subset": "latin",
+   "weight": "400 700",
+   "bytes": 20356
+  }
+ ],
+ "IBM Plex Sans Arabic": [
+  {
+   "file": "ibm-plex-sans-arabic/ibm-plex-sans-arabic-arabic-400.woff2",
+   "subset": "arabic",
+   "weight": "400",
+   "bytes": 42848
+  },
+  {
+   "file": "ibm-plex-sans-arabic/ibm-plex-sans-arabic-latin-400.woff2",
+   "subset": "latin",
+   "weight": "400",
+   "bytes": 19164
+  },
+  {
+   "file": "ibm-plex-sans-arabic/ibm-plex-sans-arabic-arabic-500.woff2",
+   "subset": "arabic",
+   "weight": "500",
+   "bytes": 45296
+  },
+  {
+   "file": "ibm-plex-sans-arabic/ibm-plex-sans-arabic-latin-500.woff2",
+   "subset": "latin",
+   "weight": "500",
+   "bytes": 20088
+  },
+  {
+   "file": "ibm-plex-sans-arabic/ibm-plex-sans-arabic-arabic-600.woff2",
+   "subset": "arabic",
+   "weight": "600",
+   "bytes": 45688
+  },
+  {
+   "file": "ibm-plex-sans-arabic/ibm-plex-sans-arabic-latin-600.woff2",
+   "subset": "latin",
+   "weight": "600",
+   "bytes": 20500
+  }
+ ],
+ "Josefin Sans": [
+  {
+   "file": "josefin-sans/josefin-sans-latin-100-700.woff2",
+   "subset": "latin",
+   "weight": "100 700",
+   "bytes": 28528
+  }
+ ]
+}

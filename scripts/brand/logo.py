@@ -163,6 +163,26 @@ def monogram(p: dict | None = None) -> tuple[list[list[Pt]], float]:
     return polys, width
 
 
+def monogram_lines() -> tuple[list[list[Pt]], float, float]:
+    """Centrelines of the monogram (same constants as `monogram`) for the line-draw animation.
+    Returns (polylines in H units centred on x = 0, stroke width, total width)."""
+    w = MONO_STROKE
+    t = math.radians(LEG_ANGLE)
+    apex_c = 1 - (w / 2) / math.sin(math.radians(90 - LEG_ANGLE))
+    corner = (apex_c - w / 2) / math.tan(t)
+    outer = [(-MONO_FOOT_END, w / 2), (-corner, w / 2), (0.0, apex_c), (corner, w / 2), (MONO_FOOT_END, w / 2)]
+    lines = [outer]
+    for sgn in (1, -1):
+        # from where the inner leg meets the opposite outer leg's centreline, down to its end
+        top_y = (apex_c + MONO_CROSS) / 2                     # centreline intersection with the opposite leg
+        top_x = sgn * (top_y - MONO_CROSS) / math.tan(t)
+        end_y = MONO_INNER_END if MONO_INNER_CUT == 'perp' else 0.0
+        end_x = -sgn * (MONO_CROSS - end_y) / math.tan(t)
+        lines.append([(top_x, top_y), (end_x, end_y)])
+    _, width = monogram()
+    return lines, w, width
+
+
 def frame() -> tuple[list[list[Pt]], float, float]:
     """Hairline rectangle (outer + Hole); returns (polygons, width, height) in monogram units."""
     fw = FRAME_W
@@ -395,6 +415,11 @@ def write_outputs() -> None:
         (brand / f'{name}.svg').write_text(svg(vw, vh, d, titles[name]))
         const = ''.join(part.capitalize() for part in name.split('-'))
         ts.append(f"export const {const[0].lower() + const[1:]}: LogoShape = {{\n    viewBox: '0 0 {vw:.2f} {vh:.2f}',\n    d: '{d}',\n}};\n")
+    lines, sw, mw = monogram_lines()
+    U = 1000.0
+    ds = ["M" + " L".join(f"{(x + mw / 2) * U:.2f} {(1 - y) * U:.2f}" for x, y in pl) for pl in lines]
+    ts.append("// Centrelines for the monogram line-draw (stroke, square caps, mitred joins).")
+    ts.append(f"export const monogramLines = {{\n    viewBox: '0 0 {mw * U:.2f} {U:.2f}',\n    strokeWidth: {sw * U:.2f},\n    paths: [\n" + ''.join(f"        '{d}',\n" for d in ds) + "    ],\n};\n")
     target = ROOT / 'resources/js/components/brand/logo-paths.ts'
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text('\n'.join(ts))

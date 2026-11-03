@@ -1,0 +1,89 @@
+// Sheet (cart drawer) and Dialog on Radix Dialog, restyled. Overlays are the
+// only elevated surfaces (one soft shadow); motion is a fade only.
+import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { XIcon } from 'lucide-react';
+import type { ComponentProps, ReactNode } from 'react';
+import { cn } from '@/lib/utils';
+
+export const Overlay = DialogPrimitive.Root;
+export const OverlayTrigger = DialogPrimitive.Trigger;
+export const OverlayClose = DialogPrimitive.Close;
+
+function Backdrop() {
+    return (
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-ink-900/45 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+    );
+}
+
+/** Side sheet at the inline end (left in Arabic, right in English). */
+export function SheetContent({
+    title,
+    closeLabel,
+    children,
+    className,
+}: {
+    title: string;
+    closeLabel: string;
+    children: ReactNode;
+    className?: string;
+}) {
+    return (
+        <DialogPrimitive.Portal>
+            <Backdrop />
+            <DialogPrimitive.Content
+                className={cn(
+                    'fixed inset-y-0 end-0 z-50 flex w-full max-w-md flex-col border-s border-ink-600 bg-ivory-50 text-ink-900 shadow-2xl outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0',
+                    className,
+                )}
+            >
+                <div className="flex min-h-16 items-center justify-between border-b border-sand-300 ps-6 pe-2">
+                    <DialogPrimitive.Title className="font-display text-xl">
+                        {title}
+                    </DialogPrimitive.Title>
+                    <DialogPrimitive.Close
+                        aria-label={closeLabel}
+                        className="grid size-11 place-items-center outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-foil-500"
+                    >
+                        <XIcon className="size-5" />
+                    </DialogPrimitive.Close>
+                </div>
+                <DialogPrimitive.Description className="sr-only">
+                    {title}
+                </DialogPrimitive.Description>
+                <div className="flex-1 overflow-y-auto">{children}</div>
+            </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+    );
+}
+
+export function DialogContent({
+    title,
+    description,
+    children,
+    className,
+    ...props
+}: Omit<ComponentProps<typeof DialogPrimitive.Content>, 'title'> & {
+    title: string;
+    description: string;
+}) {
+    return (
+        <DialogPrimitive.Portal>
+            <Backdrop />
+            <DialogPrimitive.Content
+                className={cn(
+                    'fixed start-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-y-1/2 gap-4 border-t border-foil-500 bg-ivory-50 p-6 text-ink-900 shadow-2xl outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 ltr:-translate-x-1/2 rtl:translate-x-1/2',
+                    className,
+                )}
+                {...props}
+            >
+                <DialogPrimitive.Title className="font-display text-xl">
+                    {title}
+                </DialogPrimitive.Title>
+                <DialogPrimitive.Description className="text-base text-ink-600">
+                    {description}
+                </DialogPrimitive.Description>
+                {children}
+            </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+    );
+}

@@ -28,7 +28,17 @@ export default defineConfig({
             formVariants: true,
         }),
     ]),
+    // Runs in the `node` compose service: the browser reaches it on
+    // localhost:5173, the app container on node:5173 (Inertia dev SSR).
     server: {
+        host: '0.0.0.0',
+        port: 5173,
+        strictPort: true,
+        origin: 'http://localhost:5173',
+        allowedHosts: ['node'],
+        hmr: {
+            host: 'localhost',
+        },
         watch: {
             ignored: [
                 '**/.agents/**',

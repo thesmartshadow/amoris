@@ -44,3 +44,6 @@ yarn-error.log
 /opencode.jsonc
 /.claude/settings.local.json
 /.claude/worktrees
+/storage/playwright
+/playwright-report
+/test-results

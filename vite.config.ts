@@ -34,7 +34,8 @@ export default defineConfig({
         host: '0.0.0.0',
         port: 5173,
         strictPort: true,
-        origin: 'http://localhost:5173',
+        // No `origin`: laravel-vite-plugin would use it as the CORS allow-list
+        // and block the app (localhost:8080). The hot URL comes from hmr.host.
         allowedHosts: ['node'],
         hmr: {
             host: 'localhost',

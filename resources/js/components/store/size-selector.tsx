@@ -2,6 +2,8 @@
 // sold-out sizes stay visible, disabled, labelled «نفد».
 import { usePage } from '@inertiajs/react';
 import { useId } from 'react';
+import { formatNumber } from '@/lib/format-price';
+import type { DigitStyle } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -11,10 +13,12 @@ export function SizeSelector({
     sizes,
     value,
     onChange,
+    digits = 'latin',
 }: {
     sizes: SizeOption[];
     value: number;
     onChange: (ml: number) => void;
+    digits?: DigitStyle;
 }) {
     const t = useT();
     const { locale } = usePage().props;
@@ -58,10 +62,7 @@ export function SizeSelector({
                                     !s.inStock && 'line-through',
                                 )}
                             >
-                                {s.ml.toLocaleString(
-                                    locale === 'ar' ? 'ar-IQ' : 'en',
-                                    { numberingSystem: 'latn' },
-                                )}{' '}
+                                {formatNumber(s.ml, locale, digits)}{' '}
                                 {t('store.size.unit')}
                             </span>
                             {!s.inStock && (

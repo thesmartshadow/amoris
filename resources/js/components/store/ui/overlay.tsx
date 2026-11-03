@@ -32,7 +32,7 @@ export function SheetContent({
             <Backdrop />
             <DialogPrimitive.Content
                 className={cn(
-                    'fixed inset-y-0 end-0 z-50 flex w-full max-w-md flex-col border-s border-ink-600 bg-ivory-50 text-ink-900 shadow-2xl outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0',
+                    'fixed inset-y-0 end-0 z-50 flex w-full max-w-md flex-col border-s border-ink-600 bg-ivory-50 text-ink-900 shadow-overlay outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0',
                     className,
                 )}
             >
@@ -71,7 +71,7 @@ export function DialogContent({
             <Backdrop />
             <DialogPrimitive.Content
                 className={cn(
-                    'fixed start-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-y-1/2 gap-4 border-t border-foil-500 bg-ivory-50 p-6 text-ink-900 shadow-2xl outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 ltr:-translate-x-1/2 rtl:translate-x-1/2',
+                    'fixed start-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-y-1/2 gap-4 border-t border-foil-500 bg-ivory-50 p-6 text-ink-900 shadow-overlay outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 ltr:-translate-x-1/2 rtl:translate-x-1/2',
                     className,
                 )}
                 {...props}

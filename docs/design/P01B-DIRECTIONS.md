@@ -22,7 +22,7 @@ Legend for wireframes (RTL: start = right): `▓` navy field · `▒` wine field
 │▒      ⌂ ⌂ ⌂ (3 bottles)   │للجنسين│▓      ⌂ ⌂ ⌂                     │
 └──────────────────────────┴──────┴─────────────────────────────────┘
 ```
-(RTL: the men's panel sits at the start/right, as on the box's front face.) Hover/focus widens a panel to ~60% and reveals its three featured bottles.
+(RTL: the men's panel sits at the start/right, as on the box's front face.) Each panel is one link; hover/focus lifts its featured bottles. The spine is drawn as the box's fold (two foil fold lines, the tuck-slot dieline rectangles) and carries «للجنسين» as a full button. At 390 the two boxes sit side by side with the spine as a band below, so products reach the first viewport.
 
 **Mobile (390):** panels stack (رجالي first), the spine becomes a 48px band between them with the monogram and the للجنسين link — the box folded flat.
 ```
@@ -33,8 +33,8 @@ Legend for wireframes (RTL: start = right): `▓` navy field · `▒` wine field
 │▒ ·نسائي· │
 │▒ عطور نسائية [تصفّح] ⌂⌂ │
 ```
-**Devices:** both fields + pinstripe, foil spine hairline, monogram, middot labels, section index `٠١` on the spine. **Foil budget:** spine line + monogram + 2 CTA borders ≈ 2–3% of viewport.
-**Motion moment:** panel widen on hover/focus (flex-basis via `transform: scaleX` on a backdrop layer, `--dur-3`). **Reduced:** no widening; focus shows the foil frame only.
+**Devices:** both fields + pinstripe, foil spine hairline, monogram, middot labels, section index `٠١` on the spine. **Foil budget (measured, critic round 1):** ≈1.2% at 1440; at 390 the CTAs are bordered (no fill) to stay well under 5%.
+**Motion moment:** the monogram line-draw on the spine (once); hover/focus lifts the panel's bottles (transform only). **Reduced:** static monogram, no lift.
 **Risks:** two heavy dark fields above the fold can feel closed → keep the paper (ivory) catalogue immediately below; featured bottles depend on real photos → placeholders sized on a fixed 4:5 frame so the swap is safe; Arabic heading on dark fields needs ivory text at ≥ 13:1 (ok).
 
 ## 2. Unfold (الانفتاح)

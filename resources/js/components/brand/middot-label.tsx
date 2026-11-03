@@ -40,3 +40,13 @@ export function MiddotLabel({
         </span>
     );
 }
+
+/** Inline dot for running text that may wrap (announcement bar): stays attached to its word. */
+export function InlineMiddot() {
+    return (
+        <span
+            aria-hidden="true"
+            className="mx-[0.35em] inline-block size-[0.22em] bg-current align-middle [clip-path:circle(50%)]"
+        />
+    );
+}

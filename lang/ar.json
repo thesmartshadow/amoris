@@ -15,7 +15,7 @@
     "store.header.menu": "القائمة",
     "store.header.switch_language": "English",
     "store.header.switch_language_label": "التبديل إلى الإنجليزية",
-    "store.hero.index": "٠١",
+    "store.hero.index": "01",
     "store.hero.men_title": "عطور رجالية",
     "store.hero.women_title": "عطور نسائية",
     "store.hero.men_body": "خشبية وحارّة ومنعشة، من دور عالمية.",
@@ -84,5 +84,7 @@
     "lab.components.price": "الأسعار بنمطي الأرقام",
     "lab.components.open_cart": "فتح السلة الفارغة",
     "lab.components.open_dialog": "فتح حوار الإزالة",
-    "lab.components.show_toast": "إظهار الإشعار"
+    "lab.components.show_toast": "إظهار الإشعار",
+    "store.header.switch_language_short": "EN",
+    "store.section.index": "02"
 }

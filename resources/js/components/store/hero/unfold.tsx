@@ -1,12 +1,12 @@
 // Direction 2 — Unfold: the opened box (pinstriped flaps, ivory centre with
 // dieline crop ticks); a closed-box cover opens along the spine once.
 import { usePage } from '@inertiajs/react';
-import { Lockup } from '@/components/brand/logo';
+import { Lockup, MonogramFramed } from '@/components/brand/logo';
 import { useT } from '@/lib/i18n';
 import { Button } from '../ui/button';
 
 function CropTicks() {
-    const tick = 'absolute size-4 border-ink-600';
+    const tick = 'absolute size-4 border-foil-ink';
 
     return (
         <span aria-hidden="true">
@@ -32,7 +32,11 @@ export function UnfoldHero() {
             <div className="field-navy max-lg:h-10" />
             <div className="relative grid justify-items-center gap-6 bg-ivory-50 px-6 py-16 text-center lg:py-24">
                 <CropTicks />
-                <h1 className="max-w-2xl font-display text-4xl leading-tight font-medium text-ink-900 lg:text-5xl">
+                <MonogramFramed
+                    title=""
+                    className="h-20 w-auto text-foil-ink"
+                />
+                <h1 className="max-w-2xl font-display text-4xl font-medium text-ink-900 lg:text-5xl">
                     {t('store.hero.heading')}
                 </h1>
                 <p className="max-w-xl text-lg text-ink-600">
@@ -43,9 +47,7 @@ export function UnfoldHero() {
                         <li key={gender} data-gender={gender}>
                             <Button
                                 asChild
-                                variant={
-                                    gender === 'men' ? 'primary' : 'secondary'
-                                }
+                                variant="secondary"
                                 className="border-t-2 border-t-g-line"
                             >
                                 <a href={`/${locale}#${gender}`}>{t(key)}</a>
@@ -58,9 +60,13 @@ export function UnfoldHero() {
             {/* closed box: decorative cover, opens along the spine once */}
             <div
                 aria-hidden="true"
-                className="unfold-cover absolute inset-0 grid place-items-center field-navy text-foil-500"
+                className="unfold-cover absolute inset-0 field-navy text-foil-500"
             >
-                <Lockup title="" className="h-56 w-auto lg:h-72" />
+                {/* layout lives on an inner wrapper: a display utility here would beat
+                    the reduced-motion `display: none` of unfold-cover */}
+                <div className="grid h-full place-items-center">
+                    <Lockup title="" className="h-56 w-auto lg:h-72" />
+                </div>
             </div>
         </section>
     );

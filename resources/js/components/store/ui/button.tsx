@@ -28,7 +28,8 @@ export const buttonVariants = cva(
                 variant: 'primary',
                 tone: 'field',
                 className:
-                    'foil-sheen border border-foil-500 bg-foil-500 text-navy-900 hover:bg-foil-400',
+                    // bordered on small screens (foil budget at 390), foil material from lg
+                    'foil-sheen border border-foil-500 text-ivory-50 lg:foil lg:text-navy-900',
             },
             {
                 variant: 'secondary',

@@ -25,7 +25,7 @@
 |---|---|---|---|---|
 | P00 Bootstrap & tooling | ✅ done (CI not run: no remote) | phase/00-bootstrap → main, tag p00-done | Opus 5.5 (session) | All gates green locally; SSR dev+prod; hooks proven (live block); MCP: Boost, shadcn, Chrome DevTools. |
 | P01a Brand foundation | ✅ done | phase/01a-brand → main, tag p01a-done | Opus 5.5 | design-critic APPROVE (round 3). Logo = **reconstruction — pending client vector** (LOGO-QUESTIONS.md). Fonts: Alexandria / Readex Pro / Josefin Sans caps / Alexandria tnum prices. |
-| P01b Design directions ★ | ⬜ | | | |
+| P01b Design directions ★ | 🟡 at gate | phase/01b-design | Opus 5.5 | Three directions built in /design-lab; critic loop in progress; recommended: The Two Boxes. |
 | P02 Domain & settings | ⬜ | | | |
 | P03 Admin | ⬜ | | | |
 | P04 Store shell | ⬜ | | | |
@@ -69,6 +69,9 @@
 - 2026-11-03 — Gender tints raised to ≥1.2:1 vs ivory (men navy-600 12%, women wine-900 10%, unisex foil-500 29%); unisex line → foil-ink; field borders via --line-on-field (≥3:1) — Claude, critic-reviewed
 - 2026-11-03 — Minimum wordmark width 112px (96px fills in at DPR 1) — Claude, critic-reviewed
 - 2026-11-03 — Translations: lang/{ar,en}.json shared by Laravel and React (useT), parity test — Claude
+- 2026-11-03 — P01b Step 1 decided in autonomy mode: all three directions built for comparison; recommendation The Two Boxes (identity = navigation); option B: Unfold (its cover could later layer onto Two Boxes) — Claude, to be confirmed at the ★ gate
+- 2026-11-03 — Store UI primitives built on Radix in components/store/ui instead of editing the kit's components/ui (still used by kit pages until P06) — Claude
+- 2026-11-03 — Two Boxes spine uses the unisex ink field + foil line, so «للجنسين» lives on the spine — Claude
 - 2026-11-03 — `ProfileController` uses `$request->user('web')` — two guards make `user()` Admin|User for Larastan — Claude
 
 
@@ -89,6 +92,9 @@
 - P6: kit auth/settings pages (/login, /register, /settings/*) are English-only and unprefixed; with APP_LOCALE=ar they render dir="rtl" with English text. Localize and move under /{locale}.
 - P4: `resources/js/pages/welcome.tsx` is unused since "/" redirects to /ar; remove with the real store shell.
 - P6: users table still has two_factor_* columns from the kit migration (2FA disabled); drop in P6 if unused.
+- P04: the language switch must preserve the current path (lab links to the other locale's home); header nav/action links are placeholders in the lab.
+- P04/P08: run the monogram line-draw and the unfold cover once per session and honour experience.motion_level / enable_intro_animation (lab plays them on every load; reduced motion already disables them).
+- P06: the kit's own components/ui (dashboard/settings) keep the shadcn look until the account pages are rebuilt on components/store/ui.
 - P05: with Arabic-Indic digits the zero ٠ looks like a dot — size lists (٦٠ · ١٠٠) need another separator («،» or a hairline) in that mode (critic round 2).
 - P02/P07: owner setting `accounts.require_verified_email` (DOMAIN §9, default off) defined in P02, enforced at checkout in P07.
 - P10: composer `setup`/`dev` scripts from the kit assume sqlite/host PHP; replace with Docker-based commands.

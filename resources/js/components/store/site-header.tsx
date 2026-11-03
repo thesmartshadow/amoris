@@ -131,11 +131,16 @@ export function SiteHeader({
                     lang={other}
                     aria-label={t('store.header.switch_language_label')}
                     className={cn(
-                        'hidden min-h-11 items-center px-2 text-sm hover:text-foil-500 lg:inline-flex',
+                        'inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-sm hover:text-foil-500',
                         focus,
                     )}
                 >
-                    {t('store.header.switch_language')}
+                    <span className="lg:hidden">
+                        {t('store.header.switch_language_short')}
+                    </span>
+                    <span className="max-lg:hidden">
+                        {t('store.header.switch_language')}
+                    </span>
                 </a>
                 <span className="hidden lg:contents">
                     <IconAction
@@ -159,7 +164,7 @@ export function SiteHeader({
                     {cartCount > 0 && (
                         <span
                             aria-hidden="true"
-                            className="absolute end-0.5 top-1 grid min-w-5 place-items-center bg-foil-500 px-1 price text-xs text-navy-900"
+                            className="absolute -end-0.5 -top-0.5 grid min-w-5 place-items-center bg-foil-500 px-1 price text-xs text-navy-900"
                         >
                             {cartCount}
                         </span>

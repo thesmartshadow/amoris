@@ -6,12 +6,22 @@ import { HeartIcon } from 'lucide-react';
 import { useState } from 'react';
 import { MiddotLabel } from '@/components/brand/middot-label';
 import { PlaceholderBottle } from '@/components/brand/placeholder-bottle';
+import { formatNumber } from '@/lib/format-price';
+import type { DigitStyle } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
 import type { ProductFixture } from '@/lib/store-fixtures';
 import { cn } from '@/lib/utils';
 import { PriceBlock } from './price-block';
 
-export function ProductCard({ product }: { product: ProductFixture }) {
+export function ProductCard({
+    product,
+    featured = false,
+    digits = 'latin',
+}: {
+    product: ProductFixture;
+    featured?: boolean;
+    digits?: DigitStyle;
+}) {
     const t = useT();
     const { locale } = usePage().props;
     const [wished, setWished] = useState(false);
@@ -21,14 +31,17 @@ export function ProductCard({ product }: { product: ProductFixture }) {
     const shown = (inStock ? available : product.sizes).reduce((a, b) =>
         b.price < a.price ? b : a,
     );
-    const sizes = product.sizes.map((s) => s.ml).join(' · ');
+    const sizes = product.sizes
+        .map((s) => formatNumber(s.ml, locale, digits))
+        .join(' · ');
 
     return (
         <article
             data-gender={product.gender}
             className="group relative grid content-start gap-3"
         >
-            <div className="foil-sheen relative aspect-4/5 border-t border-g-line bg-g-tint">
+            {/* the monogram's hairline frame (DESIGN §6) inset on the backdrop */}
+            <div className="foil-sheen relative aspect-4/5 border-t border-g-line bg-g-tint outline outline-1 -outline-offset-8 outline-g-line/50">
                 <PlaceholderBottle
                     shape={product.shape}
                     label={t('store.card.placeholder')}
@@ -57,7 +70,12 @@ export function ProductCard({ product }: { product: ProductFixture }) {
                 >
                     {product.brand}
                 </bdi>
-                <h3 className="line-clamp-2 font-display text-lg leading-snug text-ink-900">
+                <h3
+                    className={cn(
+                        'line-clamp-2 font-display text-ink-900',
+                        featured ? 'text-2xl lg:text-3xl' : 'text-lg',
+                    )}
+                >
                     <Link
                         href={`/${locale}#product-${product.id}`}
                         className="outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:outline focus-visible:after:outline-1 focus-visible:after:outline-offset-2 focus-visible:after:outline-foil-500"
@@ -71,7 +89,12 @@ export function ProductCard({ product }: { product: ProductFixture }) {
                 <p className="text-sm text-ink-600">
                     {t('store.card.sizes', { sizes })}
                 </p>
-                <PriceBlock price={shown.price} compareAt={shown.compareAt} />
+                <PriceBlock
+                    price={shown.price}
+                    compareAt={shown.compareAt}
+                    digits={digits}
+                    size={featured ? 'lg' : 'md'}
+                />
                 <div className="flex items-center justify-between gap-2">
                     <span
                         className={cn(

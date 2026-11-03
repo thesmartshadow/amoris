@@ -32,7 +32,7 @@ export function AddedToast({ name }: { name: string }) {
     return (
         <div
             role="status"
-            className="flex w-full max-w-sm items-center justify-between gap-4 border-t border-foil-500 bg-ivory-50 py-3 ps-4 pe-2 text-ink-900 shadow-2xl"
+            className="flex w-full max-w-sm items-center justify-between gap-4 border-t border-foil-500 bg-ivory-50 py-3 ps-4 pe-2 text-ink-900 shadow-overlay"
         >
             <span className="text-sm">{t('store.toast.added', { name })}</span>
             <Button asChild variant="text" className="px-3 text-sm">

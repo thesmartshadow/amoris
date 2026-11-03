@@ -1,6 +1,7 @@
 // P01b design lab: shared store components under the recommended direction.
 // Overlays are shown as static previews (for screenshots) plus live triggers.
 import { Head, usePage } from '@inertiajs/react';
+import { XIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { AnnouncementBar } from '@/components/store/announcement-bar';
@@ -243,13 +244,21 @@ export default function ComponentsLab() {
 
                     {/* static previews of the open states */}
                     <div className="grid items-start gap-8 lg:grid-cols-3">
-                        <div className="border border-ink-600 bg-ivory-50 shadow-2xl">
-                            <div className="flex min-h-16 items-center border-b border-sand-300 px-6 font-display text-xl">
-                                {t('store.cart.title')}
+                        <div className="border border-ink-600 bg-ivory-50 shadow-overlay">
+                            <div className="flex min-h-16 items-center justify-between border-b border-sand-300 ps-6 pe-2">
+                                <span className="font-display text-xl">
+                                    {t('store.cart.title')}
+                                </span>
+                                <span
+                                    aria-hidden="true"
+                                    className="grid size-11 place-items-center"
+                                >
+                                    <XIcon className="size-5" />
+                                </span>
                             </div>
                             <EmptyCart />
                         </div>
-                        <div className="grid gap-4 border-t border-foil-500 bg-ivory-50 p-6 shadow-2xl">
+                        <div className="grid gap-4 border-t border-foil-500 bg-ivory-50 p-6 shadow-overlay">
                             <p className="font-display text-xl">
                                 {t('store.dialog.remove_title')}
                             </p>

@@ -41,7 +41,7 @@ export function ProductHeader({
                 <div
                     role="img"
                     aria-label={`${name} — ${t('store.product.image_n', { n: image + 1 })}`}
-                    className="relative aspect-4/5 border-t border-g-line bg-g-tint"
+                    className="relative aspect-square border-t border-g-line bg-g-tint lg:aspect-4/5"
                 >
                     <PlaceholderBottle
                         shape={product.shape}
@@ -89,7 +89,7 @@ export function ProductHeader({
                 />
                 <Monogram
                     title=""
-                    className="relative h-6 w-auto bg-navy-900 px-2 lg:h-8 lg:px-0 lg:py-2"
+                    className="relative h-7 w-auto bg-navy-900 px-2 lg:h-10 lg:px-0 lg:py-1"
                 />
             </div>
 
@@ -126,6 +126,7 @@ export function ProductHeader({
                     sizes={product.sizes}
                     value={ml}
                     onChange={setMl}
+                    digits={digits}
                 />
 
                 <div className="flex flex-wrap items-end gap-3">
@@ -169,7 +170,7 @@ export function ProductHeader({
                             </button>
                         </div>
                     </div>
-                    <Button className="min-w-48 flex-1">
+                    <Button className="min-w-48 flex-1 max-lg:hidden">
                         {t('store.product.add_to_cart')}
                     </Button>
                     <Button
@@ -212,6 +213,17 @@ export function ProductHeader({
                         ))}
                     </dl>
                 )}
+            </div>
+            {/* mobile: add-to-cart stays within thumb reach while the header is in view */}
+            <div className="sticky bottom-0 z-20 flex items-center justify-between gap-4 border-t border-foil-500 bg-ivory-50 px-4 py-2 shadow-overlay lg:hidden">
+                <PriceBlock
+                    price={size.price}
+                    compareAt={size.compareAt}
+                    digits={digits}
+                />
+                <Button className="min-h-12 flex-1">
+                    {t('store.product.add_to_cart')}
+                </Button>
             </div>
         </section>
     );

@@ -84,5 +84,7 @@
     "lab.components.price": "Prices in both digit styles",
     "lab.components.open_cart": "Open the empty cart",
     "lab.components.open_dialog": "Open the remove dialog",
-    "lab.components.show_toast": "Show the toast"
+    "lab.components.show_toast": "Show the toast",
+    "store.header.switch_language_short": "ع",
+    "store.section.index": "02"
 }

@@ -1,6 +1,6 @@
 // Direction 1 — The Two Boxes: the navy and wine boxes side by side, joined by
-// the spine (ink field + foil line, where «للجنسين» lives). Choosing a panel is
-// choosing a collection.
+// the spine — drawn as the box's fold (foil fold lines, tuck-slot dielines) and
+// carrying the third choice, «للجنسين». Each panel is one link to its collection.
 import { usePage } from '@inertiajs/react';
 import { MonogramDraw } from '@/components/brand/monogram-draw';
 import { MiddotLabel } from '@/components/brand/middot-label';
@@ -39,6 +39,9 @@ const panels: Panel[] = [
     },
 ];
 
+const stretched =
+    "after:absolute after:inset-0 after:content-[''] focus-visible:after:outline focus-visible:after:outline-1 focus-visible:after:-outline-offset-8 focus-visible:after:outline-foil-500";
+
 function BoxPanel({ panel }: { panel: Panel }) {
     const t = useT();
     const { locale } = usePage().props;
@@ -47,24 +50,35 @@ function BoxPanel({ panel }: { panel: Panel }) {
         <div
             className={cn(
                 panel.field,
-                'group relative grid content-between gap-8 overflow-hidden p-6 text-ivory-50 lg:min-h-[34rem] lg:p-12',
+                'group relative grid content-between gap-6 overflow-hidden p-4 text-ivory-50 lg:min-h-[34rem] lg:gap-8 lg:p-12',
             )}
         >
-            <div className="grid max-w-md justify-items-start gap-4">
+            <div className="grid justify-items-start gap-3 lg:gap-4">
                 <MiddotLabel className="text-sm text-foil-500">
                     {t(`store.collections.${panel.gender}`)}
                 </MiddotLabel>
-                <h2 className="font-display text-4xl font-medium lg:text-5xl">
+                <h2 className="font-display text-2xl font-medium text-balance lg:text-5xl">
                     {t(panel.title)}
                 </h2>
-                <p className="text-base text-ivory-100">{t(panel.body)}</p>
-                <Button asChild tone="field">
-                    <a href={`/${locale}#${panel.gender}`}>{t(panel.cta)}</a>
+                <p className="max-w-md text-base text-ivory-100 max-lg:hidden">
+                    {t(panel.body)}
+                </p>
+                <Button
+                    asChild
+                    tone="field"
+                    className="mt-1 px-5 focus-visible:outline-none lg:px-8"
+                >
+                    <a
+                        href={`/${locale}#${panel.gender}`}
+                        className={stretched}
+                    >
+                        {t(panel.cta)}
+                    </a>
                 </Button>
             </div>
             <div
                 aria-hidden="true"
-                className="flex items-end justify-end gap-4 text-ivory-100 transition-transform duration-(--dur-3) ease-out group-focus-within:-translate-y-2 group-hover:-translate-y-2 motion-reduce:transition-none"
+                className="flex items-end justify-end gap-4 text-ivory-100 transition-transform duration-(--dur-3) ease-out group-focus-within:-translate-y-2 group-hover:-translate-y-2 motion-reduce:transition-none max-lg:hidden"
             >
                 {panel.bottles.map((shape, i) => (
                     <PlaceholderBottle
@@ -72,7 +86,7 @@ function BoxPanel({ panel }: { panel: Panel }) {
                         shape={shape}
                         className={cn(
                             'w-auto opacity-80',
-                            i === 1 ? 'h-36 lg:h-44' : 'h-28 lg:h-36',
+                            i === 1 ? 'h-44' : 'h-36',
                         )}
                     />
                 ))}
@@ -81,30 +95,51 @@ function BoxPanel({ panel }: { panel: Panel }) {
     );
 }
 
+/** Tuck-slot marks from the packaging dieline (the rectangles across the spine). */
+function TuckSlots() {
+    const slot =
+        'absolute inset-x-[18%] h-10 border border-line-on-field opacity-60';
+
+    return (
+        <span aria-hidden="true" className="max-lg:hidden">
+            <span className={`${slot} top-[14%]`} />
+            <span className={`${slot} top-[46%]`} />
+            <span className={`${slot} bottom-[12%]`} />
+        </span>
+    );
+}
+
 export function TwoBoxesHero() {
     const t = useT();
     const { locale } = usePage().props;
 
     return (
-        <section className="grid lg:grid-cols-[13fr_var(--spine)_13fr]">
+        <section className="grid grid-cols-2 lg:grid-cols-[13fr_var(--spine)_13fr]">
             <h1 className="sr-only">{t('store.hero.heading')}</h1>
             <BoxPanel panel={panels[0]} />
             <div
                 data-gender="unisex"
-                className="relative flex items-center justify-between gap-4 bg-ink-900 px-4 text-foil-500 max-lg:h-12 lg:flex-col lg:justify-start lg:gap-8 lg:px-0 lg:py-10"
+                className="relative col-span-2 row-start-2 flex items-center justify-between gap-3 border-y border-foil-500/60 bg-ink-900 px-4 py-2 text-foil-500 lg:col-span-1 lg:row-start-auto lg:flex-col lg:justify-center lg:gap-8 lg:border-x lg:border-y-0 lg:px-0 lg:py-10"
             >
-                <span
-                    aria-hidden="true"
-                    className="absolute inset-x-0 top-1/2 h-px bg-foil-500 opacity-50 lg:inset-x-auto lg:inset-y-0 lg:start-1/2 lg:h-auto lg:w-px"
-                />
-                <MonogramDraw className="relative h-7 w-auto bg-ink-900 px-1 lg:h-10 lg:px-0 lg:py-2" />
-                <a
-                    href={`/${locale}#unisex`}
-                    className="relative bg-ink-900 px-2 text-sm text-ivory-50 underline-offset-4 outline-none hover:text-foil-500 hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-foil-500 lg:py-2"
+                <TuckSlots />
+                <MonogramDraw className="relative h-8 w-auto bg-ink-900 lg:h-10 lg:py-1" />
+                <Button
+                    asChild
+                    tone="field"
+                    variant="secondary"
+                    className="relative bg-ink-900 px-4 lg:px-2"
                 >
-                    {t('store.collections.unisex')}
-                </a>
-                <span className="relative bg-ink-900 px-2 price text-xs text-foil-500 lg:mt-auto lg:py-2">
+                    <a
+                        href={`/${locale}#unisex`}
+                        aria-label={t('store.hero.browse_unisex')}
+                    >
+                        {t('store.collections.unisex')}
+                    </a>
+                </Button>
+                <span
+                    lang="en"
+                    className="relative bg-ink-900 label-caps text-sm text-foil-500 lg:py-1"
+                >
                     {t('store.hero.index')}
                 </span>
             </div>

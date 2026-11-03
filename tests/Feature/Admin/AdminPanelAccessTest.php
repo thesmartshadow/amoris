@@ -3,10 +3,7 @@
 use App\Models\Admin;
 use App\Models\User;
 use Filament\Auth\Pages\Login;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-
-uses(RefreshDatabase::class);
 
 test('admin login page renders', function () {
     $this->get('/admin/login')->assertOk();

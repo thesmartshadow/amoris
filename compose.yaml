@@ -81,6 +81,7 @@ services:
     volumes:
       # PostgreSQL 18+ images: PGDATA is /var/lib/postgresql/18/docker, mount the parent.
       - pgdata:/var/lib/postgresql
+      - ./docker/postgres/initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s

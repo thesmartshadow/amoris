@@ -163,3 +163,9 @@
     text-transform: uppercase;
     letter-spacing: 0.18em; /* design-ok: latin-only */
 }
+/* Numeric columns align on the units digit: physical right in both directions on purpose
+   (Arabic-Indic digits are proportional, so `end` in RTL would rag the units). */
+@utility num-col {
+    text-align: right; /* design-ok: numbers keep the units digit at the physical right */
+    unicode-bidi: plaintext;
+}

@@ -8,8 +8,8 @@ Rule applied: where the raster is ambiguous, the simpler interpretation was buil
 |---|---|---|---|---|
 | 1 | Monogram inner strokes | measured 58–61° vs outer legs 64° (±4° at this resolution) | parallel to the outer legs, 64° | Are the inner strokes exactly parallel to the outer legs? |
 | 2 | Monogram feet vs legs | feet read 3.5–4 px thick, legs 4.5–5.4 px | one stroke weight (0.05 H) everywhere | One weight, or thinner feet? |
-| 3 | Marks under the feet | 1-px ticks under each foot bar | read as the inner legs' ends (design-critic round 1); inner legs now run to the base | Do the inner legs reach the base line? |
-| 4 | Inner leg ends | legs reach the base | cut flush with the base line (IoU 0.677 vs 0.673 for a perpendicular end above it) | Flush with the base, or a perpendicular end? |
+| 3 | Marks under the feet | 1-px ticks under each foot bar | omitted; critic round 1 read them as inner-leg ends, round 2's pixel profile shows the inner legs taper and stop ≈2 px above the base | Notch / tick, or do the inner legs reach the base? |
+| 4 | Inner leg ends | taper, end ≈2 px above the base (critic round 2 profile) | square (perpendicular) end at 0.065 H, per the brief; the flush-to-base variant scored +0.004 IoU (noise) and is kept as `MONO_INNER_CUT='baseline'` | Flush with the base, or a square end above it? |
 | 5 | Frame line | ≈ 0.6 × monogram stroke, ratio 1 : 1.452 | as measured | Exact line weight and ratio |
 | 6 | Wordmark A angle | box 1.11 C ⇒ legs ≈ 61° | 61° (not the monogram's 64°) | Same angle as the monogram? |
 | 7 | Wordmark A inner stroke | short stroke parallel to the left leg from ≈ 0.41 C, plus a left foot | stroke + foot bar (monogram device) | Confirm construction |
@@ -24,4 +24,4 @@ Rule applied: where the raster is ambiguous, the simpler interpretation was buil
 
 When the vector arrives: replace the generated SVGs and `resources/js/components/brand/logo-paths.ts` from it, keep the component API (`Monogram`, `MonogramFramed`, `Wordmark`, `WordmarkFragrance`, `Lockup`).
 
-Not adopted from design-critic round 1: "outer feet 2–3 px too short" — the refit puts the foot end at 0.204 H, matching the pixel map (foot ends at x = 319 px).
+| 16 | Foot length | least-squares fit: inner foot end at 0.204 H (pixel map row 490: left foot ink to x = 319); critic round 2 reads the anti-aliased tips ≈2 px longer | fitted value 0.204 H | Exact foot length |

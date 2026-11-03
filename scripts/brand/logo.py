@@ -35,7 +35,7 @@ MONO_STROKE = 0.05          # monogram stroke / monogram height H
 MONO_CROSS = 0.250           # inner crossing (centerline) height / H
 MONO_FOOT_END = 0.204       # foot inner end, distance from centre / H
 MONO_INNER_END = 0.065      # inner legs' centreline end height / H (when cut perpendicular)
-MONO_INNER_CUT = 'baseline' # 'baseline': inner legs run to the base, cut flush with it; 'perp': square end above the base
+MONO_INNER_CUT = 'perp'     # 'baseline': inner legs run to the base, cut flush with it; 'perp': square end above the base
 
 FRAME_RATIO = 1.452         # frame outer height / width
 FRAME_STROKE = 0.6          # frame line / monogram stroke

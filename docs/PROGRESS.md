@@ -65,7 +65,7 @@
 - 2026-11-03 — Tokens: --foil-500 #c8a588 with shadow/highlight stops, stripe 27°/7px/3.5%, not mirrored in RTL; DESIGN §1 contrast corrected (gold on ivory 2.13) — Ali (approved measurements)
 - 2026-11-03 — Fonts: Alexandria (AR display) + Readex Pro (text, AR + EN) + Josefin Sans caps (Latin labels) + Alexandria tabular digits for prices — design-critic hybrid; Readex has no tnum, Reem Kufi collapses word spaces. Option B (unbuilt): A1 as specimened (Lexend Zetta labels) — Claude, critic-reviewed
 - 2026-11-03 — Kit's Bunny-hosted Instrument Sans and @fonts removed (third-party request; replaced by self-hosted fonts) — Claude
-- 2026-11-03 — Logo: inner legs run to the base (IoU 0.677 vs 0.673); tagline uniform tracking between measured middots (IoU 0.304; raw centres 0.342 but uneven = option B); critic's "feet 2–3px short" not adopted (refit 0.204 H matches the pixel map) — Claude, critic-reviewed
+- 2026-11-03 — Logo: inner legs keep the square end above the base per the brief (critic round 2 pixel profile; flush-to-base variant = option B); tagline uniform tracking between measured middots (IoU 0.304; raw centres 0.342 but uneven = option B); critic's "feet 2–3px short" not adopted (refit 0.204 H matches the pixel map) — Claude, critic-reviewed
 - 2026-11-03 — Gender tints raised to ≥1.2:1 vs ivory (men navy-600 12%, women wine-900 10%, unisex foil-500 29%); unisex line → foil-ink; field borders via --line-on-field (≥3:1) — Claude, critic-reviewed
 - 2026-11-03 — Translations: lang/{ar,en}.json shared by Laravel and React (useT), parity test — Claude
 - 2026-11-03 — `ProfileController` uses `$request->user('web')` — two guards make `user()` Admin|User for Larastan — Claude
@@ -88,6 +88,7 @@
 - P6: kit auth/settings pages (/login, /register, /settings/*) are English-only and unprefixed; with APP_LOCALE=ar they render dir="rtl" with English text. Localize and move under /{locale}.
 - P4: `resources/js/pages/welcome.tsx` is unused since "/" redirects to /ar; remove with the real store shell.
 - P6: users table still has two_factor_* columns from the kit migration (2FA disabled); drop in P6 if unused.
+- P05: with Arabic-Indic digits the zero ٠ looks like a dot — size lists (٦٠ · ١٠٠) need another separator («،» or a hairline) in that mode (critic round 2).
 - P02/P07: owner setting `accounts.require_verified_email` (DOMAIN §9, default off) defined in P02, enforced at checkout in P07.
 - P10: composer `setup`/`dev` scripts from the kit assume sqlite/host PHP; replace with Docker-based commands.
 

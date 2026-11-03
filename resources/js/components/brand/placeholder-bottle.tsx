@@ -50,8 +50,8 @@ export function PlaceholderBottle({
         <svg
             viewBox="0 0 120 252"
             fill="currentColor"
-            role="img"
-            aria-label={`${label} bottle`}
+            aria-hidden="true"
+            data-label={label}
             {...props}
         >
             <ellipse cx="60" cy="242" rx="46" ry="5" fillOpacity="0.14" />

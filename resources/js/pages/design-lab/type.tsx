@@ -19,7 +19,7 @@ type Pairing = {
 // P01a: the adopted pairing first, then the specimens it was chosen from (DESIGN.md §5).
 const pairings: Pairing[] = [
     {
-        key: 'Chosen',
+        key: 'Chosen', // shown as «المعتمد» on /ar
         arDisplay: 'Alexandria',
         text: 'Readex Pro',
         latDisplay: 'Josefin Sans',
@@ -146,13 +146,15 @@ function ScriptBlock({ pairing, lang }: { pairing: Pairing; lang: Locale }) {
                     className="grid gap-2 border-t border-g-line bg-g-tint p-5"
                     style={text}
                 >
-                    <span
-                        style={label}
-                        className="label-caps text-xs text-ink-600"
-                        dir="ltr"
-                        lang="en"
-                    >
-                        Dior
+                    <span className="text-xs text-ink-600">
+                        <bdi
+                            dir="ltr"
+                            lang="en"
+                            style={label}
+                            className="label-caps"
+                        >
+                            Dior
+                        </bdi>
                     </span>
                     <span style={heading} className="text-2xl text-ink-900">
                         {t.card.name}
@@ -185,7 +187,7 @@ function ScriptBlock({ pairing, lang }: { pairing: Pairing; lang: Locale }) {
                                     <span
                                         key={p}
                                         style={price}
-                                        className="text-end text-lg text-ink-900 rtl:text-start"
+                                        className="num-col text-lg text-ink-900"
                                     >
                                         {formatPrice(p, lang, d)}
                                     </span>

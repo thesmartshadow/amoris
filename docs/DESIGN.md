@@ -167,7 +167,7 @@ Everything else: opacity/translate ≤ 12px, `--dur-2`, `--ease-out`. Only `tran
 
 - Reconstruct the monogram and wordmark as SVG from **geometry** (lines, angles, stroke widths measured from the image), not auto-trace. Overlay the SVG on the raster at 400% and iterate until edges align; save the overlay diff image as evidence.
 - Mark it "reconstruction — pending client approval" in PROGRESS.md; swap in the original vector file the moment it arrives.
-- Usage: clear space = height of the monogram's "A" foot; min sizes 24px (monogram), 96px (wordmark); foil on dark, `--foil-ink` or navy on light.
+- Usage: clear space = height of the monogram's "A" foot; min sizes 24px (monogram), **112px wide (wordmark)** — at 96px the M's inner V and the A's inner stroke fill in at DPR 1 (P01a lab); foil on dark, `--foil-ink` or navy on light.
 
 ## 14. Design QA rubric (each item pass/fail; P1 needs 100% pass)
 1. Could this screen belong to any other perfume store? (must be **no**) 

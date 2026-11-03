@@ -58,18 +58,33 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     );
 }
 
-/** Dieline annotation (├── 24 px ──┤) under a measured specimen. */
-function Dieline({ children }: { children: ReactNode }) {
-    return (
-        <span
-            dir="ltr"
-            className="flex items-center gap-1 text-xs text-ink-600"
-        >
-            <span aria-hidden="true">├</span>
-            <span aria-hidden="true" className="h-px flex-1 bg-ink-600" />
-            <span className="price">{children}</span>
-            <span aria-hidden="true" className="h-px flex-1 bg-ink-600" />
-            <span aria-hidden="true">┤</span>
+/** Dieline dimension line spanning exactly the measured edge (ticks at both ends). */
+function Dieline({
+    children,
+    vertical = false,
+}: {
+    children: ReactNode;
+    vertical?: boolean;
+}) {
+    return vertical ? (
+        <span className="flex items-stretch gap-1 self-stretch text-xs text-ink-600">
+            <span
+                aria-hidden="true"
+                className="relative w-2 border-y border-ink-600"
+            >
+                <span className="absolute inset-y-0 start-1/2 w-px bg-ink-600" />
+            </span>
+            <span className="self-center price">{children}</span>
+        </span>
+    ) : (
+        <span className="grid gap-1 text-xs text-ink-600">
+            <span
+                aria-hidden="true"
+                className="relative h-2 w-full border-x border-ink-600"
+            >
+                <span className="absolute inset-x-0 top-1/2 h-px bg-ink-600" />
+            </span>
+            <span className="text-center price">{children}</span>
         </span>
     );
 }
@@ -104,15 +119,12 @@ export default function BrandLab() {
                 <Section title={t.sizes}>
                     <div className="flex flex-wrap items-end gap-10 text-navy-900">
                         {[24, 32, 48].map((h) => (
-                            <figure
-                                key={h}
-                                className="grid justify-items-center gap-2"
-                            >
+                            <figure key={h} className="flex gap-2">
                                 <Monogram
                                     style={{ height: h }}
                                     className="w-auto"
                                 />
-                                <Dieline>{h} px</Dieline>
+                                <Dieline vertical>{h} px</Dieline>
                             </figure>
                         ))}
                         {[96, 112].map((w) => (
@@ -150,7 +162,7 @@ export default function BrandLab() {
                             </div>
                             <button
                                 type="button"
-                                className="foil-sheen border border-foil-500 bg-navy-900 px-10 py-3 text-ivory-50 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-foil-500"
+                                className="foil-sheen border border-foil-500 bg-foil-500 px-10 py-3 text-navy-900 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-foil-500"
                             >
                                 {t.cta}
                             </button>
@@ -178,7 +190,10 @@ export default function BrandLab() {
                                     className="h-48 w-auto text-g-field"
                                 />
                                 <figcaption className="grid justify-items-center gap-1">
-                                    <MiddotLabel className="text-sm text-ink-900">
+                                    <MiddotLabel
+                                        latin={locale === 'en'}
+                                        className="text-sm text-ink-900"
+                                    >
                                         {t[b.gender]}
                                     </MiddotLabel>
                                     <span className="text-xs text-ink-600">

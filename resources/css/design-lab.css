@@ -1,0 +1,11 @@
+/* Design lab only (P01): specimen fonts and lab helpers. Never imported by storefront pages. */
+@import '../fonts/fonts.css';
+
+.lab-caps {
+    text-transform: uppercase;
+    letter-spacing: 0.24em; /* design-ok: latin-only (Latin labels and brand names) */
+}
+
+.lab-tnum {
+    font-variant-numeric: tabular-nums;
+}

@@ -19,7 +19,35 @@ Measured from the packaging mockup (a screen image, not the print file). Treat a
 | Monogram | two interlocking open triangles (Λ) with feet, inside a hairline rectangle ≈ 1 : 1.45 | Stroke weight ≈ wordmark stroke |
 | Wordmark | geometric caps; A has no crossbar, M has an inner V, R/S are angular; "·FRAGRANCE·" widely tracked with middots | The middot `·` becomes a system device |
 
-Contrast checks (WCAG): gold `#c4a184` on navy = **6.42** ✓, on wine = **4.91** ✓; ivory `#f6f1ea` on navy = 13.67, on wine = 10.44; **gold on ivory = 3.15 ✗** → on light surfaces gold text must use `--foil-ink` (`#7a5c3a`, ≥ 4.5:1) or be ≥ 24px display.
+P01a re-measurement (eroded core pixels, FFT/line-variance for the stripe): navy median `#172746` (stripe phases `#132241`/`#1a2a4a`, token kept `#162443`); wine `#6e113d` (token kept); foil core `#c8a588` (shadow `#bb9373`, highlight `#d0af97`) → `--foil-500 #c8a588`; pinstripe **27°, rising to the right**, period ≈ 6.7 px (1.15 mm print), luminance contrast only 1.05–1.11 → 3.5% opacity, **not mirrored in RTL**.
+
+Contrast checks (WCAG): gold `#c4a184` on navy = **6.42** ✓, on wine = **4.91** ✓ (measured foil core: 6.65 / 5.19); ivory `#f6f1ea` on navy = 13.67, on wine = 10.44. **Gold on ivory = 2.13 ✗ — fails even the 3:1 large-text rule → on light surfaces gold text ALWAYS uses `--foil-ink` (`#7a5c3a`, 5.47:1).** The darkest foil stop on wine is 4.16 ✗ → **no small foil-gradient text on wine** (flat `--foil-500` or ≥ 24px only).
+
+
+### Contrast table (P01a, computed from tokens.css; gender tints approximated in sRGB)
+| Text | Background | Ratio | WCAG | Use |
+|---|---|---|---|---|
+| `--ink-900` | `ivory-50` | 15.39 | AA | body text, headings |
+| `--ink-600` | `ivory-50` | 8.19 | AA | secondary text, captions |
+| `--foil-ink` | `ivory-50` | 5.47 | AA | gold text on paper (labels, prices accent) |
+| `--foil-500` | `ivory-50` | 2.03 | fail | gold on paper — NOT for text |
+| `--ink-900` | `ivory-100` | 14.22 | AA | text on sand panels |
+| `--ink-600` | `ivory-100` | 7.56 | AA | secondary on sand |
+| `--ivory-50` | `navy-900` | 13.67 | AA | text on navy field |
+| `--foil-500` | `navy-900` | 6.72 | AA | gold text/labels on navy |
+| `--ivory-50` | `wine-900` | 10.44 | AA | text on wine field |
+| `--foil-500` | `wine-900` | 5.14 | AA | gold labels on wine (flat foil only) |
+| `--foil-shadow` | `wine-900` | 4.21 | AA large only | darkest foil stop on wine — NOT for small text |
+| `--ivory-50` | `ink-900` | 15.39 | AA | text on unisex ink field |
+| `--foil-500` | `ink-900` | 7.57 | AA | gold on ink field |
+| `--ink-900` | `g-tint men` | 13.39 | AA | card text, men |
+| `--ink-600` | `g-tint men` | 7.12 | AA | card secondary, men |
+| `--ink-900` | `g-tint women` | 13.49 | AA | card text, women |
+| `--ink-600` | `g-tint women` | 7.17 | AA | card secondary, women |
+| `--ink-900` | `g-tint unisex` | 14.25 | AA | card text, unisex |
+| `--ink-600` | `g-tint unisex` | 7.58 | AA | card secondary, unisex |
+| `--navy-900` | `ivory-50` | 13.67 | AA | navy text/icons on paper |
+| `--wine-900` | `ivory-50` | 10.44 | AA | wine text (discount price) on paper |
 
 ## 2. Tokens (starting set — frozen at the end of P1)
 ```css
@@ -67,6 +95,17 @@ Contrast checks (WCAG): gold `#c4a184` on navy = **6.42** ✓, on wine = **4.91*
 - RTL: the grid mirrors; the monogram and Latin wordmark never mirror.
 
 ## 5. Typography — Arabic-first
+**P01a decision (design-critic reviewed; frozen at the P01b gate):**
+
+| Role | Family | Notes |
+|---|---|---|
+| Arabic display | **Alexandria** (variable 100–900) | monoline Kufi geometry matches the line-drawn Λ monogram; clear weight steps |
+| Text — Arabic and English body/headings | **Readex Pro** (variable 160–700) | open apertures at 12–14px; Latin is Lexend-based. Has **no tabular figures** |
+| Latin labels, brand names | **Josefin Sans**, caps only, 0.18em | the ·FRAGRANCE· tagline is rebuilt from Josefin outlines; pointed A/M echo the Λ |
+| Prices | **Alexandria** digits + `tabular-nums` (`.price`) | only shortlisted face with `tnum` on Latin digits; Arabic-Indic digits are proportional in every face → numeric columns align on the units digit |
+
+Latin uses two families (Readex Pro, Josefin Sans); Arabic two (Alexandria, Readex Pro). Self-hosted from upstream google/fonts, re-subset keeping all OpenType features (`resources/fonts/`), storefront loads only `app-fonts.css`. No face supports kashida justification (`jalt`) → Arabic is never justified. Rejected: Reem Kufi (word spaces collapse at display size, flat 400–700 ramp), Lexend Zetta (slab-serif I, double-wide tracking), Syncopate (crossbar A, untested at heading size), IBM Plex Sans Arabic (corporate Latin voice, ≈140 KB). Specimens: `/{locale}/design-lab/type`, screenshots `docs/design/screens/p01a/`.
+
 - Choose in P1 by side-by-side specimens with real strings (Arabic text with Latin brand names, IQD prices, sizes). Candidates (all free, self-hostable):
   - Arabic display: **Alexandria**, **Reem Kufi**, **Noto Kufi Arabic** (geometric/Kufi — matches the line-drawn monogram).
   - Arabic text: **IBM Plex Sans Arabic**, **Readex Pro**, **Noto Sans Arabic**.
@@ -124,9 +163,11 @@ Everything else: opacity/translate ≤ 12px, `--dur-2`, `--ease-out`. Only `tran
 - **Re-validation gate:** when ≥ 12 real photos from ≥ 4 brands arrive, re-run the P1 card screenshots with them and adjust backdrop/shadow before launch.
 
 ## 13. Logo (only a raster mockup exists today)
+**Status (P01a): reconstruction — pending the client's vector.** Built from measured geometry by `scripts/brand/logo.py` → `resources/brand/*.svg`, React components in `resources/js/components/brand/logo.tsx` (Monogram, MonogramFramed, Wordmark, WordmarkFragrance, Lockup). Overlay evidence `docs/design/logo-overlay.png`; open details `docs/design/LOGO-QUESTIONS.md`. Favicons, touch/PWA icons and `public/og-default.png` are generated from the same geometry.
+
 - Reconstruct the monogram and wordmark as SVG from **geometry** (lines, angles, stroke widths measured from the image), not auto-trace. Overlay the SVG on the raster at 400% and iterate until edges align; save the overlay diff image as evidence.
 - Mark it "reconstruction — pending client approval" in PROGRESS.md; swap in the original vector file the moment it arrives.
-- Usage: clear space = height of the monogram's "A" foot; min sizes 24px (monogram), 96px (wordmark); foil on dark, `--foil-ink` or navy on light.
+- Usage: clear space = height of the monogram's "A" foot; min sizes 24px (monogram), **112px wide (wordmark)** — at 96px the M's inner V and the A's inner stroke fill in at DPR 1 (P01a lab); foil on dark, `--foil-ink` or navy on light.
 
 ## 14. Design QA rubric (each item pass/fail; P1 needs 100% pass)
 1. Could this screen belong to any other perfume store? (must be **no**) 

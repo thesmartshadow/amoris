@@ -32,6 +32,14 @@ Laravel Queues + Notifications + SMTP · Nginx + PHP-FPM · Docker Compose · Pe
 7. **Use Laravel Boost** (`search-docs`) for Laravel/Filament/Inertia/Pest APIs instead of relying on memory. Versions changed recently (Inertia v3, Filament v5, Livewire v4).
 8. **Never** disable tests, weaken validation, or lower type strictness to make something pass.
 
+## Autonomy mode
+- Default: decide and proceed. Do NOT stop for approval at intermediate "wait" points in prompts.
+- Stop ONLY at: (a) ★ gates in PLAN.md (P01b final approval, P07 diff review), (b) irreversible or destructive actions (data loss, deleting work, pushing, changing spec scope), (c) a blocker after 2 failed attempts.
+- For every decision you make alone: pick the option best supported by DESIGN.md/DOMAIN.md/SPEC.md, use the relevant subagent as reviewer when it is a design or security decision, and log it in PROGRESS.md "Decisions log" with one-line reasoning so I can reverse it later.
+- Keep option B ready but unbuilt: write it down, don't implement it.
+- Reports: only at phase end or at a stop point. One concise table + what needs my eyes. No progress narration.
+- Token discipline: read only the docs a step needs, don't re-read files already in context, no repeated full test runs when a targeted run proves the change; full gates once before each commit.
+
 ## Architecture rules
 - Storefront = Inertia + React pages under `resources/js/pages/store/**`. Admin = Filament panel at `/admin`. They do not share UI code.
 - **Admins and customers are separate guards and tables** (`admins` guard `admin`, `users` guard `web`). A customer account can never reach `/admin`.

@@ -38,6 +38,9 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            // Closures: resolved after route middleware (SetLocale) has run.
+            'locale' => fn () => app()->getLocale(),
+            'dir' => fn () => in_array(app()->getLocale(), config('app.rtl_locales'), true) ? 'rtl' : 'ltr',
             'auth' => [
                 'user' => $request->user(),
             ],

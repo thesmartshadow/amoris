@@ -24,7 +24,7 @@
 | Phase | Status | Branch | Model/effort used | Notes |
 |---|---|---|---|---|
 | P00 Bootstrap & tooling | ✅ done (CI not run: no remote) | phase/00-bootstrap → main, tag p00-done | Opus 5.5 (session) | All gates green locally; SSR dev+prod; hooks proven (live block); MCP: Boost, shadcn, Chrome DevTools. |
-| P01a Brand foundation | 🟡 in progress | phase/01a-brand | Opus 5.5 | Done: fonts self-hosted + fontTools audit, logo reconstruction (reconstruction — pending client vector) + overlay, tokens/pinstripe/foil. Left: specimens + design-lab, bottles, favicons/OG, screenshots + critic, font choice, merge/tag. |
+| P01a Brand foundation | ✅ done | phase/01a-brand → main, tag p01a-done | Opus 5.5 | design-critic APPROVE (round 3). Logo = **reconstruction — pending client vector** (LOGO-QUESTIONS.md). Fonts: Alexandria / Readex Pro / Josefin Sans caps / Alexandria tnum prices. |
 | P01b Design directions ★ | ⬜ | | | |
 | P02 Domain & settings | ⬜ | | | |
 | P03 Admin | ⬜ | | | |
@@ -67,6 +67,7 @@
 - 2026-11-03 — Kit's Bunny-hosted Instrument Sans and @fonts removed (third-party request; replaced by self-hosted fonts) — Claude
 - 2026-11-03 — Logo: inner legs keep the square end above the base per the brief (critic round 2 pixel profile; flush-to-base variant = option B); tagline uniform tracking between measured middots (IoU 0.304; raw centres 0.342 but uneven = option B); critic's "feet 2–3px short" not adopted (refit 0.204 H matches the pixel map) — Claude, critic-reviewed
 - 2026-11-03 — Gender tints raised to ≥1.2:1 vs ivory (men navy-600 12%, women wine-900 10%, unisex foil-500 29%); unisex line → foil-ink; field borders via --line-on-field (≥3:1) — Claude, critic-reviewed
+- 2026-11-03 — Minimum wordmark width 112px (96px fills in at DPR 1) — Claude, critic-reviewed
 - 2026-11-03 — Translations: lang/{ar,en}.json shared by Laravel and React (useT), parity test — Claude
 - 2026-11-03 — `ProfileController` uses `$request->user('web')` — two guards make `user()` Admin|User for Larastan — Claude
 

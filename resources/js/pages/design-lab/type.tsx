@@ -178,7 +178,7 @@ function ScriptBlock({ pairing, lang }: { pairing: Pairing; lang: Locale }) {
                     <div className="flex flex-wrap gap-8">
                         {digitStyles.map((d) => (
                             <figure key={d} className="grid gap-1">
-                                <figcaption className="text-sm text-ink-600">
+                                <figcaption className="num-col text-sm text-ink-600">
                                     {t.prices} —{' '}
                                     {d === 'latin' ? t.latin : t.indic}
                                 </figcaption>

@@ -22,6 +22,7 @@ const copy = {
         secondary: 'عرض التفاصيل',
         bottles: 'زجاجات مؤقتة على خلفيات الفئات',
         placeholder: 'صورة مؤقتة',
+        tooSmall: 'صغير جداً — لا يُستخدم',
         men: 'رجالي',
         women: 'نسائي',
         unisex: 'للجنسين',
@@ -36,6 +37,7 @@ const copy = {
         secondary: 'View details',
         bottles: 'Placeholder bottles on category backdrops',
         placeholder: 'Placeholder',
+        tooSmall: 'Too small — do not use',
         men: 'Men',
         women: 'Women',
         unisex: 'Unisex',
@@ -74,7 +76,9 @@ function Dieline({
             >
                 <span className="absolute inset-y-0 start-1/2 w-px bg-ink-600" />
             </span>
-            <span className="self-center price">{children}</span>
+            <bdi dir="ltr" className="self-center price">
+                {children}
+            </bdi>
         </span>
     ) : (
         <span className="grid gap-1 text-xs text-ink-600">
@@ -84,7 +88,9 @@ function Dieline({
             >
                 <span className="absolute inset-x-0 top-1/2 h-px bg-ink-600" />
             </span>
-            <span className="text-center price">{children}</span>
+            <bdi dir="ltr" className="text-center price">
+                {children}
+            </bdi>
         </span>
     );
 }
@@ -127,16 +133,21 @@ export default function BrandLab() {
                                 <Dieline vertical>{h} px</Dieline>
                             </figure>
                         ))}
-                        {[96, 112].map((w) => (
-                            <figure
-                                key={w}
-                                className="grid gap-2"
-                                style={{ width: w }}
-                            >
-                                <Wordmark className="h-auto w-full" />
-                                <Dieline>{w} px</Dieline>
-                            </figure>
-                        ))}
+                        <figure className="grid gap-2" style={{ width: 112 }}>
+                            <Wordmark className="h-auto w-full" />
+                            <Dieline>112 px</Dieline>
+                        </figure>
+                        {/* the failing size, kept as a counter-example (DESIGN §13) */}
+                        <figure
+                            className="grid gap-2 opacity-40"
+                            style={{ width: 96 }}
+                        >
+                            <Wordmark className="h-auto w-full" title="" />
+                            <Dieline>96 px</Dieline>
+                            <figcaption className="text-xs text-ink-900">
+                                {t.tooSmall}
+                            </figcaption>
+                        </figure>
                     </div>
                 </Section>
 

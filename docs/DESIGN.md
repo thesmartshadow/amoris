@@ -19,7 +19,9 @@ Measured from the packaging mockup (a screen image, not the print file). Treat a
 | Monogram | two interlocking open triangles (Λ) with feet, inside a hairline rectangle ≈ 1 : 1.45 | Stroke weight ≈ wordmark stroke |
 | Wordmark | geometric caps; A has no crossbar, M has an inner V, R/S are angular; "·FRAGRANCE·" widely tracked with middots | The middot `·` becomes a system device |
 
-Contrast checks (WCAG): gold `#c4a184` on navy = **6.42** ✓, on wine = **4.91** ✓; ivory `#f6f1ea` on navy = 13.67, on wine = 10.44; **gold on ivory = 3.15 ✗** → on light surfaces gold text must use `--foil-ink` (`#7a5c3a`, ≥ 4.5:1) or be ≥ 24px display.
+P01a re-measurement (eroded core pixels, FFT/line-variance for the stripe): navy median `#172746` (stripe phases `#132241`/`#1a2a4a`, token kept `#162443`); wine `#6e113d` (token kept); foil core `#c8a588` (shadow `#bb9373`, highlight `#d0af97`) → `--foil-500 #c8a588`; pinstripe **27°, rising to the right**, period ≈ 6.7 px (1.15 mm print), luminance contrast only 1.05–1.11 → 3.5% opacity, **not mirrored in RTL**.
+
+Contrast checks (WCAG): gold `#c4a184` on navy = **6.42** ✓, on wine = **4.91** ✓ (measured foil core: 6.65 / 5.19); ivory `#f6f1ea` on navy = 13.67, on wine = 10.44. **Gold on ivory = 2.13 ✗ — fails even the 3:1 large-text rule → on light surfaces gold text ALWAYS uses `--foil-ink` (`#7a5c3a`, 5.47:1).** The darkest foil stop on wine is 4.16 ✗ → **no small foil-gradient text on wine** (flat `--foil-500` or ≥ 24px only).
 
 ## 2. Tokens (starting set — frozen at the end of P1)
 ```css

@@ -1,0 +1,143 @@
+/* AMORIS design tokens — DESIGN.md §2, measured values from P01a (docs/DESIGN.md §1).
+   The only file where raw colours live. */
+:root {
+    /* fields */
+    --navy-950: #0e1830;
+    --navy-900: #162443;
+    --navy-800: #1f3058;
+    --navy-600: #33467a;
+    --wine-950: #3d0821;
+    --wine-900: #6d103c;
+    --wine-800: #841a4b;
+    --wine-600: #a3325f;
+    /* foil — a material: measured core #c8a588, shadow #bb9373, highlight #d0af97 */
+    --foil-300: #e2c7a5;
+    --foil-400: #d6b48f;
+    --foil-500: #c8a588;
+    --foil-600: #a98563;
+    --foil-ink: #7a5c3a;
+    --foil-shadow: #bb9373;
+    --foil-highlight: #d0af97;
+    --foil: linear-gradient(
+        115deg,
+        var(--foil-shadow) 0%,
+        var(--foil-highlight) 38%,
+        var(--foil-500) 55%,
+        var(--foil-shadow) 100%
+    );
+    /* paper */
+    --ivory-50: #f6f1ea;
+    --ivory-100: #efe8de;
+    --sand-300: #d9cfc2;
+    --ink-900: #1b1a1f;
+    --ink-600: #4a4650;
+    /* geometry */
+    --radius-input: 2px;
+    --hairline: 1px;
+    --spine: clamp(40px, 7.5vw, 112px);
+    /* pinstripe: measured 27° rising to the right, ~6.7 px; not mirrored in RTL (material, like the logo) */
+    --stripe-angle: 27deg;
+    --stripe-period: 7px;
+    --stripe-opacity: 3.5%;
+    /* motion */
+    --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
+    --dur-1: 180ms;
+    --dur-2: 320ms;
+    --dur-3: 560ms;
+    --dur-4: 900ms;
+}
+[data-gender='men'] {
+    --g-field: var(--navy-900);
+    --g-line: var(--navy-600);
+    --g-tint: color-mix(in oklch, var(--navy-600) 9%, var(--ivory-50));
+}
+[data-gender='women'] {
+    --g-field: var(--wine-900);
+    --g-line: var(--wine-600);
+    --g-tint: color-mix(in oklch, var(--wine-600) 9%, var(--ivory-50));
+}
+[data-gender='unisex'] {
+    --g-field: var(--ink-900);
+    --g-line: var(--foil-600);
+    --g-tint: color-mix(in oklch, var(--foil-500) 12%, var(--ivory-50));
+}
+
+@theme inline {
+    --color-navy-950: var(--navy-950);
+    --color-navy-900: var(--navy-900);
+    --color-navy-800: var(--navy-800);
+    --color-navy-600: var(--navy-600);
+    --color-wine-950: var(--wine-950);
+    --color-wine-900: var(--wine-900);
+    --color-wine-800: var(--wine-800);
+    --color-wine-600: var(--wine-600);
+    --color-foil-300: var(--foil-300);
+    --color-foil-400: var(--foil-400);
+    --color-foil-500: var(--foil-500);
+    --color-foil-600: var(--foil-600);
+    --color-foil-ink: var(--foil-ink);
+    --color-ivory-50: var(--ivory-50);
+    --color-ivory-100: var(--ivory-100);
+    --color-sand-300: var(--sand-300);
+    --color-ink-900: var(--ink-900);
+    --color-ink-600: var(--ink-600);
+    --color-g-field: var(--g-field);
+    --color-g-line: var(--g-line);
+    --color-g-tint: var(--g-tint);
+}
+@theme {
+    --ease-out: cubic-bezier(0.2, 0.7, 0.1, 1);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* Pinstripe on navy/wine fields only. Gradient axis = 180° − line angle. */
+@utility field-navy {
+    background-color: var(--navy-900);
+    background-image: repeating-linear-gradient(
+        calc(180deg - var(--stripe-angle)),
+        transparent 0 calc(var(--stripe-period) - 1px),
+        color-mix(in oklch, var(--ivory-50) var(--stripe-opacity), transparent)
+            calc(var(--stripe-period) - 1px) var(--stripe-period)
+    );
+}
+@utility field-wine {
+    background-color: var(--wine-900);
+    background-image: repeating-linear-gradient(
+        calc(180deg - var(--stripe-angle)),
+        transparent 0 calc(var(--stripe-period) - 1px),
+        color-mix(in oklch, var(--ivory-50) var(--stripe-opacity), transparent)
+            calc(var(--stripe-period) - 1px) var(--stripe-period)
+    );
+}
+/* Foil material for rules, frames, monogram, CTA fills — never body text, never on light for small text. */
+@utility foil {
+    background-image: var(--foil);
+}
+/* One sheen sweep on hover/focus only; transform-only; off for reduced motion. */
+@utility foil-sheen {
+    position: relative;
+    overflow: hidden;
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(
+            calc(90deg + var(--stripe-angle)),
+            transparent 40%,
+            color-mix(in oklch, var(--ivory-50) 35%, transparent) 50%,
+            transparent 60%
+        );
+        transform: translateX(-100%);
+    }
+    &:hover::after,
+    &:focus-visible::after {
+        transform: translateX(100%);
+        transition: transform var(--dur-4) var(--ease-out);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        &::after {
+            display: none;
+        }
+    }
+}

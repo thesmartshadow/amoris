@@ -24,7 +24,7 @@
 | Phase | Status | Branch | Model/effort used | Notes |
 |---|---|---|---|---|
 | P00 Bootstrap & tooling | ✅ done (CI not run: no remote) | phase/00-bootstrap → main, tag p00-done | Opus 5.5 (session) | All gates green locally; SSR dev+prod; hooks proven (live block); MCP: Boost, shadcn, Chrome DevTools. |
-| P01a Brand foundation | ⬜ | | | |
+| P01a Brand foundation | 🟡 in progress | phase/01a-brand | Opus 5.5 | Done: fonts self-hosted + fontTools audit, logo reconstruction (reconstruction — pending client vector) + overlay, tokens/pinstripe/foil. Left: specimens + design-lab, bottles, favicons/OG, screenshots + critic, font choice, merge/tag. |
 | P01b Design directions ★ | ⬜ | | | |
 | P02 Domain & settings | ⬜ | | | |
 | P03 Admin | ⬜ | | | |
@@ -59,6 +59,10 @@
 - 2026-11-03 — MCP versions pinned (shadcn 4.23.0, chrome-devtools-mcp 1.12.0), not @latest — Claude
 - 2026-11-03 — Filament panel locale from `app.admin_locale` (default ar), independent of the storefront default — Claude (v2 P00)
 - 2026-11-03 — Owner admin seeded from OWNER_* env vars; no default credentials — Claude (v2 P00)
+- 2026-11-03 — Autonomy mode adopted (CLAUDE.md) — Ali
+- 2026-11-03 — Fonts self-hosted from upstream google/fonts, re-subset keeping all OpenType features (Google CDN subsets drop tnum) — Claude
+- 2026-11-03 — Logo reconstructed from geometry (scripts/brand/logo.py); wordmark A kept at measured 61° (monogram 64°); ambiguous details → simpler form, listed in docs/design/LOGO-QUESTIONS.md — Claude
+- 2026-11-03 — Tokens: --foil-500 #c8a588 with shadow/highlight stops, stripe 27°/7px/3.5%, not mirrored in RTL; DESIGN §1 contrast corrected (gold on ivory 2.13) — Ali (approved measurements)
 - 2026-11-03 — `ProfileController` uses `$request->user('web')` — two guards make `user()` Admin|User for Larastan — Claude
 
 

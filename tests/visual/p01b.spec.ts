@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-const directions = ['two-boxes', 'unfold', 'monogram'] as const;
+// Only the approved direction is captured; the rejected ones keep their P01b screenshots.
+const directions = ['two-boxes'] as const;
 const locales = ['ar', 'en'] as const;
 const widths = [
     { w: 390, h: 844 },
@@ -20,7 +21,7 @@ for (const d of directions) {
                     });
                     await page.goto(`/${locale}/design-lab/direction/${d}`);
                     await page.evaluate(() => document.fonts.ready);
-                    // let the one-time moments (line-draw 1.35s, unfold 1.4s) finish
+                    // let the one-time monogram line-draw (1.35s) finish
                     if (motion === 'normal') await page.waitForTimeout(1800);
                     // §14 item 8: no horizontal scroll
                     expect(

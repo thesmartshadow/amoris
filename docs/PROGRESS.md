@@ -25,7 +25,7 @@
 |---|---|---|---|---|
 | P00 Bootstrap & tooling | ✅ done (CI not run: no remote) | phase/00-bootstrap → main, tag p00-done | Opus 5.5 (session) | All gates green locally; SSR dev+prod; hooks proven (live block); MCP: Boost, shadcn, Chrome DevTools. |
 | P01a Brand foundation | ✅ done | phase/01a-brand → main, tag p01a-done | Opus 5.5 | design-critic APPROVE (round 3). Logo = **reconstruction — pending client vector** (LOGO-QUESTIONS.md). Fonts: Alexandria / Readex Pro / Josefin Sans caps / Alexandria tnum prices. |
-| P01b Design directions ★ | ⏸ at ★ gate — awaiting Ali | phase/01b-design | Opus 5.5 | 3 directions in /design-lab, critic 3 rounds (last blocker fixed after round 3), recommended The Two Boxes. Package: docs/design/P01B-GATE.md |
+| P01b Design directions ★ | ✅ approved 2026-11-03 | phase/01b-design → main, tag p01b-done | Opus 5.5 | **The Two Boxes** approved by Ali; tokens + fonts frozen in DESIGN.md §2/§5; rejected directions' code removed (screenshots kept). |
 | P02 Domain & settings | ⬜ | | | |
 | P03 Admin | ⬜ | | | |
 | P04 Store shell | ⬜ | | | |
@@ -35,7 +35,7 @@
 | P08 Motion & 3D | ⬜ | | | |
 | P09 Hardening | ⬜ | | | |
 | P10 Launch | ⬜ | | | |
-| ◆ Photo gate | ⬜ open | | | waiting for real product photos |
+| ◆ Photo gate | ⬜ open | | | waiting for real product photos (≥12 photos, ≥4 brands): re-run card/hero screenshots, check backdrop/floor shadow, featured-frame crop (object-contain) |
 
 ## Performance baseline (from P04)
 | Page | LCP | CLS | INP | JS (gz) |
@@ -72,6 +72,7 @@
 - 2026-11-03 — P01b Step 1 decided in autonomy mode: all three directions built for comparison; recommendation The Two Boxes (identity = navigation); option B: Unfold (its cover could later layer onto Two Boxes) — Claude, to be confirmed at the ★ gate
 - 2026-11-03 — Store UI primitives built on Radix in components/store/ui instead of editing the kit's components/ui (still used by kit pages until P06) — Claude
 - 2026-11-03 — Two Boxes spine uses the unisex ink field + foil line, so «للجنسين» lives on the spine — Claude
+- 2026-11-03 — ★ P01b approval: home direction **The Two Boxes**, as presented in docs/design/P01B-GATE.md, including the two deviations (whole-panel link with lifting bottles instead of a widening panel; side-by-side boxes at 390). DESIGN.md §2 tokens and §5 fonts frozen; §4/§8/§9/§10 updated. Unfold (option B) and Monogram Object removed from code — recoverable from commit 320e7a9 — Ali
 - 2026-11-03 — `ProfileController` uses `$request->user('web')` — two guards make `user()` Admin|User for Larastan — Claude
 
 
@@ -101,7 +102,7 @@
 - P10: composer `setup`/`dev` scripts from the kit assume sqlite/host PHP; replace with Docker-based commands.
 
 ## Deviations from spec (must be approved)
-- P01b / Two Boxes (pending Ali's approval at the ★ gate; DESIGN.md is updated only after approval):
+- P01b / Two Boxes — **approved by Ali 2026-11-03** (recorded in DESIGN.md §4/§9):
   - DESIGN §9 says a panel *widens* on hover/focus → built as a whole-panel link whose bottles lift (layout-stable, transform-only motion).
   - DESIGN §4 says mobile panels *stack* with the spine band between → built side by side with the spine band below, so products reach the first viewport at 390 (critic round 1).
 - Linting: Vite+ (`vp check` = Oxlint + Oxfmt, type-aware) instead of ESLint; `npm run lint` → `vp check`, `npm run types` → `tsc --noEmit`. Approved by Ali 2026-11-03. Formatter ignores *.md, docs/, prompts/, .claude/, .ai/, boost.json.

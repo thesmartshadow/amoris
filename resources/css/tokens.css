@@ -194,23 +194,6 @@
         }
     }
 }
-/* Signature moment 2 (DESIGN §10): the closed box opens along the spine, once.
-   Decorative cover only — the page underneath is already rendered (LCP is never the cover). */
-@keyframes box-unfold {
-    from {
-        clip-path: inset(0 0 0 0);
-    }
-    to {
-        clip-path: inset(0 50% 0 50%);
-    }
-}
-@utility unfold-cover {
-    animation: box-unfold var(--dur-4) var(--ease-inout) 0.5s both;
-    pointer-events: none;
-    @media (prefers-reduced-motion: reduce) {
-        display: none;
-    }
-}
 /* Arabic reading (DESIGN §5): body 1.75–1.9, headings ~1.4. Redefining Tailwind's per-size
    line-height variables makes every text-* utility follow; Latin islands (lang="en") keep theirs. */
 :lang(ar) {

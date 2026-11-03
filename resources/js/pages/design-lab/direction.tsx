@@ -3,20 +3,17 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Monogram } from '@/components/brand/logo';
 import { AnnouncementBar } from '@/components/store/announcement-bar';
-import { MonogramObjectHero } from '@/components/store/hero/monogram-object';
 import { TwoBoxesHero } from '@/components/store/hero/two-boxes';
-import { UnfoldHero } from '@/components/store/hero/unfold';
 import { ProductCard } from '@/components/store/product-card';
 import { SiteHeader } from '@/components/store/site-header';
 import { useT } from '@/lib/i18n';
 import { products } from '@/lib/store-fixtures';
 
-type Direction = 'two-boxes' | 'unfold' | 'monogram';
+// Approved at the P01b gate; Unfold and Monogram Object were removed (screenshots kept).
+type Direction = 'two-boxes';
 
 const heroes = {
     'two-boxes': TwoBoxesHero,
-    unfold: UnfoldHero,
-    monogram: MonogramObjectHero,
 } satisfies Record<Direction, () => React.JSX.Element>;
 
 export default function DirectionLab({ direction }: { direction: Direction }) {

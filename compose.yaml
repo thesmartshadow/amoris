@@ -67,11 +67,11 @@ services:
 
     # Vite dev server (HMR + Inertia SSR in dev). Same image as app because the
     # Wayfinder Vite plugin runs `php artisan wayfinder:generate`.
-    node:
+    vite:
         <<: *app
         # Vite runs directly (npm -> sh -> vp swallows signals) and stops on
         # SIGINT, so laravel-vite-plugin removes public/hot. Otherwise a stale
-        # hot file points every page at a dead dev server after `stop node`.
+        # hot file points every page at a dead dev server after `stop vite`.
         init: true
         command: ['node', 'node_modules/vite/dist/vite/bin/vite.js', 'dev']
         stop_signal: SIGINT

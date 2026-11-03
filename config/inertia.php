@@ -19,7 +19,7 @@ return [
         'enabled' => (bool) env('INERTIA_SSR_ENABLED', true),
         'url' => env('INERTIA_SSR_URL', 'http://127.0.0.1:13714'),
 
-        // Dev: where the app container reaches the Vite dev server (compose: http://node:5173).
+        // Dev: where the app container reaches the Vite dev server (compose: http://vite:5173).
         'hot_url' => env('INERTIA_SSR_HOT_URL'),
         // 'bundle' => base_path('bootstrap/ssr/ssr.mjs'),
 

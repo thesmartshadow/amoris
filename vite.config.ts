@@ -28,15 +28,15 @@ export default defineConfig({
             formVariants: true,
         }),
     ]),
-    // Runs in the `node` compose service: the browser reaches it on
-    // localhost:5173, the app container on node:5173 (Inertia dev SSR).
+    // Runs in the `vite` compose service: the browser reaches it on
+    // localhost:5173, the app container on vite:5173 (Inertia dev SSR).
     server: {
         host: '0.0.0.0',
         port: 5173,
         strictPort: true,
         // No `origin`: laravel-vite-plugin would use it as the CORS allow-list
         // and block the app (localhost:8080). The hot URL comes from hmr.host.
-        allowedHosts: ['node'],
+        allowedHosts: ['vite'],
         hmr: {
             host: 'localhost',
         },

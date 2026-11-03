@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::redirect('/', '/'.config('app.locale'))->name('home');
 
@@ -16,6 +17,10 @@ Route::prefix('{locale}')
         if (app()->isLocal()) {
             Route::inertia('design-lab/type', 'design-lab/type')->name('design-lab.type');
             Route::inertia('design-lab/brand', 'design-lab/brand')->name('design-lab.brand');
+            Route::get('design-lab/direction/{direction}', fn (string $direction) => Inertia::render('design-lab/direction', ['direction' => $direction]))
+                ->whereIn('direction', ['two-boxes'])
+                ->name('design-lab.direction');
+            Route::inertia('design-lab/components', 'design-lab/components')->name('design-lab.components');
         }
     });
 

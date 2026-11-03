@@ -37,6 +37,9 @@
     --spine: clamp(40px, 7.5vw, 112px);
     /* UI borders on navy/wine fields: >= 3:1 (WCAG 1.4.11) */
     --line-on-field: color-mix(in oklch, var(--ivory-50) 45%, transparent);
+    /* the single soft shadow allowed on overlays (DESIGN §6) */
+    --overlay-shadow: 0 18px 36px -18px
+        color-mix(in oklch, var(--navy-950) 38%, transparent);
     /* pinstripe: measured 27° rising to the right, ~6.7 px; not mirrored in RTL (material, like the logo) */
     --stripe-angle: 27deg;
     --stripe-period: 7px;
@@ -91,6 +94,7 @@
 @theme {
     --ease-out: cubic-bezier(0.2, 0.7, 0.1, 1);
     --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    --shadow-overlay: var(--overlay-shadow);
 
     /* Type (P01a, critic-reviewed): Alexandria display, Readex Pro text, Josefin Sans Latin caps labels,
        Alexandria tabular digits for prices (Readex Pro has no tnum). */
@@ -168,4 +172,39 @@
 @utility num-col {
     text-align: right; /* design-ok: numbers keep the units digit at the physical right */
     unicode-bidi: plaintext;
+}
+/* Signature moment 1 (DESIGN §10): monogram line-draw, once, ≤ 1.2s; static when motion is reduced. */
+@keyframes monogram-draw {
+    from {
+        stroke-dashoffset: 1;
+    }
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+@utility monogram-draw {
+    & path {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 0;
+        animation: monogram-draw 1.2s var(--ease-inout) 0.15s both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        & path {
+            animation: none;
+        }
+    }
+}
+/* Arabic reading (DESIGN §5): body 1.75–1.9, headings ~1.4. Redefining Tailwind's per-size
+   line-height variables makes every text-* utility follow; Latin islands (lang="en") keep theirs. */
+:lang(ar) {
+    line-height: 1.8;
+    --text-xs--line-height: 1.8;
+    --text-sm--line-height: 1.8;
+    --text-base--line-height: 1.8;
+    --text-lg--line-height: 1.75;
+    --text-xl--line-height: 1.6;
+    --text-2xl--line-height: 1.5;
+    --text-3xl--line-height: 1.45;
+    --text-4xl--line-height: 1.4;
+    --text-5xl--line-height: 1.35;
 }

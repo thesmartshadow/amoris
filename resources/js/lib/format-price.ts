@@ -23,3 +23,16 @@ export function formatPrice(
         ? `${number} ${currencyLabel.ar}`
         : `${currencyLabel.en} ${number}`;
 }
+
+/** Plain number in the store's digit style (sizes, quantities). */
+export function formatNumber(
+    value: number,
+    locale: Locale,
+    digits: DigitStyle = 'latin',
+): string {
+    return new Intl.NumberFormat(locale === 'ar' ? 'ar-IQ' : 'en', {
+        numberingSystem:
+            locale === 'ar' && digits === 'arabic_indic' ? 'arab' : 'latn',
+        useGrouping: false,
+    }).format(value);
+}

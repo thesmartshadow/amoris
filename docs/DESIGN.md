@@ -49,29 +49,37 @@ Contrast checks (WCAG): gold `#c4a184` on navy = **6.42** ✓, on wine = **4.91*
 | `--navy-900` | `ivory-50` | 13.67 | AA | navy text/icons on paper |
 | `--wine-900` | `ivory-50` | 10.44 | AA | wine text (discount price) on paper |
 
-## 2. Tokens (starting set — frozen at the end of P1)
+## 2. Tokens — FROZEN (P01b ★ gate, 2026-11-03)
+Source of truth: `resources/css/tokens.css` (the only file with raw colours; mapped into Tailwind v4 `@theme`). Changes after this point are a design task, not a code edit. Values differing from the starting set are marked ←.
 ```css
 :root {
   /* fields */
   --navy-950:#0e1830; --navy-900:#162443; --navy-800:#1f3058; --navy-600:#33467a;
   --wine-950:#3d0821; --wine-900:#6d103c; --wine-800:#841a4b; --wine-600:#a3325f;
   /* foil — a material, never a flat fill on large areas */
-  --foil-300:#e2c7a5; --foil-400:#d6b48f; --foil-500:#c4a184; --foil-600:#a98563; --foil-ink:#7a5c3a;
-  --foil: linear-gradient(115deg,#a98563 0%,#e2c7a5 38%,#c4a184 55%,#9c7856 100%);
+  --foil-300:#e2c7a5; --foil-400:#d6b48f; --foil-500:#c8a588 /* ← measured core */; --foil-600:#a98563; --foil-ink:#7a5c3a;
+  --foil-shadow:#bb9373; --foil-highlight:#d0af97;            /* ← measured */
+  --foil: linear-gradient(115deg,var(--foil-shadow) 0%,var(--foil-highlight) 38%,var(--foil-500) 55%,var(--foil-shadow) 100%);
   /* paper */
   --ivory-50:#f6f1ea; --ivory-100:#efe8de; --sand-300:#d9cfc2; --ink-900:#1b1a1f; --ink-600:#4a4650;
   /* geometry */
-  --radius:0px; --radius-input:2px; --hairline:1px;
-  --spine:clamp(40px,7.5vw,112px);          /* the 15mm spine, scaled */
-  --stripe-angle:28deg; --stripe-period:7px; /* re-measure from vector */
+  --radius-input:2px; --hairline:1px;                        /* corners 0 everywhere else */
+  --spine:clamp(40px,7.5vw,112px);
+  --stripe-angle:27deg; --stripe-period:7px; --stripe-opacity:3.5%;  /* ← measured; rising to the right, never mirrored */
+  --line-on-field: color-mix(in oklch,var(--ivory-50) 45%,transparent); /* ← UI borders on fields, >= 3:1 */
+  --overlay-shadow: 0 18px 36px -18px color-mix(in oklch,var(--navy-950) 38%,transparent); /* ← the one overlay shadow */
   /* motion */
   --ease-out:cubic-bezier(.2,.7,.1,1); --ease-inout:cubic-bezier(.65,0,.35,1);
   --dur-1:180ms; --dur-2:320ms; --dur-3:560ms; --dur-4:900ms;
+  /* type roles (§5) */
+  --font-display: Alexandria; --font-sans: Readex Pro; --font-label: Josefin Sans (caps); --font-price: Alexandria (tnum)
 }
-[data-gender="men"]    { --g-field:var(--navy-900); --g-line:var(--navy-600); --g-tint:color-mix(in oklch,var(--navy-600) 9%,var(--ivory-50)); }
-[data-gender="women"]  { --g-field:var(--wine-900); --g-line:var(--wine-600); --g-tint:color-mix(in oklch,var(--wine-600) 9%,var(--ivory-50)); }
-[data-gender="unisex"] { --g-field:var(--ink-900);  --g-line:var(--foil-600); --g-tint:color-mix(in oklch,var(--foil-500) 12%,var(--ivory-50)); }
+[data-gender="men"]    { --g-field:var(--navy-900); --g-line:var(--navy-600); --g-tint:color-mix(in oklch,var(--navy-600) 12%,var(--ivory-50)); } /* ← >=1.2:1 vs ivory */
+[data-gender="women"]  { --g-field:var(--wine-900); --g-line:var(--wine-600); --g-tint:color-mix(in oklch,var(--wine-900) 10%,var(--ivory-50)); } /* ← from wine-900 */
+[data-gender="unisex"] { --g-field:var(--ink-900);  --g-line:var(--foil-ink); --g-tint:color-mix(in oklch,var(--foil-500) 29%,var(--ivory-50)); } /* ← */
+:lang(ar) { /* ← Arabic leading via Tailwind's per-size variables: body 1.8, headings ~1.4 */ }
 ```
+Utilities: `field-navy` / `field-wine` (pinstripe), `foil`, `foil-sheen` (hover/focus only), `price` (tabular), `label-caps` (Latin only), `num-col` (numbers keep the units digit at the physical right), `monogram-draw`.
 
 ## 3. Hard bans — the "AI look" (enforced by `.claude/hooks/design-guard.sh` and the design-critic agent)
 **Visual**
@@ -91,7 +99,7 @@ Contrast checks (WCAG): gold `#c4a184` on navy = **6.42** ✓, on wine = **4.91*
 ## 4. Grid — the spine
 - **Spine grid** (home hero, section openers, product page header, desktop ≥ 1024px): `[panel 13fr][spine var(--spine)][panel 13fr]`. The spine carries: section index (`٠١ / 01`), a vertical hairline in foil, the monogram at small size, middot labels. It is the signature layout device — no other site has it because it comes from this box.
 - **Content grid** (catalog, account, checkout): strict 12 columns, 24px gutters, max 1360px. Catalog is calm and scannable; editorial asymmetry lives only on home and product header.
-- Mobile: the spine becomes a horizontal band (48px) between stacked panels — like folding the box flat.
+- Mobile (approved P01b): on the home hero the two boxes sit **side by side** (compact: label, title, button) with the spine as a band **below** them, so products reach the first viewport; elsewhere (product header) the spine is a 48px band between stacked blocks — like folding the box flat.
 - RTL: the grid mirrors; the monogram and Latin wordmark never mirror.
 
 ## 5. Typography — Arabic-first
@@ -134,20 +142,25 @@ Latin uses two families (Readex Pro, Josefin Sans); Arabic two (Alexandria, Read
 
 ## 8. Key components (spec in P1, built in P4–P7)
 - **Header**: thin field band (navy) with wordmark centered on desktop, categories start-side, actions end-side (search, language, account, wishlist, cart count). Compacts on scroll to the monogram. Announcement bar above in ivory with foil middots.
-- **Product card**: framed image on `--g-tint` backdrop with a soft floor shadow (makes mixed-source bottle photos look consistent) · brand in wide Latin caps · name · `·EDP·` concentration label · size range · price (old price struck when discounted) · availability text · gender chip · wishlist toggle. Whole card is a link; actions are separate focus targets. No rounded corners, no lift-on-hover shadow — hover = foil sheen across the frame + image scale 1.03.
+- **Product card** (built P01b): inset hairline frame in `--g-line` on the `--g-tint` backdrop, gender top hairline; Latin brand in a direction-keeping block (wraps to 2 lines, never truncated); a `featured` variant fills a 2×2 cell. Originally: framed image on `--g-tint` backdrop with a soft floor shadow (makes mixed-source bottle photos look consistent) · brand in wide Latin caps · name · `·EDP·` concentration label · size range · price (old price struck when discounted) · availability text · gender chip · wishlist toggle. Whole card is a link; actions are separate focus targets. No rounded corners, no lift-on-hover shadow — hover = foil sheen across the frame + image scale 1.03.
 - **Size selector**: dieline segmented control; disabled sizes visible with "نفد" label.
-- **Buttons**: primary = foil 1px border + field fill + ivory label (or foil fill on dark); secondary = hairline; text links underline on hover with foil. Rectangular, generous horizontal padding.
+- **Buttons**: primary = foil 1px border + field fill + ivory label (on dark: bordered below `lg`, `foil` gradient fill + navy label from `lg`); secondary = hairline; text links underline on hover with foil. Rectangular, generous horizontal padding.
 - **Inputs**: bottom-hairline or 1px boxed, 2px radius, label above, errors in plain language.
+- **Overlays** (sheet, dialog, toast, select): one foil top rule, the single `--overlay-shadow`, fade only. Cart count sits beside the bag icon, never on it.
 - **Empty states** written like a shop assistant, with a single clear action. No illustrations of shrugging people.
 
-## 9. Home hero — directions to explore in P1
-1. **The Two Boxes** (recommended start): split screen — navy panel (رجالي) | foil spine with monogram | wine panel (نسائي). Hover/focus widens a panel and reveals its featured bottles; click enters that collection. Mobile: stacked panels with the spine band between. It turns the brand's own two boxes into the store's primary navigation.
-2. **Unfold**: the closed box (navy, pinstripe, framed monogram) opens along the spine on first load to reveal heading + collections. Calm, editorial, one-time.
-3. **Monogram Object**: navy field, a sculptural gold/glass monogram (static in P1, 3D in P8) on the spine axis, minimal type. Can be layered onto direction 1 or 2 later.
+## 9. Home hero — **The Two Boxes** (approved at the P01b ★ gate, 2026-11-03)
+Split field: navy panel (رجالي, start side) | spine | wine panel (نسائي). Built in `resources/js/components/store/hero/two-boxes.tsx`.
+- **Each panel is one link** to its collection (stretched link on the CTA); hover/focus **lifts** the panel's featured bottles (transform only). *Approved deviation:* the panel does not widen.
+- **The spine is the box's fold:** unisex ink field, foil fold lines on both edges, the packaging's tuck-slot dieline rectangles (top and bottom); the middle slot **is** the «للجنسين» button (foil border, crosses the fold lines); line-drawn monogram (signature moment 1); Latin `01` index.
+- **Mobile:** boxes side by side, spine band below (see §4). *Approved deviation from "stacked".*
+- Field CTAs: bordered below `lg` (foil budget at 390), `foil` gradient fill from `lg`.
+- The paper section below opens in the spine idiom (`02` index + monogram on a foil hairline) with one featured card and four cards — never an identical 4-up row.
+Rejected (screenshots kept in `docs/design/screens/p01b/`): Unfold (option B — its one-time cover could later be layered onto Two Boxes) and Monogram Object.
 
 ## 10. Motion (max four signature moments)
 1. Monogram line-draw in foil (≤1.2s, once per session).
-2. Box unfold along the spine (clip-path), once on home.
+2. ~~Box unfold along the spine~~ — not used (Unfold direction not chosen; option B).
 3. Foil sheen: one diagonal sweep at `--stripe-angle` across frames/CTAs on hover/focus.
 4. Add-to-cart: thumbnail travels to the cart, count ticks.
 Everything else: opacity/translate ≤ 12px, `--dur-2`, `--ease-out`. Only `transform`, `opacity`, `clip-path`. `prefers-reduced-motion` and the store "motion level" setting reduce all of it to fades or nothing.

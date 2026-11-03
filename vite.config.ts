@@ -65,6 +65,13 @@ export default defineConfig({
         htmlWhitespaceSensitivity: 'css',
         ignorePatterns: [
             '.github/**',
+            // Hand-written project docs and agent config: never reformatted.
+            '*.md',
+            'docs/**',
+            'prompts/**',
+            '.claude/**',
+            '.ai/**',
+            'boost.json',
             'composer.json',
             'resources/js/components/ui/*',
             'resources/views/mail/*',

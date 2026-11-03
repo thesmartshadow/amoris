@@ -83,6 +83,7 @@ export default defineConfig({
             '.claude/**',
             '.ai/**',
             'boost.json',
+            '.mcp.json',
             'composer.json',
             'resources/js/components/ui/*',
             'resources/views/mail/*',

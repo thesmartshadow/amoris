@@ -17,7 +17,7 @@ esac
 
 # Hand-written docs, agent config and generated/vendor files are never reformatted.
 case "$rel" in
-  docs/*|prompts/*|.claude/*|.ai/*|*.md|boost.json|composer.json|composer.lock|package-lock.json|vendor/*|node_modules/*|public/*|bootstrap/ssr/*)
+  docs/*|prompts/*|.claude/*|.ai/*|*.md|boost.json|.mcp.json|composer.json|composer.lock|package-lock.json|vendor/*|node_modules/*|public/*|bootstrap/ssr/*)
     exit 0 ;;
 esac
 

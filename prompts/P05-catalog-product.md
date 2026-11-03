@@ -1,22 +1,35 @@
-# Phase 5 — Catalog, search, product page
+<!--
+MODEL: opusplan   EFFORT: high
+START:  /model opusplan   then   /effort high
+MODE:   Plan mode first
+SKILLS: amoris-ui · AGENTS: design-critic, rtl-a11y-auditor
+BRANCH: phase/05-catalog
+-->
 
-Read CLAUDE.md, docs/SPEC.md §4–5, docs/DOMAIN.md §1 and §5, docs/DESIGN.md §4–5 and §8, docs/PLAN.md P5.
+# P05 — Catalog, search and product page
 
-Task: Phase P5 only. Plan first, wait for approval.
+Read `CLAUDE.md`, `docs/SPEC.md` §4–§5, `docs/DOMAIN.md` §1, §5, §9 (catalog settings), `docs/DESIGN.md` §4, §6–§8, `docs/PLAN.md` P05. Load `amoris-ui`.
 
-Catalog and search:
-- Listing pages: all, by gender (رجالي / نسائي / للجنسين), by category, by brand. Filters: category, brand (multi), price range (based on lowest active variant price), size, in stock. Sort: newest, price asc/desc, bestsellers, featured. State lives in the URL (shareable, back button works). Efficient queries (no N+1; check with Laravel Boost / query log).
-- Search overlay (keyboard: `/` or ⌘K opens it) with instant suggestions + full results page. Uses the normalized trigram search from P2; match by product name (AR/EN) and brand.
-- Every card shows gender color coding via `data-gender` + text chip.
+## Plan first
+Routes and URL scheme (localized, stable slugs), query design (one query per listing + eager loads; price-from computed in SQL; index usage — show EXPLAIN for the main listing and search queries on seeded data), filter/sort state in URL, components. Wait for approval.
 
-Product page:
-- Gallery (swipe on mobile, zoom on desktop), brand, name, description, type (gender), concentration, availability.
-- Size selector: each size shows its own price/stock; switching updates price, compare-at price and availability without a full reload; out-of-stock sizes visible but disabled; quantity clamped to stock and the max-qty setting.
-- Add to cart (server validates), add to wishlist (guests are asked to log in).
-- Optional fragrance family and top/heart/base notes, only when present.
-- Similar products: same gender, then same family or brand, excluding itself, in stock first.
-- SEO: localized title/description, canonical, hreflang, JSON-LD Product with one Offer per variant (IQD, availability), breadcrumbs.
+## Catalog and search
+- Listings: all, by gender (رجالي / نسائي / للجنسين — gender landing pages take their field color), by category, by brand. Filters: category, brand (multi), price range (lowest active variant price), size, in stock. Sort: newest, price ↑/↓, bestsellers, featured. Respect `catalog.show_out_of_stock` / `out_of_stock_last`.
+- URL is the state (shareable, back button works, Inertia partial reloads, no full page flashes). Pagination or "load more" with proper links for SEO.
+- Search overlay (opens with `/` and ⌘/Ctrl+K and the header button) with debounced suggestions (products + brands) and a full results page. Uses `ArabicNormalizer` on the query + trigram similarity; ranking: exact brand/name match > prefix > similarity.
+- Gender coding on every card (`data-gender` + text chip).
 
-Tests: feature tests for each filter and sort; search tests with Arabic spelling variants (أ/ا/إ, ة/ه, ى/ي, tashkeel) and English; add-to-cart rejects inactive or out-of-stock variants and tampered prices. Playwright: open product → change size → price and stock update; out-of-stock size disabled; works in AR and EN on mobile.
+## Product page
+- Gallery: swipe on mobile, zoom on desktop, keyboard accessible, responsive AVIF/WebP.
+- Brand, name, description, type (gender), concentration (`·EDP·` label), availability.
+- Dieline size selector: price, old price and stock update per size without reload; unavailable sizes visible, disabled, labelled; qty clamped to stock and `commerce.max_qty_per_line`.
+- Add to cart (server validates; flight animation hook left for P08), wishlist (guest → login prompt that returns here).
+- Fragrance family + top/heart/base notes only when present.
+- Similar products (`catalog.similar_products_count`): same gender, then family/brand, in stock first, excluding itself.
+- SEO: localized title/description (fallback from settings), canonical, hreflang, JSON-LD Product with one Offer per variant (IQD, availability), BreadcrumbList.
 
-Update PROGRESS.md, commit.
+## Tests
+Each filter and sort; Arabic search variants (أ/إ/ا, ة/ه, ى/ي, with tashkeel, Arabic-Indic digits in sizes) and English; out-of-stock setting behavior; add-to-cart rejects inactive/out-of-stock/over-limit and ignores client prices. Playwright AR/EN mobile: open product → switch size → price/stock change → disabled size cannot be selected → add to cart → count updates.
+
+## Finish
+`design-critic` + `rtl-a11y-auditor` on listing, search, product. Fix. PROGRESS.md, commit.

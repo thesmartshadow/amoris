@@ -1,22 +1,32 @@
-# Phase 10 — Full E2E tests and production launch
+<!--
+MODEL: opusplan   EFFORT: high
+START:  /model opusplan   then   /effort high
+MODE:   Plan mode first
+SKILLS: engineering deploy-checklist (if installed) · MCP: Playwright
+BRANCH: phase/10-launch
+-->
 
-Read CLAUDE.md, docs/PLAN.md P10, docs/PROGRESS.md.
+# P10 — Full E2E and production launch
 
-Task: Phase P10 only. Plan first, wait for approval.
+Read `CLAUDE.md`, `docs/PLAN.md` P10, `docs/DOMAIN.md` §9, `docs/PROGRESS.md`. Plan first, wait for approval.
 
-Part A — E2E (Playwright), AR + EN, mobile (390×844) + desktop (1440×900):
-browse home → filter men's perfumes → open product → change size → add to cart → add another product → register → checkout with new address → success page → admin logs in → confirms → preparing → completes → marks paid → customer sees updated status and history. Plus: guest cart survives login; out-of-stock path; cancel by customer while `new` restores stock. Run against a seeded staging-like environment. Zero flaky tests (run 3× in CI).
+## A — End-to-end (Playwright), AR + EN, 390×844 + 1440×900
+1. Browse home → men's collection → filter → product → change size → add → second product → register → checkout (new address) → success → admin confirms → preparing → completed → marks paid → customer sees updated status/history.
+2. Same journey with `commerce.stock_deduction = on_confirm`.
+3. Guest cart survives login; out-of-stock size path; customer cancel while allowed; delivery fee unknown → staff sets fee → customer sees updated total.
+4. Settings smoke: toggle 3D/intro/motion, digits style, announcement — storefront reflects each.
+Run 3× in CI with zero flakes (no arbitrary waits; web-first assertions).
 
-Part B — Production:
-- `docker-compose.prod.yml` separate from dev: nginx (TLS), app (php-fpm, opcache, `optimize`), queue worker with restart policy, scheduler, Inertia SSR server, Postgres (volume, not exposed), Redis (not exposed). Non-root containers, healthchecks, log rotation.
-- Deploy script: pull → build assets → migrate `--force` → cache config/routes/views/events → restart queue/SSR → smoke check. Document rollback.
-- `.env.production.example` with every key documented, no secrets in git.
-- Mail: SMTP config + SPF/DKIM/DMARC records list for the client's domain.
-- Backups: spatie/laravel-backup daily for DB + media to off-server storage, retention policy, failure notification. **Perform a restore drill on a fresh machine and document every step.**
-- Monitoring: uptime check, error log channel, queue failure alerts, disk space alert.
+## B — Production
+- `docker-compose.prod.yml` separate from dev: nginx (TLS), app (php-fpm, opcache, `optimize`), queue worker (restart policy), scheduler, Inertia SSR server, Postgres (volume, not exposed), Redis (not exposed); non-root containers; healthchecks; log rotation; resource limits sized for a small VPS.
+- Deploy script: pull → build → migrate `--force` → cache config/routes/views/events → restart queue + SSR → smoke check; documented rollback (previous image + DB backup point).
+- `.env.production.example` with every key documented; secrets never in git.
+- Mail: SMTP + SPF/DKIM/DMARC record list for the client's domain; test order email lands in inbox (not spam).
+- Backups: spatie/laravel-backup daily DB + media to off-server storage, retention, failure alerts. **Restore drill on a fresh machine**, every step documented in `docs/RUNBOOK.md`.
+- Monitoring: uptime, error log channel, failed jobs alert, disk alert.
 
-Part C — Handover:
-- `docs/HANDOVER-AR.md` in Arabic for the owner and staff: adding products/sizes/prices/stock, managing home sections and banners, order workflow and payment status, staff permissions, what to do if something breaks.
-- Import client product data from the provided sheet with a validated import command (dry-run first, report errors).
+## C — Handover
+- `docs/HANDOVER-AR.md` (Arabic, for owner and staff): products/sizes/prices/stock, home sections and banners, order workflow and payment status, every setting in DOMAIN.md §9 explained with when to change it, staff permissions, what to do if something breaks.
+- Validated product import command from the client's sheet (dry-run report first, then import).
 
-Finish with the DoD checklist and evidence. Update PROGRESS.md.
+DoD checklist with evidence. PROGRESS.md.

@@ -17,7 +17,7 @@ This document turns the client spec into engineering decisions. When the spec is
 | `governorates` | id, name (json), delivery_fee (bigint, nullable), is_active, sort | Seed Iraq's governorates. `null` fee = "determined by phone" |
 | `wishlist_items` | user_id, product_id, unique(user_id, product_id) | |
 | `carts` / `cart_items` | cart: id, user_id nullable, session_token (uuid) ; item: cart_id, variant_id, qty | DB cart so it survives login and devices |
-| `orders` | id, number (unique, e.g. `AM-2026-000123`), user_id, status enum, payment_status enum, subtotal, discount_total, delivery_fee nullable, total, currency 'IQD', idempotency_key (unique), shipping snapshot (recipient_name, phone, governorate_name, area, address_line, notes), customer_note, locale, placed_at, confirmed_at, completed_at, cancelled_at, cancel_reason, paid_at | Snapshot: nothing in an order references mutable data for display |
+| `orders` | id, number (unique, e.g. `AM-2026-000123`), user_id, status enum, payment_status enum, subtotal, discount_total, delivery_fee nullable, total, currency 'IQD', idempotency_key (unique), stock_deducted_at nullable, stock_restored_at nullable, rules_snapshot (json: stock_deduction mode, delivery_fee_mode, cancel policy at placement time), shipping snapshot (recipient_name, phone, governorate_name, area, address_line, notes), customer_note, locale, placed_at, confirmed_at, completed_at, cancelled_at, cancel_reason, paid_at | Snapshot: nothing in an order references mutable data for display |
 | `order_items` | order_id, variant_id nullable (set null on delete), product_name_snapshot (json), brand_name_snapshot, size_ml, sku, unit_price, compare_at_price, qty, line_total, image_path_snapshot | |
 | `order_status_history` | order_id, from, to, admin_id nullable, note, created_at | Audit trail |
 | `admins` | id, name, email, password, role (owner, staff), is_active | Guard `admin`, Filament only |
@@ -40,10 +40,14 @@ new ──confirm──▶ confirmed ──prepare──▶ preparing ──comp
 - Cancelling restores stock (inside a transaction, locking variants) — exactly once.
 
 ## 3. Stock rules
-- Default (see Decisions D1): stock is **decremented when the customer places the order**, inside one transaction:
+The moment of deduction is a store setting (`commerce.stock_deduction`, §9). The mode in force is copied into `orders.rules_snapshot` at placement, so changing the setting never changes how existing orders behave. `stock_deducted_at` / `stock_restored_at` make deduction and restoration idempotent (each happens at most once per order).
+
+- Mode `on_place` (default): stock is **decremented when the customer places the order**, inside one transaction:
   1. Lock the cart's variant rows `SELECT ... FOR UPDATE` ordered by id (avoid deadlocks).
   2. Re-validate: variant active, product active, `qty <= stock`. If any fails → abort, return per-line errors, nothing is written.
-  3. Recompute prices from DB. Create order + items snapshot. Decrement stock. Clear cart.
+  3. Recompute prices from DB. Create order + items snapshot. Decrement stock, set `stock_deducted_at`. Clear cart.
+- Mode `on_confirm`: placement still locks and checks availability (so customers are not allowed to order what is visibly unavailable) but does not decrement. The **Confirm** action locks the variants, re-checks stock, decrements and sets `stock_deducted_at`; if stock is insufficient the confirmation fails with a clear message to staff (they call the customer). Trade-off shown in the admin setting's help text: overselling risk between placement and confirmation.
+- Cancel restores stock only if `stock_deducted_at` is set and `stock_restored_at` is null.
 - Out-of-stock variants cannot be added to cart or ordered. Cart shows a warning if stock dropped since adding.
 - Low-stock threshold configurable in settings; dashboard widget lists variants at or below it.
 - Required test: two concurrent checkouts for the last unit → exactly one succeeds.
@@ -51,7 +55,7 @@ new ──confirm──▶ confirmed ──prepare──▶ preparing ──comp
 ## 4. Checkout rules
 - Browsing and cart do not require login. **Placing an order requires login**; the guest cart is merged into the user cart at login/registration (sum quantities, clamp to stock).
 - Duplicate-submit protection: checkout page issues an `idempotency_key` (uuid); `orders.idempotency_key` is unique; a repeated submit returns the existing order's success page. Button disabled while submitting. Rate limit order placement per user.
-- Delivery fee: if the governorate has a fee → shown and added to total. If null → order summary says delivery cost will be confirmed by phone, `delivery_fee` stays null, total excludes it.
+- Delivery fee depends on `delivery.fee_mode` (§9): `per_governorate` (governorate fee; null fee → on call), `flat` (one fee everywhere), `on_call` (always "confirmed by phone"). When the fee is unknown, the summary says so, `delivery_fee` stays null, the total excludes it, and staff can set the fee on the order before confirming (total recalculated, history entry written).
 - Success page shows order number, items, address, payment method (cash on delivery) and next steps.
 - Admin gets an in-panel database notification + queued email for every new order.
 - Customer receives a queued confirmation email (in the order's locale).
@@ -79,14 +83,54 @@ new ──confirm──▶ confirmed ──prepare──▶ preparing ──comp
 - Money: integer IQD, display with thousands separators and `د.ع` / `IQD` per locale. No decimals.
 - Slugs: Latin, generated from English name, unique, stable (changing the name must not break old URLs → keep a `slug_redirects` table or never auto-change).
 
-## 8. Decisions (defaults until the client confirms)
-| # | Question | Default |
-|---|---|---|
-| D1 | When is stock deducted: at customer order placement or when staff confirms? | At placement (prevents overselling); restored on cancel |
-| D2 | Delivery fee model | Per-governorate optional fee; null = confirmed by phone |
-| D3 | Max quantity per line | 10 (setting) |
-| D4 | Order number format | `AM-{year}-{6-digit sequence}` |
-| D5 | Email verification required before ordering? | No (spec has no OTP; keep friction low), but email must be valid |
-| D6 | Unisex color | Gold accent (neutral between navy and wine) |
-| D7 | Default locale | Arabic `/ar`, `x-default` hreflang → `/ar` |
-| D8 | Can a customer cancel their own order? | Only while status = `new` |
+## 8. Open business questions → owner-controlled settings
+Every question the spec leaves open is implemented as a **setting the owner controls in the admin panel** (§9), with a safe default. The client can answer later or change their mind without a code change. Only things the spec *fixes* (login required to order, cash on delivery only, no coupons, etc.) are hard rules, not settings.
+
+| # | Question | Setting | Default |
+|---|---|---|---|
+| D1 | When is stock deducted? | `commerce.stock_deduction` | `on_place` |
+| D2 | Delivery fee model | `delivery.fee_mode` + governorate fees | `per_governorate` (null = on call) |
+| D3 | Max quantity per line | `commerce.max_qty_per_line` | 10 |
+| D4 | Order number format | `orders.number_prefix`, `orders.include_year`, `orders.padding` | `AM`, yes, 6 → `AM-2026-000123` |
+| D5 | Email verification before ordering? | `accounts.require_verified_email` | off |
+| D6 | Unisex color | design token (not a setting) | ink + foil |
+| D7 | Default locale | `display.default_locale` | `ar` |
+| D8 | Can a customer cancel? | `orders.customer_cancel_until` | `new` |
+| D9 | Price digits on Arabic pages | `display.arabic_digits` | `latin` |
+| D10 | Show out-of-stock products? | `catalog.show_out_of_stock`, `catalog.out_of_stock_last` | yes, last |
+
+## 9. Store settings (spatie/laravel-settings, owner-only by default)
+Engineering rules for settings:
+- Typed settings classes, one per group; validated in the Filament settings page; help text explains each trade-off in Arabic.
+- Cached; cache busted on save. Every change is audited (who, when, old → new) in `settings_audits`.
+- Behavior-affecting settings are **snapshotted onto the order** at placement (`rules_snapshot`) so history never changes retroactively.
+- Prefix/format changes affect new orders only; the order-number sequence is a PostgreSQL sequence (never `max()+1`).
+- Staff cannot edit settings unless the owner grants `settings.manage`.
+
+| Group | Key | Type | Default | Effect |
+|---|---|---|---|---|
+| commerce | stock_deduction | enum on_place/on_confirm | on_place | §3 |
+| commerce | max_qty_per_line | int 1–99 | 10 | cart + checkout validation |
+| commerce | low_stock_threshold | int | 3 | dashboard widget + admin badge |
+| delivery | fee_mode | enum per_governorate/flat/on_call | per_governorate | §4 |
+| delivery | flat_fee | int IQD | null | used when `flat` |
+| delivery | checkout_note | json ar/en | text about delivery time | shown at checkout + success page |
+| orders | number_prefix / include_year / padding | string / bool / int | AM / true / 6 | order numbers |
+| orders | customer_cancel_until | enum none/new/confirmed | new | account "cancel" button + policy |
+| orders | notification_emails | list of emails | owner email | new-order email recipients |
+| orders | send_customer_email | bool | true | customer confirmation email |
+| accounts | require_verified_email | bool | false | checkout gate |
+| catalog | show_out_of_stock / out_of_stock_last | bool / bool | true / true | listings + search |
+| catalog | similar_products_count | int | 8 | product page |
+| display | default_locale | enum ar/en | ar | root redirect + x-default |
+| display | arabic_digits | enum latin/arabic_indic | latin | price/number formatting on `/ar` |
+| display | currency_label | json ar/en | د.ع / IQD | price formatting |
+| experience | enable_3d_hero | bool | true | P8 hero (still capability-gated) |
+| experience | enable_intro_animation | bool | true | monogram line-draw |
+| experience | motion_level | enum full/reduced | full | site-wide reduction on top of OS setting |
+| content | announcement (text ar/en, link, active, color: navy/wine/ivory) | object | inactive | top bar |
+| store | name, phones, address, map link, socials, opening hours | various | from packaging: amoris.iraq, 07726230304, 07823111800, Babil – BDC Mall – first floor | footer, contact, JSON-LD |
+| policies | exchange, returns, cancellation, privacy, terms | json ar/en rich text | empty (pages hidden until filled) | policy pages |
+| seo | default title/description ar/en, OG image | various | — | meta fallbacks |
+
+Not settings, on purpose: design tokens and gender colors (contrast-tested; changing them is a design task), login-required checkout, payment method, out-of-scope features.

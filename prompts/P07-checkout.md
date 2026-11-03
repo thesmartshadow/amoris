@@ -1,28 +1,44 @@
-# Phase 7 — Cart, checkout and orders (critical path)
+<!--
+MODEL: opus (or fable)   EFFORT: xhigh   (ultrathink on the transaction design; /effort max only to debug a concurrency failure)
+START:  /model opus   then   /effort xhigh
+MODE:   Plan mode first
+AGENT:  security-auditor · OPTIONAL: superpowers test-driven-development
+BRANCH: phase/07-checkout
+-->
 
-Read CLAUDE.md, docs/SPEC.md §7–8, docs/DOMAIN.md §2–4 and §6 carefully, docs/PLAN.md P7.
+# P07 — Cart, checkout and orders (hard gate ★)
 
-This is the most important phase. Correctness over speed. Use TDD: write the failing tests for the PlaceOrder and CancelOrder rules first, show them to me, then implement.
+Read `CLAUDE.md`, `docs/SPEC.md` §7–§8, `docs/DOMAIN.md` §2, §3, §4, §6, §9 — every line — and `docs/PLAN.md` P07.
 
-Plan first, wait for approval. The plan must include the exact transaction steps, lock order, error shape returned to the UI, and how idempotency works end to end.
+This is the money path. Correctness over speed. Test-first.
 
-Build:
-1. Cart (drawer + page): change qty, remove, totals always recomputed on the server; warnings when a line's stock or price changed since it was added.
-2. Checkout (auth required; guests are sent to login and come back with their cart): choose saved address or add a new one (optionally save it), governorate drives delivery fee per D2, customer note, order summary, payment method "cash on delivery" only, confirm button.
-3. `App\Actions\Orders\PlaceOrder`: one DB transaction; lock variants `FOR UPDATE` ordered by id; revalidate active + stock + max qty; recompute prices; create order with number (D4), shipping snapshot, items snapshot (names AR/EN, brand, size, sku, prices, image path); decrement stock; clear cart; record history; dispatch `OrderPlaced` after commit. Unique `idempotency_key`: a repeated submit returns the existing order.
-4. `App\Actions\Orders\CancelOrder` and status transitions: restore stock exactly once, record history.
-5. Success page with order number, items, address, COD note, delivery-fee note when null.
-6. Notifications (queued, after commit): customer confirmation email in the order's locale; admin database notification + email.
+## Step 1 — Design (ultrathink, no code)
+Write out and show me:
+- `PlaceOrder`: transaction boundaries, isolation level, lock order (variants by id), what is re-validated, how prices/fee/total are computed, how `RulesSnapshot` is captured, what happens in each stock mode, when events/notifications fire (after commit), the exact error shape returned to the UI per line.
+- `ConfirmOrder` (incl. `on_confirm` deduction and failure path), `CancelOrder` (restore exactly once via `stock_deducted_at`/`stock_restored_at`), `SetDeliveryFee`, `MarkPaid`.
+- Idempotency end to end: key issued with the checkout page, unique constraint, behavior on replay (same user → same order; different user → reject), button state, back-button resubmits.
+- Every race you can think of and how the design closes it.
+Wait for approval.
 
-Required tests (all must pass):
-- two parallel checkouts for the last unit → exactly one succeeds (real concurrency against Postgres, not mocks);
-- double submit with the same key → one order;
-- tampered price/total in the request has no effect;
-- inactive product/variant or insufficient stock → no order, no stock change, clear per-line error;
-- cancel restores stock once even if called twice;
-- user cannot see or cancel another user's order;
-- emails/notifications are queued only after commit.
+## Step 2 — Tests first (show me them failing)
+- two **real parallel** checkouts (separate DB connections/processes against Postgres) for the last unit → exactly one order, stock 0, no negative stock, in **both** stock modes (in `on_confirm`, two confirmations race);
+- same idempotency key twice → one order;
+- tampered price/total/fee in the request → ignored;
+- inactive product/variant, insufficient stock, qty above limit → no order, no stock change, per-line errors;
+- cancel twice → stock restored once; cancel of an order whose stock was never deducted → no restore;
+- changing `commerce.stock_deduction` or `delivery.fee_mode` after an order is placed doesn't change that order's behavior;
+- delivery fee for each mode, including unknown fee → total excludes it and success page shows the note;
+- user B cannot view/cancel user A's order;
+- emails/notifications dispatched only after commit (and not at all on rollback).
 
-Playwright: full journey AR mobile — add 2 sizes → register → checkout with new address → success page → order visible in account and in /admin.
+## Step 3 — Build
+1. Cart drawer + page: qty changes, remove, server-recomputed totals, line warnings when price/stock changed since added.
+2. Checkout (auth; guests go to login and return with merged cart; `accounts.require_verified_email` respected): saved address or new one (option to save), governorate drives fee per mode, note, summary, payment method shown as "الدفع نقداً عند الاستلام" only, confirm button disabled while submitting.
+3. Actions above; order number from sequence + settings.
+4. Success page: number, items, address, COD, delivery note/fee note, what happens next (the shop will call to confirm).
+5. Notifications after commit: customer confirmation (order locale, `orders.send_customer_email`), admin database notification + email to `orders.notification_emails`.
+6. Playwright AR mobile journey: add two sizes → register → checkout with a new address → success → order visible in account and in `/admin` → staff confirms → completes → marks paid → customer sees it.
 
-When done, show me the full diff summary for review before merging. Update PROGRESS.md.
+## Finish
+- Run `security-auditor` on the whole money path; fix every High/Critical.
+- `/code-review`. Then show me a diff summary for my review before merge. PROGRESS.md.

@@ -1,17 +1,31 @@
-# Phase 4 — Storefront shell and home page
+<!--
+MODEL: opus   EFFORT: high
+START:  /model opus   then   /effort high
+MODE:   Plan mode first
+SKILLS: amoris-ui, frontend-design · AGENTS: design-critic, rtl-a11y-auditor · MCP: Playwright, Chrome DevTools
+BRANCH: phase/04-shell
+-->
 
-Read CLAUDE.md, docs/DESIGN.md (final tokens), docs/SPEC.md §3, docs/PLAN.md P4, and look at docs/design/screens/ (the approved design). Load the frontend-design skill if available.
+# P04 — Storefront shell and home page
 
-Task: Phase P4 only. Implement the approved direction faithfully — the design-lab components are the source; move them into real components, don't redesign.
+Read `CLAUDE.md`, `docs/DESIGN.md` (final, frozen), `docs/SPEC.md` §3, `docs/PLAN.md` P04, the approved screenshots in `docs/design/screens/p01b/`. Load `amoris-ui`.
 
-Plan first (component tree, shared Inertia props, layouts, which home section types map to which components), wait for approval.
+Rule for this phase: **implement the approved design faithfully**. The design-lab components are the source of truth — promote them into production components; do not redesign. If something can't be built as designed, stop and tell me.
 
-Requirements:
-- Layout for AR (RTL) and EN (LTR) with server-set `lang`/`dir`; language switch keeps the current path.
-- Header with every item from SPEC §3; sticky + compact on scroll; mobile navigation in a sheet; cart count from shared props.
-- Footer and announcement bar from settings.
-- Home is rendered from `home_sections` ordered by `sort`; hidden sections and sections with zero products are not rendered (feature test). Static hero image for now — 3D comes in P8.
-- 404/500 pages in brand style.
-- SSR on; no hydration warnings in the console (check with Playwright).
+## Plan first
+Component tree; shared Inertia props (locale, dir, auth user, cart count, wishlist ids, settings subset — only what the UI needs, cached); layouts; mapping of each `home_sections.type` to a component; how settings (announcement, motion level, intro animation, digits, currency label) reach the UI; i18n approach (Laravel lang files shared to React, typed keys). Wait for approval.
 
-Verification: Playwright screenshots mobile/desktop × AR/EN compared side by side with docs/design/screens; Lighthouse (mobile) on home ≥ 90 performance; report results. Update PROGRESS.md, commit.
+## Build
+- Layouts AR/EN; header with every SPEC §3 item; compact-on-scroll; mobile nav sheet; search trigger (overlay built in P05 — stub it).
+- Language switch keeps the current path and query; `hreflang` alternates in head.
+- Footer from settings (store info, phones, socials, address, policy links — policy links only when the policy has content).
+- Home from `home_sections` by `sort`; hidden sections and sections with zero visible products are not rendered (feature test). Hero = approved direction, static (3D in P08). Monogram line-draw obeys settings + reduced motion.
+- Shared `formatPrice()` honoring `display.arabic_digits` and `currency_label`; `useMotionSafe()` honoring OS + `experience.motion_level`.
+- 404/500 pages in brand style, correct status codes.
+
+## Verify
+- SSR: HTML without JS contains real content; no hydration warnings (Playwright console check).
+- Screenshots 390/1440 × AR/EN vs the P01b references; list differences and fix.
+- Chrome DevTools MCP performance trace on home (mobile throttling): record LCP/CLS/INP as the **baseline** in PROGRESS.md; Lighthouse mobile ≥ 90.
+- `rtl-a11y-auditor` and `design-critic` — fix findings.
+Commit, PROGRESS.md.

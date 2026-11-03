@@ -1,80 +1,141 @@
-# AMORIS — Design direction and system
+# AMORIS — Design language: "Foil & Fold" (ذهب وطيّ)
 
-Reference: `docs/packaging-reference.png` (client's box packaging). The website must feel like **opening that box**, not like a template.
+**Thesis.** AMORIS already has a physical identity: a folded box in deep navy or wine, a fine diagonal pinstripe, copper-gold foil, a line-drawn double-"A" monogram in a hairline frame, and a dieline with measurements. The website is that box translated to a screen — flat deep fields, hairline gold rules, sharp corners, a spine, a frame. Luxury comes from **precision and restraint**, never from effects.
 
-## 1. What the identity already gives us (extract, don't reinvent)
-| Element | Observation from packaging | How the site uses it |
+Everything below derives from `docs/packaging-reference.png`. If a design decision cannot be traced to the packaging, the Arabic-first reading experience, or a usability need, it does not belong.
+
+---
+
+## 1. Measured source values
+Measured from the packaging mockup (a screen image, not the print file). Treat as starting points; re-measure from the vector/print file when the client provides it.
+
+| Element | Measured | Notes |
 |---|---|---|
-| Colors | Deep navy box, deep wine/burgundy box, copper-gold foil | Navy = men + brand base, Wine = women, Gold = brand accent + unisex |
-| Texture | Fine **diagonal pinstripe** across the whole surface | Subtle background texture (SVG pattern, 3–5% opacity), never loud |
-| Monogram | Two interlocking line-drawn "A" triangles (Λ shapes) inside a thin gold frame | Loader, favicon, section dividers, line-draw animation, 3D hero object |
-| Wordmark | Custom geometric caps "AMORIS" (A without crossbar, M with inner V), "·FRAGRANCE·" widely tracked | Header logo (SVG only). Never re-typeset it with a font |
-| Frame | Thin gold rectangular frame around the monogram | Product card frame / hover outline motif, image frames |
-| Structure | Box with flaps: 65mm panel · 15mm spine · 65mm panel | "Unfolding panel" reveal transitions between sections |
+| Navy field | median `#1a2845`, shadow `#12203e` → token **`#162443`** | Very dark, slightly blue-violet; not "royal blue" |
+| Wine field | `#6d103c` (very uniform) | Burgundy leaning magenta — not brick red |
+| Foil on screen | anti-aliased median `#bf9f82`, highlights `#d3ad97` | Real foil is a material: build it as a gradient, not one flat hex |
+| Pinstripe | fine diagonal lines, ≈6–7px period at mockup scale, rising toward the end side at roughly 25–30° | Exact angle/period from vector file |
+| Box geometry | 65mm panel · 15mm spine · 65mm panel × 110mm height | Ratio **13 : 3 : 13**, height ≈ 1.69 × panel |
+| Monogram | two interlocking open triangles (Λ) with feet, inside a hairline rectangle ≈ 1 : 1.45 | Stroke weight ≈ wordmark stroke |
+| Wordmark | geometric caps; A has no crossbar, M has an inner V, R/S are angular; "·FRAGRANCE·" widely tracked with middots | The middot `·` becomes a system device |
 
-**Required from client:** the original vector logo (AI/SVG/PDF). If only raster exists, a faithful SVG redraw must be approved by the client before use.
+Contrast checks (WCAG): gold `#c4a184` on navy = **6.42** ✓, on wine = **4.91** ✓; ivory `#f6f1ea` on navy = 13.67, on wine = 10.44; **gold on ivory = 3.15 ✗** → on light surfaces gold text must use `--foil-ink` (`#7a5c3a`, ≥ 4.5:1) or be ≥ 24px display.
 
-## 2. Tokens (starting values — sample exact values from the vector logo/print file and adjust in Phase 1)
+## 2. Tokens (starting set — frozen at the end of P1)
 ```css
-/* resources/css/tokens.css — values are a starting point, finalize in Phase 1 */
---navy-950: #0d1530;  --navy-900: #141d3d;  --navy-800: #1b2650;  --navy-600: #2c3b78;
---wine-950: #3a0a1f;  --wine-900: #520e2c;  --wine-800: #6a1238;  --wine-600: #8c1d4a;
---gold-500: #c9a26b;  --gold-400: #d8b98a;  --gold-600: #a97f4e;  --gold-gradient: linear-gradient(120deg,#a97f4e,#e2c495 45%,#b88c58);
---ivory-50: #f8f4ee;  --ink-900: #111318;  --stone-400: #9a958e;
-
-/* semantic */
---accent: var(--gold-500);
-[data-gender="men"]    { --g-bg: var(--navy-900); --g-tint: color-mix(in oklch, var(--navy-600) 12%, var(--ivory-50)); --g-line: var(--navy-600); }
-[data-gender="women"]  { --g-bg: var(--wine-900); --g-tint: color-mix(in oklch, var(--wine-600) 12%, var(--ivory-50)); --g-line: var(--wine-600); }
-[data-gender="unisex"] { --g-bg: var(--ink-900);  --g-tint: color-mix(in oklch, var(--gold-500) 14%, var(--ivory-50)); --g-line: var(--gold-600); }
+:root {
+  /* fields */
+  --navy-950:#0e1830; --navy-900:#162443; --navy-800:#1f3058; --navy-600:#33467a;
+  --wine-950:#3d0821; --wine-900:#6d103c; --wine-800:#841a4b; --wine-600:#a3325f;
+  /* foil — a material, never a flat fill on large areas */
+  --foil-300:#e2c7a5; --foil-400:#d6b48f; --foil-500:#c4a184; --foil-600:#a98563; --foil-ink:#7a5c3a;
+  --foil: linear-gradient(115deg,#a98563 0%,#e2c7a5 38%,#c4a184 55%,#9c7856 100%);
+  /* paper */
+  --ivory-50:#f6f1ea; --ivory-100:#efe8de; --sand-300:#d9cfc2; --ink-900:#1b1a1f; --ink-600:#4a4650;
+  /* geometry */
+  --radius:0px; --radius-input:2px; --hairline:1px;
+  --spine:clamp(40px,7.5vw,112px);          /* the 15mm spine, scaled */
+  --stripe-angle:28deg; --stripe-period:7px; /* re-measure from vector */
+  /* motion */
+  --ease-out:cubic-bezier(.2,.7,.1,1); --ease-inout:cubic-bezier(.65,0,.35,1);
+  --dur-1:180ms; --dur-2:320ms; --dur-3:560ms; --dur-4:900ms;
+}
+[data-gender="men"]    { --g-field:var(--navy-900); --g-line:var(--navy-600); --g-tint:color-mix(in oklch,var(--navy-600) 9%,var(--ivory-50)); }
+[data-gender="women"]  { --g-field:var(--wine-900); --g-line:var(--wine-600); --g-tint:color-mix(in oklch,var(--wine-600) 9%,var(--ivory-50)); }
+[data-gender="unisex"] { --g-field:var(--ink-900);  --g-line:var(--foil-600); --g-tint:color-mix(in oklch,var(--foil-500) 12%,var(--ivory-50)); }
 ```
-- Gold on navy/wine must pass contrast for text ≥ 4.5:1 at body size; use gold for display text and accents, ivory for body text on dark.
-- Two surfaces: **dark editorial** (hero, brand moments, section headers) and **light ivory** (catalog, product grid, checkout — readability first). Do not make the whole shop dark.
 
-## 3. Typography (candidates — choose in Phase 1 by side-by-side test)
-- Latin display (echo the geometric wordmark, wide tracking): candidates *Josefin Sans*, *Tenor Sans*, *Montserrat Alternates*, *Syncopate* (headings only).
-- Latin body: *Inter* / *Manrope*.
-- Arabic display: *Alexandria*, *Reem Kufi*, *El Messiri* — geometric Kufi-leaning to match the line-drawn mark.
-- Arabic body: *IBM Plex Sans Arabic* / *Readex Pro* / *Noto Kufi Arabic*.
-- Self-host (fontsource), subset, `font-display: swap`, preload the 2 critical files only. Arabic and Latin pairs must have matching visual weight and x-height in mixed lines (brand names are Latin inside Arabic text).
+## 3. Hard bans — the "AI look" (enforced by `.claude/hooks/design-guard.sh` and the design-critic agent)
+**Visual**
+- Rounded cards (`rounded-xl/2xl/3xl`), soft drop-shadow card grids, cards inside cards, identical 3/4-up card grids on the home page.
+- Purple/blue/cyan gradients, gradient text (`bg-clip-text text-transparent`), glow, glassmorphism/backdrop-blur panels, blobs, mesh gradients, noise-on-everything, bento grids.
+- The **"generic luxury" cliché**: black page + gold + *Cormorant/Playfair* italic + centered hero + two pill buttons + "Discover your signature scent". AMORIS is navy/wine, geometric, Arabic-first — not that.
+- Inter/Roboto/Poppins/system UI as the visual voice; monospace as decoration.
+- Emoji, sparkle icons ✨, AI-star icons, stock 3D illustrations, floating particles.
+- Bounce/elastic/spring overshoot easing, perpetual looping animations, parallax on every section, scroll-jacking.
+- Default shadcn look (zinc, rounded-md, ring offsets) shipped as-is.
+- Hard-coded colors, physical `left/right/ml/mr` utilities.
 
-## 4. Gender color coding (spec requirement)
-- Applied to: category tiles, product cards (tinted backdrop behind the bottle, thin colored rule, small gender chip), search results, product page accents, section headers.
-- **Never** recolor or overlay product photos. Tint the backdrop/frame instead.
-- Also communicate with a text chip ("رجالي / Men") — color is never the only signal (accessibility).
+**Copy (AR + EN)**
+- Banned: "ارتقِ بـ…", "اكتشف عالماً من…", "تجربة لا مثيل لها", "Elevate", "Unleash", "Indulge", "Discover your signature scent", "Experience luxury like never before", exclamation marks in headings.
+- Voice: short, concrete, confident Modern Standard Arabic that reads naturally to Iraqi customers. Say what it is, the size, the price, whether it's in stock. One idea per sentence.
 
-## 5. Product imagery (biggest risk for a premium look)
-Multi-brand photos arrive with different backgrounds and lighting. Rules:
-- Request from client: transparent PNG or bottles on a plain white/light background, min 1600px, 4:5 or square.
-- Admin upload: auto-generate AVIF/WebP at 320/640/960/1440. Optional background-removal is **out of scope** unless approved.
-- Card layout puts the bottle on the gender-tinted backdrop with a soft floor shadow so inconsistent sources look uniform.
+## 4. Grid — the spine
+- **Spine grid** (home hero, section openers, product page header, desktop ≥ 1024px): `[panel 13fr][spine var(--spine)][panel 13fr]`. The spine carries: section index (`٠١ / 01`), a vertical hairline in foil, the monogram at small size, middot labels. It is the signature layout device — no other site has it because it comes from this box.
+- **Content grid** (catalog, account, checkout): strict 12 columns, 24px gutters, max 1360px. Catalog is calm and scannable; editorial asymmetry lives only on home and product header.
+- Mobile: the spine becomes a horizontal band (48px) between stacked panels — like folding the box flat.
+- RTL: the grid mirrors; the monogram and Latin wordmark never mirror.
 
-## 6. Motion principles
-- Purpose: guide attention, give feedback, signal luxury through **restraint**. Durations 200–700ms, easing `cubic-bezier(.2,.7,.1,1)`; no bounce, no spin, no parallax overload.
-- Signature moments (max 4 on the whole site):
-  1. **Monogram line-draw** — the two "A" strokes draw in gold on first visit (≤1.2s, skipped on repeat visits and reduced motion).
-  2. **Box unfold** — hero/section panels open like the packaging flaps (clip-path/transform), used once on home.
-  3. **Foil sheen** — a single diagonal light sweep across gold elements/cards on hover (follows the pinstripe angle).
-  4. **Add-to-cart flight** — small bottle thumbnail moves to the cart icon, cart count ticks.
-- Library: Motion for components/layout/presence; GSAP + ScrollTrigger only for the home scroll story if Motion can't do it cleanly.
-- `prefers-reduced-motion`: all of the above become instant fades or nothing. Test it.
-- Performance: animate only `transform`, `opacity`, `clip-path`. No layout thrash. INP < 200ms.
+## 5. Typography — Arabic-first
+- Choose in P1 by side-by-side specimens with real strings (Arabic text with Latin brand names, IQD prices, sizes). Candidates (all free, self-hostable):
+  - Arabic display: **Alexandria**, **Reem Kufi**, **Noto Kufi Arabic** (geometric/Kufi — matches the line-drawn monogram).
+  - Arabic text: **IBM Plex Sans Arabic**, **Readex Pro**, **Noto Sans Arabic**.
+  - Latin display (labels, brand names, wide caps): **Tenor Sans**, **Josefin Sans**, **Syncopate**, **Unica One** — test against the wordmark.
+  - Latin text: **Manrope**, **Albert Sans**, **Figtree** (not Inter).
+- Rules:
+  - **Never letter-space Arabic** (it breaks letter joining). Tracking is for Latin caps only (0.18–0.32em).
+  - Arabic body line-height 1.75–1.9; Latin 1.5–1.6. Arabic sizes ≈ 1.08× Latin to match optical size in mixed lines.
+  - No italics in Arabic. Weight contrast, not size inflation, creates hierarchy.
+  - Labels use the packaging middot device: `·رجالي·`, `·EAU DE PARFUM·`.
+  - Prices: tabular figures; digit style is a store setting (Latin vs Arabic-Indic, see DOMAIN §9).
+  - Max 2 families per script; subset; preload only the 2 critical files.
 
-## 7. 3D (homepage hero only, optional, after design approval)
-- Concept: the AMORIS monogram as a **gold/glass prism object** (extruded line-art "A"s inside a thin frame) slowly rotating, catching light, reacting gently to pointer/scroll. Not a specific brand's bottle — AMORIS is a multi-brand retailer; the 3D object represents AMORIS itself.
-- Build with R3F + drei (`MeshTransmissionMaterial` or `MeshPhysicalMaterial` with env map), geometry generated from the monogram SVG (`SVGLoader` + `ExtrudeGeometry`) — no heavy GLB.
-- Budget: ≤ 250KB gz for the 3D chunk, loaded after LCP via dynamic import, only when `matchMedia('(min-width: 768px)')`, WebGL2 available, `hardwareConcurrency >= 4`, not reduced-motion, not Save-Data. Otherwise a pre-rendered static image (exported from the same scene) is shown.
-- `frameloop="demand"` when idle, pause when off-screen (IntersectionObserver), DPR capped at 1.5.
-- LCP element is the text/heading or the static image — **never** the canvas.
+## 6. Shape, line and texture
+- Corners: 0. Inputs 2px max. Chips may be fully rectangular.
+- Hairlines (1px, foil or `--g-line`) define structure instead of shadows. Elevation only for overlays (drawer/dialog) with a single soft shadow.
+- **Frame**: the monogram's hairline rectangle becomes the product image frame and the focus ring motif (inset 1px foil outline).
+- **Dieline marks** (from the reference sheet's dimension lines): used for size display — the size selector shows each bottle size like a dimension annotation (`├── 100 ml ──┤`). Used sparingly also as crop ticks on hero corners. This is unique to AMORIS.
+- **Pinstripe** texture: CSS `repeating-linear-gradient` at `--stripe-angle`, 3–6% opacity, only on navy/wine fields. Never on ivory content areas, never animated continuously.
 
-## 8. Layout and components
-- Grid: 4/8/12 columns, generous whitespace, editorial asymmetry on home only; catalog stays strict and scannable.
-- Header: logo, categories (رجالي / نسائي / للجنسين + extras), search (command-style overlay), language switch, account, wishlist, cart with count. Sticky, compacts on scroll.
-- Product card: image on tinted backdrop in thin frame, brand (small caps), name, size range, price (with struck original if discounted), gender chip, availability, quick wishlist. Whole card is one link; buttons are separate focusable targets.
-- shadcn/ui is the base for forms, dialogs, sheets, dropdowns — restyled with tokens. Do not ship default shadcn look.
-- RTL first: design in Arabic, verify English. Mirror layout, not numbers or the logo. Numbers use Latin digits (decide in Phase 1 with client).
+## 7. Color roles
+- Two surfaces: **fields** (navy/wine, dark, brand moments: header band, hero, section openers, footer, gender landing) and **paper** (ivory, all reading/shopping: grids, product details, cart, checkout, account).
+- **Foil budget**: ≤ 5% of any viewport. Foil = rules, frame, monogram, primary CTA border/fill, active states. Never body text, never large fills.
+- Gender coding (spec §2): card backdrop tint, top hairline, gender chip with text, gender landing pages take their field color. Never touch product photos. Color is never the only signal (chip text).
+- Unisex: ink field + foil line.
 
-## 9. Phase 1 deliverables (design gate)
-1. `/design-lab` route (dev only) with: tokens page, typography specimen (AR + EN), monogram animation, 2–3 **home hero directions**, product card variants (men/women/unisex, discounted, out of stock), product page header.
-2. Playwright screenshots: 390×844 and 1440×900, AR and EN, light content — saved in `docs/design/screens/`.
-3. Client picks a direction → tokens frozen → `DESIGN.md` updated with final values. No storefront page is built before this approval.
+## 8. Key components (spec in P1, built in P4–P7)
+- **Header**: thin field band (navy) with wordmark centered on desktop, categories start-side, actions end-side (search, language, account, wishlist, cart count). Compacts on scroll to the monogram. Announcement bar above in ivory with foil middots.
+- **Product card**: framed image on `--g-tint` backdrop with a soft floor shadow (makes mixed-source bottle photos look consistent) · brand in wide Latin caps · name · `·EDP·` concentration label · size range · price (old price struck when discounted) · availability text · gender chip · wishlist toggle. Whole card is a link; actions are separate focus targets. No rounded corners, no lift-on-hover shadow — hover = foil sheen across the frame + image scale 1.03.
+- **Size selector**: dieline segmented control; disabled sizes visible with "نفد" label.
+- **Buttons**: primary = foil 1px border + field fill + ivory label (or foil fill on dark); secondary = hairline; text links underline on hover with foil. Rectangular, generous horizontal padding.
+- **Inputs**: bottom-hairline or 1px boxed, 2px radius, label above, errors in plain language.
+- **Empty states** written like a shop assistant, with a single clear action. No illustrations of shrugging people.
+
+## 9. Home hero — directions to explore in P1
+1. **The Two Boxes** (recommended start): split screen — navy panel (رجالي) | foil spine with monogram | wine panel (نسائي). Hover/focus widens a panel and reveals its featured bottles; click enters that collection. Mobile: stacked panels with the spine band between. It turns the brand's own two boxes into the store's primary navigation.
+2. **Unfold**: the closed box (navy, pinstripe, framed monogram) opens along the spine on first load to reveal heading + collections. Calm, editorial, one-time.
+3. **Monogram Object**: navy field, a sculptural gold/glass monogram (static in P1, 3D in P8) on the spine axis, minimal type. Can be layered onto direction 1 or 2 later.
+
+## 10. Motion (max four signature moments)
+1. Monogram line-draw in foil (≤1.2s, once per session).
+2. Box unfold along the spine (clip-path), once on home.
+3. Foil sheen: one diagonal sweep at `--stripe-angle` across frames/CTAs on hover/focus.
+4. Add-to-cart: thumbnail travels to the cart, count ticks.
+Everything else: opacity/translate ≤ 12px, `--dur-2`, `--ease-out`. Only `transform`, `opacity`, `clip-path`. `prefers-reduced-motion` and the store "motion level" setting reduce all of it to fades or nothing.
+
+## 11. 3D (P8, optional, owner can disable in settings)
+- The monogram as an object: geometry from the logo SVG (`SVGLoader` → `ExtrudeGeometry`), foil metal + thin glass frame, slow idle rotation, gentle pointer response. Not any brand's bottle.
+- Gate: ≥768px, WebGL2, `hardwareConcurrency ≥ 4`, no reduced motion, no Save-Data, setting enabled. Else static render of the same scene.
+- ≤ 250KB gz chunk, dynamic import after LCP, client-only, `frameloop="demand"` when idle, paused off-screen, DPR ≤ 1.5. LCP is never the canvas.
+
+## 12. Imagery
+- **Now:** no product photos yet. Use generic placeholder bottle silhouettes (SVG, drawn in the project, clearly labelled placeholder). Never download brand photos from the web.
+- **Ask the client:** bottles on plain white or transparent background, ≥ 1600px, consistent angle, 4:5.
+- **Re-validation gate:** when ≥ 12 real photos from ≥ 4 brands arrive, re-run the P1 card screenshots with them and adjust backdrop/shadow before launch.
+
+## 13. Logo (only a raster mockup exists today)
+- Reconstruct the monogram and wordmark as SVG from **geometry** (lines, angles, stroke widths measured from the image), not auto-trace. Overlay the SVG on the raster at 400% and iterate until edges align; save the overlay diff image as evidence.
+- Mark it "reconstruction — pending client approval" in PROGRESS.md; swap in the original vector file the moment it arrives.
+- Usage: clear space = height of the monogram's "A" foot; min sizes 24px (monogram), 96px (wordmark); foil on dark, `--foil-ink` or navy on light.
+
+## 14. Design QA rubric (each item pass/fail; P1 needs 100% pass)
+1. Could this screen belong to any other perfume store? (must be **no**) 
+2. Every visual device traces to the packaging (spine, frame, foil, pinstripe, middot, dieline).
+3. Arabic version designed first; English is not a mirrored afterthought; no tracked Arabic.
+4. Foil ≤ 5% of viewport; no gold body text; all text AA.
+5. Zero banned patterns from §3.
+6. Hierarchy readable in grayscale screenshot.
+7. Product photos (or placeholders) look consistent across the grid.
+8. Mobile at 390px: thumb-reachable cart/CTA, no horizontal scroll, tap targets ≥ 44px.
+9. Reduced-motion screenshot identical in layout, no missing content.
+10. A real designer would ship it without "it looks AI-generated" feedback — the critic must name at least 3 specific weaknesses before passing.

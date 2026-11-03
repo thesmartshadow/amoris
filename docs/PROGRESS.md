@@ -1,6 +1,6 @@
 # AMORIS — Progress log (maintained by Claude Code)
 
-## Pinned versions (fill in P0)
+## Pinned versions (fill in P00)
 | Package | Version |
 |---|---|
 | PHP | 8.5.12 (Docker `php:8.5.12-fpm-trixie`; host CLI 8.4.24 is not used) |
@@ -17,28 +17,35 @@
 | Pest / PHPUnit / Larastan / Pint | 5.3.5 / 13.4.5 / 3.14.0 / 1.32.1 |
 | spatie translatable / medialibrary / permission / settings / backup | 6.15.0 / 11.23.11 / 8.3.2 / 3.10.0 / 10.3.3 |
 | nginx / Mailpit / Node (image) / Composer | 1.30.6 / 1.33.0 / 24.22.2 / 2.10.3 |
+| Motion / GSAP / three / @react-three/fiber / drei | not installed (P08); researched 2026-11-03: 14.9.0 / 3.15.0 / 0.187.0 / 9.8.2 / 10.7.9 |
 
 ## Phase status
-| Phase | Status | Branch | Notes |
-|---|---|---|---|
-| P0 Bootstrap | 🟡 in progress | phase/00-bootstrap | All gates green locally (lint, types, build, pint, phpstan, pest on pgsql, Playwright, SSR dev+prod). Waiting for kit v2: hooks, TOOLING MCPs, CLAUDE.md Commands. CI written, not run (no remote). |
-| P1 Design gate | ⬜ | | |
-| P2 Domain | ⬜ | | |
-| P3 Admin | ⬜ | | |
-| P4 Store shell | ⬜ | | |
-| P5 Catalog | ⬜ | | |
-| P6 Accounts | ⬜ | | |
-| P7 Checkout | ⬜ | | |
-| P8 Motion & 3D | ⬜ | | |
-| P9 Hardening | ⬜ | | |
-| P10 Launch | ⬜ | | |
+| Phase | Status | Branch | Model/effort used | Notes |
+|---|---|---|---|---|
+| P00 Bootstrap & tooling | 🟡 in progress | phase/00-bootstrap | Opus 5.5 (session) | Gates green locally (lint, types, build, pint, phpstan, pest on pgsql, Playwright, SSR dev+prod). CI written, not run (no remote). |
+| P01a Brand foundation | ⬜ | | | |
+| P01b Design directions ★ | ⬜ | | | |
+| P02 Domain & settings | ⬜ | | | |
+| P03 Admin | ⬜ | | | |
+| P04 Store shell | ⬜ | | | |
+| P05 Catalog | ⬜ | | | |
+| P06 Accounts | ⬜ | | | |
+| P07 Checkout ★ | ⬜ | | | |
+| P08 Motion & 3D | ⬜ | | | |
+| P09 Hardening | ⬜ | | | |
+| P10 Launch | ⬜ | | | |
+| ◆ Photo gate | ⬜ open | | | waiting for real product photos |
+
+## Performance baseline (from P04)
+| Page | LCP | CLS | INP | JS (gz) |
+|---|---|---|---|---|
 
 ## Decisions log
 <!-- date — decision — reason — who approved -->
 - 2026-11-03 — PHP 8.5 in Docker/CI — 8.4 active support ends 2026-12-31; all extensions available — Ali (P0 plan)
 - 2026-11-03 — nginx on host port 8080 — port 80 already in use on the dev host — Ali (P0 plan)
 - 2026-11-03 — Translatable plugin: outerweb/filament-translatable-fields — native AR/EN tabs; lara-zeus has open bugs #42/#51/#63 on exactly this workflow; re-verify in P3 — Ali (P0 plan)
-- 2026-11-03 — Starter kit auth features: registration + password confirmation (+ reset); 2FA, passkeys, email verification removed — spec: no OTP; D5 — Ali (P0 plan)
+- 2026-11-03 — Starter kit auth features: registration + password confirmation (+ reset); 2FA, passkeys, email verification removed — spec: no OTP; D5 — Ali (P0 plan). Superseded: email verification restored, not enforced (correction 3b)
 - 2026-11-03 — Boost guidelines in `.claude/laravel-boost.md`, not appended to CLAUDE.md; Boost/MCP commands run via `docker compose exec -T app` — Ali (P0 plan)
 - 2026-11-03 — `tests/` not analysed by PHPStan — level 7 reports 41 errors on Pest closures; level not lowered — Claude (record for review)
 - 2026-11-03 — Approved by Ali: PHP 8.5, Boost guidelines file + CLAUDE.md import, Oxlint via Vite+ with lint/types aliases, outerweb plugin, no remote/push — Ali
@@ -47,20 +54,20 @@
 - 2026-11-03 — Vite dev server: no `server.origin` (laravel-vite-plugin turns it into the CORS allow-list and blocked hydration); vite.js run directly with SIGINT so public/hot is cleaned on stop — Claude
 - 2026-11-03 — `ProfileController` uses `$request->user('web')` — two guards make `user()` Admin|User for Larastan — Claude
 
-## Open questions for the client
-- D1–D8 in DOMAIN.md §8 (confirm or change)
-- Original vector logo file?
-- Latin or Arabic-Indic digits for prices on the Arabic site?
-- Extra categories beyond men/women/unisex?
 
-## Open questions for Ali (P0)
-- Kit v2 (`~/Downloads/amoris-kit-v2.zip`) not found on disk; v2 merge, hooks, TOOLING MCPs and the CLAUDE.md Commands/import edits wait for it.
+## Open items with the client
+- Original vector logo (today: raster mockup only → logo is a reconstruction pending approval).
+- Product photos (≥ 1600px, white/transparent background, consistent angle).
+- Product data sheet (names AR/EN, brand, sizes, prices, stock, notes).
+- Policies text (exchange, returns, cancellation, privacy) AR/EN.
+- Initial values for the settings in DOMAIN.md §9 (all have safe defaults; the owner can change them anytime).
+- Extra categories beyond men/women/unisex?
 
 ## Later (noticed, belongs to a future phase)
 - P6: kit auth/settings pages (/login, /register, /settings/*) are English-only and unprefixed; with APP_LOCALE=ar they render dir="rtl" with English text. Localize and move under /{locale}.
 - P4: `resources/js/pages/welcome.tsx` is unused since "/" redirects to /ar; remove with the real store shell.
 - P6: users table still has two_factor_* columns from the kit migration (2FA disabled); drop in P6 if unused.
-- P07: add owner setting `accounts.require_verified_email` (spatie settings) and enforce it in the checkout flow.
+- P02/P07: owner setting `accounts.require_verified_email` (DOMAIN §9, default off) defined in P02, enforced at checkout in P07.
 - P10: composer `setup`/`dev` scripts from the kit assume sqlite/host PHP; replace with Docker-based commands.
 
 ## Deviations from spec (must be approved)

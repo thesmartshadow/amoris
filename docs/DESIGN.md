@@ -23,6 +23,32 @@ P01a re-measurement (eroded core pixels, FFT/line-variance for the stripe): navy
 
 Contrast checks (WCAG): gold `#c4a184` on navy = **6.42** ✓, on wine = **4.91** ✓ (measured foil core: 6.65 / 5.19); ivory `#f6f1ea` on navy = 13.67, on wine = 10.44. **Gold on ivory = 2.13 ✗ — fails even the 3:1 large-text rule → on light surfaces gold text ALWAYS uses `--foil-ink` (`#7a5c3a`, 5.47:1).** The darkest foil stop on wine is 4.16 ✗ → **no small foil-gradient text on wine** (flat `--foil-500` or ≥ 24px only).
 
+
+### Contrast table (P01a, computed from tokens.css; gender tints approximated in sRGB)
+| Text | Background | Ratio | WCAG | Use |
+|---|---|---|---|---|
+| `--ink-900` | `ivory-50` | 15.39 | AA | body text, headings |
+| `--ink-600` | `ivory-50` | 8.19 | AA | secondary text, captions |
+| `--foil-ink` | `ivory-50` | 5.47 | AA | gold text on paper (labels, prices accent) |
+| `--foil-500` | `ivory-50` | 2.03 | fail | gold on paper — NOT for text |
+| `--ink-900` | `ivory-100` | 14.22 | AA | text on sand panels |
+| `--ink-600` | `ivory-100` | 7.56 | AA | secondary on sand |
+| `--ivory-50` | `navy-900` | 13.67 | AA | text on navy field |
+| `--foil-500` | `navy-900` | 6.72 | AA | gold text/labels on navy |
+| `--ivory-50` | `wine-900` | 10.44 | AA | text on wine field |
+| `--foil-500` | `wine-900` | 5.14 | AA | gold labels on wine (flat foil only) |
+| `--foil-shadow` | `wine-900` | 4.21 | AA large only | darkest foil stop on wine — NOT for small text |
+| `--ivory-50` | `ink-900` | 15.39 | AA | text on unisex ink field |
+| `--foil-500` | `ink-900` | 7.57 | AA | gold on ink field |
+| `--ink-900` | `g-tint men` | 13.39 | AA | card text, men |
+| `--ink-600` | `g-tint men` | 7.12 | AA | card secondary, men |
+| `--ink-900` | `g-tint women` | 13.49 | AA | card text, women |
+| `--ink-600` | `g-tint women` | 7.17 | AA | card secondary, women |
+| `--ink-900` | `g-tint unisex` | 14.25 | AA | card text, unisex |
+| `--ink-600` | `g-tint unisex` | 7.58 | AA | card secondary, unisex |
+| `--navy-900` | `ivory-50` | 13.67 | AA | navy text/icons on paper |
+| `--wine-900` | `ivory-50` | 10.44 | AA | wine text (discount price) on paper |
+
 ## 2. Tokens (starting set — frozen at the end of P1)
 ```css
 :root {

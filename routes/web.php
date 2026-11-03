@@ -11,6 +11,12 @@ Route::prefix('{locale}')
     ->name('store.')
     ->group(function () {
         Route::inertia('/', 'store/home')->name('home');
+
+        // Design lab (P01): dev-only, never registered outside the local environment.
+        if (app()->isLocal()) {
+            Route::inertia('design-lab/type', 'design-lab/type')->name('design-lab.type');
+            Route::inertia('design-lab/brand', 'design-lab/brand')->name('design-lab.brand');
+        }
     });
 
 Route::middleware(['auth'])->group(function () {

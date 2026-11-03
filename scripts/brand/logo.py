@@ -12,6 +12,7 @@ SVG over the raster at 400% as evidence.
     python3 -I scripts/brand/logo.py fit       # print fitted constants
     python3 -I scripts/brand/logo.py build     # resources/brand/*.svg + logo-paths.ts
     python3 -I scripts/brand/logo.py overlay   # docs/design/logo-overlay.png
+    python3 -I scripts/brand/logo.py icons     # public/ favicons, touch/PWA icons, OG fallback
 
 Requires: numpy, Pillow, scipy (fit), rsvg-convert (overlay).
 """
@@ -550,6 +551,45 @@ def tagfit() -> None:
         print(f'wght {wg}: IoU {np.minimum(m, cov).sum() / np.maximum(m, cov).sum():.3f}')
 
 
+NAVY, FOIL, IVORY = '#162443', '#c8a588', '#f6f1ea'      # tokens.css --navy-900 / --foil-500 / --ivory-50
+
+
+def _png(svg_text: str, w: int, h: int) -> bytes:
+    return subprocess.run(['rsvg-convert', '-w', str(w), '-h', str(h)], input=svg_text.encode(), check=True, capture_output=True).stdout
+
+
+def icons() -> None:
+    """Favicons, touch/PWA icons and the OG fallback, all from the reconstructed geometry."""
+    from io import BytesIO
+    from PIL import Image
+    shapes = build_all()
+    mw, mh, md = shapes['monogram']
+    pad = 0.18
+    side = mh * (1 + 2 * pad)
+    ox, oy = (side - mw) / 2, (side - mh) / 2
+    icon = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {side:.2f} {side:.2f}">\n{HEADER}\n'
+            f'<rect width="{side:.2f}" height="{side:.2f}" fill="{NAVY}"/>'
+            f'<path transform="translate({ox:.2f} {oy:.2f})" fill="{FOIL}" d="{md}"/></svg>\n')
+    pub = ROOT / 'public'
+    (pub / 'favicon.svg').write_text(icon)
+    for name, size in (('apple-touch-icon.png', 180), ('icon-192.png', 192), ('icon-512.png', 512)):
+        (pub / name).write_bytes(_png(icon, size, size))
+    frames = [Image.open(BytesIO(_png(icon, n, n))).convert('RGBA') for n in (16, 32, 48)]
+    frames[0].save(pub / 'favicon.ico', sizes=[(16, 16), (32, 32), (48, 48)], append_images=frames[1:])
+    # OG fallback 1200x630: pinstriped navy field (27°, rising to the right) + foil lockup
+    lw, lh, ld = shapes['lockup']
+    W, H = 1200, 630
+    scale = 0.78 * H / lh
+    tx, ty = (W - lw * scale) / 2, (H - lh * scale) / 2
+    og = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">\n{HEADER}\n'
+          f'<defs><pattern id="s" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-27)">'
+          f'<rect width="7" height="1" fill="{IVORY}" fill-opacity="0.035"/></pattern></defs>'
+          f'<rect width="{W}" height="{H}" fill="{NAVY}"/><rect width="{W}" height="{H}" fill="url(#s)"/>'
+          f'<path transform="translate({tx:.2f} {ty:.2f}) scale({scale:.6f})" fill="{FOIL}" d="{ld}"/></svg>\n')
+    (pub / 'og-default.png').write_bytes(_png(og, W, H))
+    print('wrote public/favicon.svg, favicon.ico, apple-touch-icon.png, icon-192.png, icon-512.png, og-default.png')
+
+
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else 'build'
-    {'fit': fit, 'build': write_outputs, 'overlay': overlay, 'tagfit': tagfit}[cmd]()
+    {'fit': fit, 'build': write_outputs, 'overlay': overlay, 'tagfit': tagfit, 'icons': icons}[cmd]()

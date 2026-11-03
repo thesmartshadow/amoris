@@ -131,7 +131,7 @@ export function TwoBoxesHero() {
                     asChild
                     tone="field"
                     variant="secondary"
-                    className="relative z-10 bg-ink-900 px-4 lg:w-[calc(100%+1.5rem)] lg:px-0"
+                    className="relative z-10 border-foil-500 bg-ink-900 px-4 lg:w-[calc(100%+1.5rem)] lg:px-0"
                 >
                     <a
                         href={`/${locale}#unisex`}

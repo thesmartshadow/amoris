@@ -77,12 +77,11 @@ export function ProductCard({
             </div>
 
             <div className="grid gap-1">
-                <bdi
-                    dir="ltr"
-                    className="line-clamp-2 w-fit max-w-full label-caps text-xs text-ink-600"
-                >
-                    {product.brand}
-                </bdi>
+                {/* the block keeps the page direction (start-aligned in Arabic); only the
+                    Latin brand inside is isolated as LTR */}
+                <p className="line-clamp-2 label-caps text-xs text-ink-600">
+                    <bdi dir="ltr">{product.brand}</bdi>
+                </p>
                 <h3
                     className={cn(
                         'line-clamp-2 font-display text-ink-900',

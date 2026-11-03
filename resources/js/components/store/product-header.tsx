@@ -99,12 +99,9 @@ export function ProductHeader({
             {/* info */}
             <div className="grid content-start gap-5 p-4 lg:p-10">
                 <div className="grid gap-2">
-                    <bdi
-                        dir="ltr"
-                        className="w-fit max-w-full label-caps text-sm text-ink-600"
-                    >
-                        {product.brand}
-                    </bdi>
+                    <p className="label-caps text-sm text-ink-600">
+                        <bdi dir="ltr">{product.brand}</bdi>
+                    </p>
                     <h1 className="font-display text-3xl leading-tight text-ink-900 lg:text-4xl">
                         {name}
                     </h1>

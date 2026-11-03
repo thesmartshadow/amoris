@@ -25,7 +25,7 @@
 |---|---|---|---|---|
 | P00 Bootstrap & tooling | ✅ done (CI not run: no remote) | phase/00-bootstrap → main, tag p00-done | Opus 5.5 (session) | All gates green locally; SSR dev+prod; hooks proven (live block); MCP: Boost, shadcn, Chrome DevTools. |
 | P01a Brand foundation | ✅ done | phase/01a-brand → main, tag p01a-done | Opus 5.5 | design-critic APPROVE (round 3). Logo = **reconstruction — pending client vector** (LOGO-QUESTIONS.md). Fonts: Alexandria / Readex Pro / Josefin Sans caps / Alexandria tnum prices. |
-| P01b Design directions ★ | 🟡 at gate | phase/01b-design | Opus 5.5 | Three directions built in /design-lab; critic loop in progress; recommended: The Two Boxes. |
+| P01b Design directions ★ | ⏸ at ★ gate — awaiting Ali | phase/01b-design | Opus 5.5 | 3 directions in /design-lab, critic 3 rounds (last blocker fixed after round 3), recommended The Two Boxes. Package: docs/design/P01B-GATE.md |
 | P02 Domain & settings | ⬜ | | | |
 | P03 Admin | ⬜ | | | |
 | P04 Store shell | ⬜ | | | |
@@ -95,6 +95,7 @@
 - P04: the language switch must preserve the current path (lab links to the other locale's home); header nav/action links are placeholders in the lab.
 - P04/P08: run the monogram line-draw and the unfold cover once per session and honour experience.motion_level / enable_intro_animation (lab plays them on every load; reduced motion already disables them).
 - P06: the kit's own components/ui (dashboard/settings) keep the shadcn look until the account pages are rebuilt on components/store/ui.
+- ◆ Photo gate: the featured home card frame is ≈0.67 (not 4:5) at 1440 — real 4:5 photos need `object-contain` on the tint backdrop; re-check with real photos (critic round 3, W2).
 - P05: with Arabic-Indic digits the zero ٠ looks like a dot — size lists (٦٠ · ١٠٠) need another separator («،» or a hairline) in that mode (critic round 2).
 - P02/P07: owner setting `accounts.require_verified_email` (DOMAIN §9, default off) defined in P02, enforced at checkout in P07.
 - P10: composer `setup`/`dev` scripts from the kit assume sqlite/host PHP; replace with Docker-based commands.

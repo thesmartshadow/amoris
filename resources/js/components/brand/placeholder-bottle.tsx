@@ -1,5 +1,5 @@
-// Original placeholder bottle silhouettes (DESIGN.md §12). Clearly labelled
-// placeholders until real product photos arrive — never brand bottles.
+// Original placeholder bottle silhouettes (DESIGN.md §12) until real product
+// photos arrive — never brand bottles. Pair with a visible "placeholder" caption.
 import type { SVGProps } from 'react';
 
 export type BottleShape = 'column' | 'flacon' | 'facet' | 'slim';
@@ -66,15 +66,6 @@ export function PlaceholderBottle({
             />
             <path d={s.neck} fillOpacity="0.5" />
             <path d={s.cap} />
-            <text
-                x="60"
-                y="196"
-                textAnchor="middle"
-                fontSize="7"
-                fillOpacity="0.55"
-            >
-                {label}
-            </text>
         </svg>
     );
 }

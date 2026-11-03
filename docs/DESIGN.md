@@ -95,6 +95,17 @@ Contrast checks (WCAG): gold `#c4a184` on navy = **6.42** ✓, on wine = **4.91*
 - RTL: the grid mirrors; the monogram and Latin wordmark never mirror.
 
 ## 5. Typography — Arabic-first
+**P01a decision (design-critic reviewed; frozen at the P01b gate):**
+
+| Role | Family | Notes |
+|---|---|---|
+| Arabic display | **Alexandria** (variable 100–900) | monoline Kufi geometry matches the line-drawn Λ monogram; clear weight steps |
+| Text — Arabic and English body/headings | **Readex Pro** (variable 160–700) | open apertures at 12–14px; Latin is Lexend-based. Has **no tabular figures** |
+| Latin labels, brand names | **Josefin Sans**, caps only, 0.18em | the ·FRAGRANCE· tagline is rebuilt from Josefin outlines; pointed A/M echo the Λ |
+| Prices | **Alexandria** digits + `tabular-nums` (`.price`) | only shortlisted face with `tnum` on Latin digits; Arabic-Indic digits are proportional in every face → numeric columns align on the units digit |
+
+Latin uses two families (Readex Pro, Josefin Sans); Arabic two (Alexandria, Readex Pro). Self-hosted from upstream google/fonts, re-subset keeping all OpenType features (`resources/fonts/`), storefront loads only `app-fonts.css`. No face supports kashida justification (`jalt`) → Arabic is never justified. Rejected: Reem Kufi (word spaces collapse at display size, flat 400–700 ramp), Lexend Zetta (slab-serif I, double-wide tracking), Syncopate (crossbar A, untested at heading size), IBM Plex Sans Arabic (corporate Latin voice, ≈140 KB). Specimens: `/{locale}/design-lab/type`, screenshots `docs/design/screens/p01a/`.
+
 - Choose in P1 by side-by-side specimens with real strings (Arabic text with Latin brand names, IQD prices, sizes). Candidates (all free, self-hostable):
   - Arabic display: **Alexandria**, **Reem Kufi**, **Noto Kufi Arabic** (geometric/Kufi — matches the line-drawn monogram).
   - Arabic text: **IBM Plex Sans Arabic**, **Readex Pro**, **Noto Sans Arabic**.
@@ -152,6 +163,8 @@ Everything else: opacity/translate ≤ 12px, `--dur-2`, `--ease-out`. Only `tran
 - **Re-validation gate:** when ≥ 12 real photos from ≥ 4 brands arrive, re-run the P1 card screenshots with them and adjust backdrop/shadow before launch.
 
 ## 13. Logo (only a raster mockup exists today)
+**Status (P01a): reconstruction — pending the client's vector.** Built from measured geometry by `scripts/brand/logo.py` → `resources/brand/*.svg`, React components in `resources/js/components/brand/logo.tsx` (Monogram, MonogramFramed, Wordmark, WordmarkFragrance, Lockup). Overlay evidence `docs/design/logo-overlay.png`; open details `docs/design/LOGO-QUESTIONS.md`. Favicons, touch/PWA icons and `public/og-default.png` are generated from the same geometry.
+
 - Reconstruct the monogram and wordmark as SVG from **geometry** (lines, angles, stroke widths measured from the image), not auto-trace. Overlay the SVG on the raster at 400% and iterate until edges align; save the overlay diff image as evidence.
 - Mark it "reconstruction — pending client approval" in PROGRESS.md; swap in the original vector file the moment it arrives.
 - Usage: clear space = height of the monogram's "A" foot; min sizes 24px (monogram), 96px (wordmark); foil on dark, `--foil-ink` or navy on light.

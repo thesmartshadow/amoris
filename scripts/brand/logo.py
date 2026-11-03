@@ -32,9 +32,10 @@ RASTER = ROOT / 'docs/packaging-reference.png'
 # ---------------------------------------------------------------------------
 LEG_ANGLE = 64.0            # every diagonal of the monogram and the A/M, from horizontal
 MONO_STROKE = 0.05          # monogram stroke / monogram height H
-MONO_CROSS = 0.252           # inner crossing (centerline) height / H
-MONO_FOOT_END = 0.207       # foot inner end, distance from centre / H
-MONO_INNER_END = 0.065      # inner legs' centreline end height / H (square end)
+MONO_CROSS = 0.250           # inner crossing (centerline) height / H
+MONO_FOOT_END = 0.204       # foot inner end, distance from centre / H
+MONO_INNER_END = 0.065      # inner legs' centreline end height / H (when cut perpendicular)
+MONO_INNER_CUT = 'baseline' # 'baseline': inner legs run to the base, cut flush with it; 'perp': square end above the base
 
 FRAME_RATIO = 1.452         # frame outer height / width
 FRAME_STROKE = 0.6          # frame line / monogram stroke
@@ -45,6 +46,10 @@ LOCK_WORD_BASE = 1.674      # frame top to lockup wordmark baseline / H
 TAG_GAP = 0.61              # wordmark baseline to tagline cap top / C
 TAG_FONT = 'resources/fonts/josefin-sans/josefin-sans-latin-100-700.woff2'
 TAG_WGHT = 400              # fitted against the raster tagline
+# measured centres (raster px) of · F R A G R A N C E · on the large navy tagline; each glyph is
+# placed by its bounding-box centre (critic round 1: uniform tracking drifted by up to a stem)
+TAG_SPACING = 'tracked'     # 'tracked': uniform letter-spacing on font advances; 'equal-gaps': even visible gaps between glyph boxes, spanning the measured middots; 'centers': raw measured centres
+TAG_CENTERS_PX = [706.0, 718.0, 736.5, 758.5, 779.5, 799.5, 823.0, 846.5, 866.5, 887.0, 902.5]
 
 CAP_STROKE = 0.167          # wordmark stroke / cap height C
 CAP_TRACK = 0.22            # space between letters / C
@@ -151,7 +156,8 @@ def monogram(p: dict | None = None) -> tuple[list[list[Pt]], float]:
         y0 = p['inner_end']
         x0 = -sgn * (p['cross'] - y0) / math.tan(t)
         perp = (-d[1], d[0])
-        poly = stroke_between_lines((0.0, p['cross']), d, w, (outer_tip, opp_edge_dir), ((x0, y0), perp))
+        end_cut = horiz(0.0) if p.get('inner_cut', MONO_INNER_CUT) == 'baseline' else ((x0, y0), perp)
+        poly = stroke_between_lines((0.0, p['cross']), d, w, (outer_tip, opp_edge_dir), end_cut)
         polys.append(poly)
     width = 2 * (corner + (w / 2) / math.tan(math.radians(LEG_ANGLE / 2)))
     return polys, width
@@ -291,17 +297,41 @@ def tagline(width: float, cap: float, wght: float | None = None) -> list[list[Pt
         x += g.width
     k = cap / cap_units
     dot = 0.25 * cap
-    gap = 0.25 * cap
-    text_w = x * k
-    track = (width - 2 * (dot + gap) - text_w) / 8              # 8 gaps between 9 letters
-    polys, cx = [], dot + gap
+    polys = []
+    centers = [(c - WORD_PLACE['x0']) / WORD_PLACE['C'] for c in TAG_CENTERS_PX] if TAG_CENTERS_PX else None
+    if centers is None:                                  # uniform tracking across `width`
+        gap = 0.25 * cap
+        track = (width - 2 * (dot + gap) - x * k) / 8
+        centers, cx = [dot / 2], dot + gap
+        for a in advs:
+            centers.append(cx + a * k / 2); cx += a * k + track
+        centers.append(width - dot / 2)
+    boxes = [(min(px for c in cs for px, _ in c) * k, max(px for c in cs for px, _ in c) * k) for _, cs in letters]
+    if TAG_CENTERS_PX and TAG_SPACING == 'equal-gaps':
+        left, right = centers[0] + dot / 2, centers[-1] - dot / 2      # inner edges of the middots
+        inner = sum(b - a for a, b in boxes)
+        g = (right - left - inner) / 10                                 # 10 gaps: dot|F R A G R A N C E|dot
+        x = left + g
+        for i, (a, b) in enumerate(boxes):
+            centers[i + 1] = x + (b - a) / 2
+            x += (b - a) + g
+    if TAG_CENTERS_PX and TAG_SPACING == 'tracked':
+        # uniform letter-spacing on the font's advances, first/last letter edges a fixed gap from the middots
+        left, right = centers[0] + dot / 2, centers[-1] - dot / 2
+        total_adv = sum(advs) * k
+        lead, trail = boxes[0][0], advs[-1] * k - boxes[-1][1]                # sidebearings outside the ink
+        t = (right - left - (total_adv - lead - trail)) / 10                     # tracking == middot gap
+        x = left + t - lead
+        for i, a in enumerate(advs):
+            centers[i + 1] = x + (boxes[i][0] + boxes[i][1]) / 2
+            x += a * k + t
     for i, (_, contours) in enumerate(letters):
+        shift = centers[i + 1] - (boxes[i][0] + boxes[i][1]) / 2
         for c in contours:
-            pts = [(px * k + cx, py * k) for px, py in c]        # pen coords are glyph-local
+            pts = [(px * k + shift, py * k) for px, py in c]   # pen coords are glyph-local
             # TrueType: outer contours clockwise (y up), counters counter-clockwise
             polys.append(Hole(pts) if _area(pts) > 0 else pts)
-        cx += advs[i] * k + track
-    for mx in (dot / 2, width - dot / 2):
+    for mx in (centers[0], centers[-1]):
         polys.append([(mx + dot / 2 * math.cos(2 * math.pi * j / 24), cap / 2 + dot / 2 * math.sin(2 * math.pi * j / 24)) for j in range(24)])
     return polys
 
@@ -340,7 +370,7 @@ def build_all() -> dict[str, tuple[float, float, str]]:
     out['wordmark'] = (ww * U, U, to_path(wpolys, U, 0, 0, 1))
     tag = tagline(TAG_SPAN * ww, TAG_CAP)
     tag_y = -(TAG_GAP + TAG_CAP)                         # tagline baseline below the wordmark baseline (C units)
-    tag_x = (ww - TAG_SPAN * ww) / 2
+    tag_x = 0.0 if TAG_CENTERS_PX else (ww - TAG_SPAN * ww) / 2
     tagged = wpolys + [type(p)((x + tag_x, y + tag_y) for x, y in p) for p in tag]
     th = 1 - tag_y
     out['wordmark-fragrance'] = (ww * U, th * U, to_path(tagged, U, 0, -tag_y, th))
@@ -406,6 +436,9 @@ def raster_polys(polys: list[list[Pt]], shape: tuple[int, int], to_px, ss: int =
     return a.reshape(h, ss, w, ss).mean((1, 3))
 
 
+INNER_CUT_FIT = MONO_INNER_CUT
+
+
 def fit() -> None:
     import numpy as np
     from scipy.optimize import minimize
@@ -413,7 +446,7 @@ def fit() -> None:
 
     def model(v):
         cx, yb, H, cross, foot_end, inner_end = v
-        polys, _ = monogram(dict(cross=cross, foot_end=foot_end, inner_end=inner_end))
+        polys, _ = monogram(dict(cross=cross, foot_end=foot_end, inner_end=inner_end, inner_cut=INNER_CUT_FIT))
         to_px = lambda x, y: (cx - NAVY_MONO['x0'] + x * H, yb - NAVY_MONO['y0'] - y * H)
         return raster_polys(polys, cov.shape, to_px)
 
@@ -513,7 +546,7 @@ def overlay() -> None:
 
 
 # Placement of the reconstructed shapes on the raster (from `fit`).
-MONO_PLACE = dict(cx=339.92, base_y=493.59, H=99.48)
+MONO_PLACE = dict(cx=339.97, base_y=493.48, H=99.43)
 WORD_PLACE = dict(x0=699.0, base_y=326.09, C=32.51)
 
 
@@ -542,9 +575,9 @@ def tagfit() -> None:
     cov = coverage(NAVY_TAG)
     lum = cov > -1
     _, ww = wordmark()
-    for wg in (300, 350, 400, 450, 500):
+    for wg in (300, 400):
         tag = tagline(TAG_SPAN * ww, TAG_CAP, wg)
-        tag_x, tag_y = (ww - TAG_SPAN * ww) / 2, -(TAG_GAP + TAG_CAP)
+        tag_x, tag_y = (0.0 if TAG_CENTERS_PX else (ww - TAG_SPAN * ww) / 2), -(TAG_GAP + TAG_CAP)
         C = WORD_PLACE['C']
         to_px = lambda x, y: (WORD_PLACE['x0'] - NAVY_TAG['x0'] + (x + tag_x) * C, WORD_PLACE['base_y'] - NAVY_TAG['y0'] - (y + tag_y) * C)
         m = raster_polys(tag, cov.shape, to_px, ss=4)

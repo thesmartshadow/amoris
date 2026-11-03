@@ -1,11 +1,12 @@
 import { Head, usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
 import {
     Lockup,
     Monogram,
-    MonogramFramed,
     Wordmark,
     WordmarkFragrance,
 } from '@/components/brand/logo';
+import { MiddotLabel } from '@/components/brand/middot-label';
 import { PlaceholderBottle } from '@/components/brand/placeholder-bottle';
 import type { BottleShape } from '@/components/brand/placeholder-bottle';
 import '../../../css/design-lab.css';
@@ -20,6 +21,7 @@ const copy = {
         cta: 'أضف إلى السلة',
         secondary: 'عرض التفاصيل',
         bottles: 'زجاجات مؤقتة على خلفيات الفئات',
+        placeholder: 'صورة مؤقتة',
         men: 'رجالي',
         women: 'نسائي',
         unisex: 'للجنسين',
@@ -33,6 +35,7 @@ const copy = {
         cta: 'Add to cart',
         secondary: 'View details',
         bottles: 'Placeholder bottles on category backdrops',
+        placeholder: 'Placeholder',
         men: 'Men',
         women: 'Women',
         unisex: 'Unisex',
@@ -46,18 +49,28 @@ const bottles: { shape: BottleShape; gender: 'men' | 'women' | 'unisex' }[] = [
     { shape: 'slim', gender: 'men' },
 ];
 
-function Section({
-    title,
-    children,
-}: {
-    title: string;
-    children: React.ReactNode;
-}) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
     return (
         <section className="grid gap-6 border-t border-sand-300 py-10">
             <h2 className="text-lg text-ink-600">{title}</h2>
             {children}
         </section>
+    );
+}
+
+/** Dieline annotation (├── 24 px ──┤) under a measured specimen. */
+function Dieline({ children }: { children: ReactNode }) {
+    return (
+        <span
+            dir="ltr"
+            className="flex items-center gap-1 text-xs text-ink-600"
+        >
+            <span aria-hidden="true">├</span>
+            <span aria-hidden="true" className="h-px flex-1 bg-ink-600" />
+            <span className="price">{children}</span>
+            <span aria-hidden="true" className="h-px flex-1 bg-ink-600" />
+            <span aria-hidden="true">┤</span>
+        </span>
     );
 }
 
@@ -69,31 +82,49 @@ export default function BrandLab() {
         <>
             <Head title={t.title} />
             <main className="min-h-screen bg-ivory-50 px-4 py-10 text-ink-900 md:px-12">
-                <h1 className="mb-6 text-2xl">{t.title}</h1>
+                <h1 className="mb-6 font-display text-2xl">{t.title}</h1>
 
                 <Section title={t.logo}>
                     <div className="grid gap-px bg-sand-300 md:grid-cols-3">
-                        <div className="grid place-items-center gap-8 field-navy px-6 py-10 text-foil-500">
+                        <div className="grid place-items-center field-navy px-6 py-10 text-foil-500">
                             <Lockup className="h-64 w-auto" />
                         </div>
-                        <div className="grid place-items-center gap-8 field-wine px-6 py-10 text-foil-500">
-                            <MonogramFramed className="h-40 w-auto" />
-                            <WordmarkFragrance className="h-12 w-auto" />
+                        <div className="grid place-items-center field-wine px-6 py-10 text-foil-500">
+                            <Lockup className="h-64 w-auto" />
                         </div>
-                        <div className="grid place-items-center gap-8 bg-ivory-100 px-6 py-10 text-foil-ink">
-                            <Monogram className="h-24 w-auto" />
-                            <Wordmark className="h-8 w-auto" />
+                        <div className="grid place-items-center bg-ivory-100 px-6 py-10 text-foil-ink">
+                            <Lockup className="h-64 w-auto" />
                         </div>
+                    </div>
+                    <div className="grid place-items-center field-navy px-6 py-12 text-foil-500">
+                        <WordmarkFragrance className="h-16 w-auto" />
                     </div>
                 </Section>
 
                 <Section title={t.sizes}>
                     <div className="flex flex-wrap items-end gap-10 text-navy-900">
-                        <Monogram className="h-6 w-auto" />
-                        <Monogram className="h-8 w-auto" />
-                        <Monogram className="h-12 w-auto" />
-                        <Wordmark className="h-[15px] w-auto" />
-                        <Wordmark className="h-6 w-auto" />
+                        {[24, 32, 48].map((h) => (
+                            <figure
+                                key={h}
+                                className="grid justify-items-center gap-2"
+                            >
+                                <Monogram
+                                    style={{ height: h }}
+                                    className="w-auto"
+                                />
+                                <Dieline>{h} px</Dieline>
+                            </figure>
+                        ))}
+                        {[96, 112].map((w) => (
+                            <figure
+                                key={w}
+                                className="grid gap-2"
+                                style={{ width: w }}
+                            >
+                                <Wordmark className="h-auto w-full" />
+                                <Dieline>{w} px</Dieline>
+                            </figure>
+                        ))}
                     </div>
                 </Section>
 
@@ -112,6 +143,7 @@ export default function BrandLab() {
                                 <div className="grid h-44 w-36 place-items-center bg-navy-900">
                                     <PlaceholderBottle
                                         shape="column"
+                                        label={t.placeholder}
                                         className="h-36 w-auto text-ivory-100"
                                     />
                                 </div>
@@ -124,7 +156,7 @@ export default function BrandLab() {
                             </button>
                             <button
                                 type="button"
-                                className="border border-navy-600 px-10 py-3 text-ivory-100 hover:border-foil-500"
+                                className="border border-line-on-field px-10 py-3 text-ivory-100 hover:border-foil-500"
                             >
                                 {t.secondary}
                             </button>
@@ -138,14 +170,20 @@ export default function BrandLab() {
                             <figure
                                 key={b.shape}
                                 data-gender={b.gender}
-                                className="grid place-items-center gap-4 border-t border-g-line bg-g-tint px-4 py-8"
+                                className="grid place-items-center gap-3 border-t border-g-line bg-g-tint px-4 py-8"
                             >
                                 <PlaceholderBottle
                                     shape={b.shape}
+                                    label={t.placeholder}
                                     className="h-48 w-auto text-g-field"
                                 />
-                                <figcaption className="text-sm text-ink-600">
-                                    ·{t[b.gender]}·
+                                <figcaption className="grid justify-items-center gap-1">
+                                    <MiddotLabel className="text-sm text-ink-900">
+                                        {t[b.gender]}
+                                    </MiddotLabel>
+                                    <span className="text-xs text-ink-600">
+                                        {t.placeholder}
+                                    </span>
                                 </figcaption>
                             </figure>
                         ))}

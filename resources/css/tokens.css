@@ -35,6 +35,8 @@
     --radius-input: 2px;
     --hairline: 1px;
     --spine: clamp(40px, 7.5vw, 112px);
+    /* UI borders on navy/wine fields: >= 3:1 (WCAG 1.4.11) */
+    --line-on-field: color-mix(in oklch, var(--ivory-50) 45%, transparent);
     /* pinstripe: measured 27° rising to the right, ~6.7 px; not mirrored in RTL (material, like the logo) */
     --stripe-angle: 27deg;
     --stripe-period: 7px;
@@ -49,17 +51,17 @@
 [data-gender='men'] {
     --g-field: var(--navy-900);
     --g-line: var(--navy-600);
-    --g-tint: color-mix(in oklch, var(--navy-600) 9%, var(--ivory-50));
+    --g-tint: color-mix(in oklch, var(--navy-600) 12%, var(--ivory-50));
 }
 [data-gender='women'] {
     --g-field: var(--wine-900);
     --g-line: var(--wine-600);
-    --g-tint: color-mix(in oklch, var(--wine-600) 9%, var(--ivory-50));
+    --g-tint: color-mix(in oklch, var(--wine-900) 10%, var(--ivory-50));
 }
 [data-gender='unisex'] {
     --g-field: var(--ink-900);
-    --g-line: var(--foil-600);
-    --g-tint: color-mix(in oklch, var(--foil-500) 12%, var(--ivory-50));
+    --g-line: var(--foil-ink);
+    --g-tint: color-mix(in oklch, var(--foil-500) 29%, var(--ivory-50));
 }
 
 @theme inline {
@@ -84,10 +86,17 @@
     --color-g-field: var(--g-field);
     --color-g-line: var(--g-line);
     --color-g-tint: var(--g-tint);
+    --color-line-on-field: var(--line-on-field);
 }
 @theme {
     --ease-out: cubic-bezier(0.2, 0.7, 0.1, 1);
     --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+    /* Type (P01a, critic-reviewed): Alexandria display, Readex Pro text, Josefin Sans Latin caps labels,
+       Alexandria tabular digits for prices (Readex Pro has no tnum). */
+    --font-display: 'Alexandria', 'Readex Pro', ui-sans-serif, sans-serif;
+    --font-label: 'Josefin Sans', 'Readex Pro', ui-sans-serif, sans-serif;
+    --font-price: 'Alexandria', 'Readex Pro', ui-sans-serif, sans-serif;
 }
 
 /* Pinstripe on navy/wine fields only. Gradient axis = 180° − line angle. */
@@ -140,4 +149,17 @@
             display: none;
         }
     }
+}
+
+/* Prices: tabular Latin digits from Alexandria; Arabic-Indic digits stay proportional in every face,
+   so numeric columns align on the units digit (physical right) — see formatPrice(). */
+@utility price {
+    font-family: var(--font-price);
+    font-variant-numeric: tabular-nums;
+}
+/* Latin caps labels and brand names (never Arabic). */
+@utility label-caps {
+    font-family: var(--font-label);
+    text-transform: uppercase;
+    letter-spacing: 0.18em; /* design-ok: latin-only */
 }

@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 const directions = ['two-boxes', 'unfold', 'monogram'] as const;
 const locales = ['ar', 'en'] as const;
@@ -22,6 +22,14 @@ for (const d of directions) {
                     await page.evaluate(() => document.fonts.ready);
                     // let the one-time moments (line-draw 1.35s, unfold 1.4s) finish
                     if (motion === 'normal') await page.waitForTimeout(1800);
+                    // §14 item 8: no horizontal scroll
+                    expect(
+                        await page.evaluate(
+                            () =>
+                                document.documentElement.scrollWidth <=
+                                innerWidth,
+                        ),
+                    ).toBe(true);
                     await page.screenshot({
                         path: `${out}/${d}/${locale}-${w}-${motion}.png`,
                         fullPage: true,
@@ -57,3 +65,19 @@ for (const locale of locales) {
         });
     }
 }
+
+test('p01b components grayscale and reduced motion', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/ar/design-lab/components');
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({
+        path: `${out}/components/ar-1440-reduced.png`,
+        fullPage: true,
+    });
+    await page.addStyleTag({ content: 'html { filter: grayscale(1); }' });
+    await page.screenshot({
+        path: `${out}/components/grayscale-ar-1440.png`,
+        fullPage: true,
+    });
+});

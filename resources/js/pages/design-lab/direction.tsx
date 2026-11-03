@@ -56,7 +56,7 @@ export default function DirectionLab({ direction }: { direction: Direction }) {
                             {t('store.section.new')}
                         </h2>
                         <div className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4 lg:gap-x-6">
-                            <div className="col-span-2 lg:row-span-2">
+                            <div className="col-span-2 grid lg:row-span-2">
                                 <ProductCard product={products[1]} featured />
                             </div>
                             {[

@@ -17,9 +17,12 @@ import { Button } from './ui/button';
 export function ProductHeader({
     product,
     digits = 'latin',
+    stickyBar = 'sticky',
 }: {
     product: ProductFixture;
     digits?: DigitStyle;
+    /** 'static' renders the mobile bar in flow (design-lab previews and screenshots). */
+    stickyBar?: 'sticky' | 'static';
 }) {
     const t = useT();
     const { locale } = usePage().props;
@@ -41,7 +44,7 @@ export function ProductHeader({
                 <div
                     role="img"
                     aria-label={`${name} — ${t('store.product.image_n', { n: image + 1 })}`}
-                    className="relative aspect-square border-t border-g-line bg-g-tint lg:aspect-4/5"
+                    className="relative aspect-square border-t border-g-line bg-g-tint outline outline-1 -outline-offset-8 outline-g-line/50 lg:aspect-4/5"
                 >
                     <PlaceholderBottle
                         shape={product.shape}
@@ -54,7 +57,7 @@ export function ProductHeader({
                 <div
                     role="group"
                     aria-label={t('store.product.gallery')}
-                    className="grid grid-cols-4 gap-3"
+                    className="grid grid-cols-3 gap-3"
                 >
                     {[0, 1, 2].map((i) => (
                         <button
@@ -215,7 +218,14 @@ export function ProductHeader({
                 )}
             </div>
             {/* mobile: add-to-cart stays within thumb reach while the header is in view */}
-            <div className="sticky bottom-0 z-20 flex items-center justify-between gap-4 border-t border-foil-500 bg-ivory-50 px-4 py-2 shadow-overlay lg:hidden">
+            <div
+                className={cn(
+                    stickyBar === 'sticky'
+                        ? 'sticky bottom-0 z-20'
+                        : 'relative',
+                    'flex items-center justify-between gap-4 border-t border-foil-500 bg-ivory-50 px-4 py-2 shadow-overlay lg:hidden',
+                )}
+            >
                 <PriceBlock
                     price={size.price}
                     compareAt={size.compareAt}

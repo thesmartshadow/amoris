@@ -30,7 +30,7 @@ function IconAction({
             href={href}
             aria-label={label}
             className={cn(
-                'relative grid size-11 place-items-center text-ivory-50 hover:text-foil-500',
+                'relative grid min-h-11 min-w-11 place-items-center px-1 text-ivory-50 hover:text-foil-500',
                 focus,
             )}
         >
@@ -160,15 +160,18 @@ export function SiteHeader({
                     label={t('store.header.cart_count', { count: cartCount })}
                     href={`${home}#cart`}
                 >
-                    <ShoppingBagIcon className="size-5" />
-                    {cartCount > 0 && (
-                        <span
-                            aria-hidden="true"
-                            className="absolute -end-0.5 -top-0.5 grid min-w-5 place-items-center bg-foil-500 px-1 price text-xs text-navy-900"
-                        >
-                            {cartCount}
-                        </span>
-                    )}
+                    {/* the count sits beside the bag, never on it */}
+                    <span className="flex items-center gap-1">
+                        <ShoppingBagIcon className="size-5" />
+                        {cartCount > 0 && (
+                            <span
+                                aria-hidden="true"
+                                className="price text-xs text-foil-500"
+                            >
+                                {cartCount}
+                            </span>
+                        )}
+                    </span>
                 </IconAction>
             </div>
         </header>

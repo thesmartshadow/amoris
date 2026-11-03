@@ -42,7 +42,7 @@ export function UnfoldHero() {
                 <p className="max-w-xl text-lg text-ink-600">
                     {t('store.hero.sub')}
                 </p>
-                <ul className="flex flex-wrap justify-center gap-3">
+                <ul className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-center sm:gap-3 [&_a]:max-sm:w-full [&_a]:max-sm:px-2">
                     {collections.map(([gender, key]) => (
                         <li key={gender} data-gender={gender}>
                             <Button

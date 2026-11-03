@@ -32,7 +32,7 @@ export function SheetContent({
             <Backdrop />
             <DialogPrimitive.Content
                 className={cn(
-                    'fixed inset-y-0 end-0 z-50 flex w-full max-w-md flex-col border-s border-ink-600 bg-ivory-50 text-ink-900 shadow-overlay outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0',
+                    'fixed inset-y-0 end-0 z-50 flex w-full max-w-md flex-col border-t border-foil-500 bg-ivory-50 text-ink-900 shadow-overlay outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0',
                     className,
                 )}
             >

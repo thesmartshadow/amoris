@@ -78,7 +78,11 @@ function BoxPanel({ panel }: { panel: Panel }) {
             </div>
             <div
                 aria-hidden="true"
-                className="flex items-end justify-end gap-4 text-ivory-100 transition-transform duration-(--dur-3) ease-out group-focus-within:-translate-y-2 group-hover:-translate-y-2 motion-reduce:transition-none max-lg:hidden"
+                className={cn(
+                    'flex items-end gap-4 text-ivory-100',
+                    panel.gender === 'men' ? 'justify-start' : 'justify-end',
+                    'transition-transform duration-(--dur-3) ease-out group-focus-within:-translate-y-2 group-hover:-translate-y-2 motion-reduce:transition-none max-lg:hidden',
+                )}
             >
                 {panel.bottles.map((shape, i) => (
                     <PlaceholderBottle
@@ -95,7 +99,8 @@ function BoxPanel({ panel }: { panel: Panel }) {
     );
 }
 
-/** Tuck-slot marks from the packaging dieline (the rectangles across the spine). */
+/** Tuck-slot marks from the packaging dieline (top and bottom rectangles across the spine).
+ *  The middle slot is the «للجنسين» button itself, so the two never collide. */
 function TuckSlots() {
     const slot =
         'absolute inset-x-[18%] h-10 border border-line-on-field opacity-60';
@@ -103,7 +108,6 @@ function TuckSlots() {
     return (
         <span aria-hidden="true" className="max-lg:hidden">
             <span className={`${slot} top-[14%]`} />
-            <span className={`${slot} top-[46%]`} />
             <span className={`${slot} bottom-[12%]`} />
         </span>
     );
@@ -127,7 +131,7 @@ export function TwoBoxesHero() {
                     asChild
                     tone="field"
                     variant="secondary"
-                    className="relative bg-ink-900 px-4 lg:px-2"
+                    className="relative z-10 bg-ink-900 px-4 lg:w-[calc(100%+1.5rem)] lg:px-0"
                 >
                     <a
                         href={`/${locale}#unisex`}

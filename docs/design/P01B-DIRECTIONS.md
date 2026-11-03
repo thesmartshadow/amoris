@@ -24,14 +24,16 @@ Legend for wireframes (RTL: start = right): `▓` navy field · `▒` wine field
 ```
 (RTL: the men's panel sits at the start/right, as on the box's front face.) Each panel is one link; hover/focus lifts its featured bottles. The spine is drawn as the box's fold (two foil fold lines, the tuck-slot dieline rectangles) and carries «للجنسين» as a full button. At 390 the two boxes sit side by side with the spine as a band below, so products reach the first viewport.
 
-**Mobile (390):** panels stack (رجالي first), the spine becomes a 48px band between them with the monogram and the للجنسين link — the box folded flat.
+**Mobile (390):** the two boxes sit side by side (رجالي at the start), compact (label, title, button; bottles hidden), with the spine as a band below carrying the monogram, «للجنسين» and the index — so the first products appear in the first viewport.
 ```
-┌─ header ─┐
-│▓ ·رجالي· │
-│▓ عطور رجالية [تصفّح] ⌂⌂ │
-├◇─ للجنسين ─┤  ← spine band
-│▒ ·نسائي· │
-│▒ عطور نسائية [تصفّح] ⌂⌂ │
+┌─ header ───────────────────────┐
+│▓ ·رجالي·        │▒ ·نسائي·      │
+│▓ عطور رجالية    │▒ عطور نسائية  │
+│▓ [تصفّح الرجالي] │▒ [تصفّح النسائي]│
+├◇──── [للجنسين] ──────── 01 ─────┤  ← spine band (fold lines in foil)
+│ 02 ◇ ───────────── عرض الكل      │  ← paper: new arrivals
+│ وصل حديثاً                        │
+│ [featured card ……………………………… ] │
 ```
 **Devices:** both fields + pinstripe, foil spine hairline, monogram, middot labels, section index `٠١` on the spine. **Foil budget (measured, critic round 1):** ≈1.2% at 1440; at 390 the CTAs are bordered (no fill) to stay well under 5%.
 **Motion moment:** the monogram line-draw on the spine (once); hover/focus lifts the panel's bottles (transform only). **Reduced:** static monogram, no lift.

@@ -89,7 +89,7 @@ export default function ComponentsLab() {
 
                 <Block title="lab.components.product">
                     <div className="border-y border-sand-300">
-                        <ProductHeader product={dior} />
+                        <ProductHeader product={dior} stickyBar="static" />
                     </div>
                 </Block>
 
@@ -244,7 +244,7 @@ export default function ComponentsLab() {
 
                     {/* static previews of the open states */}
                     <div className="grid items-start gap-8 lg:grid-cols-3">
-                        <div className="border border-ink-600 bg-ivory-50 shadow-overlay">
+                        <div className="border-t border-foil-500 bg-ivory-50 shadow-overlay">
                             <div className="flex min-h-16 items-center justify-between border-b border-sand-300 ps-6 pe-2">
                                 <span className="font-display text-xl">
                                     {t('store.cart.title')}

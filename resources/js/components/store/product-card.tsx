@@ -38,15 +38,28 @@ export function ProductCard({
     return (
         <article
             data-gender={product.gender}
-            className="group relative grid content-start gap-3"
+            className={cn(
+                'group relative grid gap-3',
+                featured ? 'h-full grid-rows-[1fr_auto]' : 'content-start',
+            )}
         >
             {/* the monogram's hairline frame (DESIGN §6) inset on the backdrop */}
-            <div className="foil-sheen relative aspect-4/5 border-t border-g-line bg-g-tint outline outline-1 -outline-offset-8 outline-g-line/50">
+            <div
+                className={cn(
+                    'foil-sheen relative border-t border-g-line bg-g-tint outline outline-1 -outline-offset-8 outline-g-line/50',
+                    // featured: fills its 2x2 cell so it lines up with the grid (aspect only on mobile)
+                    featured
+                        ? 'aspect-4/5 lg:aspect-auto lg:min-h-0'
+                        : 'aspect-4/5',
+                )}
+            >
                 <PlaceholderBottle
                     shape={product.shape}
                     label={t('store.card.placeholder')}
                     className={cn(
-                        'absolute inset-x-0 bottom-[6%] mx-auto h-[78%] w-auto text-g-field transition-transform duration-(--dur-3) ease-out group-hover:scale-[1.03] motion-reduce:transition-none',
+                        'absolute inset-x-0 bottom-[6%] mx-auto w-auto',
+                        featured ? 'h-[60%]' : 'h-[78%]',
+                        'text-g-field transition-transform duration-(--dur-3) ease-out group-hover:scale-[1.03] motion-reduce:transition-none',
                         !inStock && 'opacity-55',
                     )}
                 />
@@ -66,7 +79,7 @@ export function ProductCard({
             <div className="grid gap-1">
                 <bdi
                     dir="ltr"
-                    className="w-fit max-w-full truncate label-caps text-xs text-ink-600"
+                    className="line-clamp-2 w-fit max-w-full label-caps text-xs text-ink-600"
                 >
                     {product.brand}
                 </bdi>

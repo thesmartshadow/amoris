@@ -12,6 +12,7 @@
 | Vite+ (vite-plus, vite alias) / laravel-vite-plugin / Wayfinder vite plugin | 1.4.0 / 3.2.0 / 0.1.11 |
 | Playwright (@playwright/test + image) | 1.64.1 (`mcr.microsoft.com/playwright:v1.64.1-noble`) |
 | PostgreSQL / Redis | 18.6 / 8.10.3 (Docker images) |
+| MCP: shadcn / chrome-devtools-mcp | 4.23.0 (devDependency, runs in app container) / 1.12.0 (host, drives local Chrome) |
 | Translatable plugin for Filament | outerweb/filament-translatable-fields 4.1.1 |
 | Fortify / Wayfinder / Boost | 1.41.0 / 0.1.23 / 2.10.4 |
 | Pest / PHPUnit / Larastan / Pint | 5.3.5 / 13.4.5 / 3.14.0 / 1.32.1 |
@@ -22,7 +23,7 @@
 ## Phase status
 | Phase | Status | Branch | Model/effort used | Notes |
 |---|---|---|---|---|
-| P00 Bootstrap & tooling | 🟡 in progress | phase/00-bootstrap | Opus 5.5 (session) | Gates green locally (lint, types, build, pint, phpstan, pest on pgsql, Playwright, SSR dev+prod). CI written, not run (no remote). |
+| P00 Bootstrap & tooling | ✅ done (CI not run: no remote) | phase/00-bootstrap → main, tag p00-done | Opus 5.5 (session) | All gates green locally; SSR dev+prod; hooks proven (live block); MCP: Boost, shadcn, Chrome DevTools. |
 | P01a Brand foundation | ⬜ | | | |
 | P01b Design directions ★ | ⬜ | | | |
 | P02 Domain & settings | ⬜ | | | |
@@ -52,6 +53,12 @@
 - 2026-11-03 — Tests run on PostgreSQL `amoris_test` (not sqlite); TestCase refuses to refresh any DB not ending in `_test` — Ali (correction 3a)
 - 2026-11-03 — Email verification installed, not enforced globally; owner setting `accounts.require_verified_email`, enforced at checkout in P07 — Ali (correction 3b)
 - 2026-11-03 — Vite dev server: no `server.origin` (laravel-vite-plugin turns it into the CORS allow-list and blocked hydration); vite.js run directly with SIGINT so public/hot is cleaned on stop — Claude
+- 2026-11-03 — Kit v2 merged; compose service `node` renamed `vite` (PLAN P00) — Ali
+- 2026-11-03 — Hooks on: format.sh adapted to Vite+ (Oxfmt/Oxlint) + Pint via the app container; design-guard unchanged and proven live — Ali
+- 2026-11-03 — pnpm-workspace.yaml (kit leftover) removed: project uses npm; it made `shadcn mcp init` try pnpm — Claude
+- 2026-11-03 — MCP versions pinned (shadcn 4.23.0, chrome-devtools-mcp 1.12.0), not @latest — Claude
+- 2026-11-03 — Filament panel locale from `app.admin_locale` (default ar), independent of the storefront default — Claude (v2 P00)
+- 2026-11-03 — Owner admin seeded from OWNER_* env vars; no default credentials — Claude (v2 P00)
 - 2026-11-03 — `ProfileController` uses `$request->user('web')` — two guards make `user()` Admin|User for Larastan — Claude
 
 
@@ -64,6 +71,11 @@
 - Extra categories beyond men/women/unisex?
 
 ## Later (noticed, belongs to a future phase)
+- Ali: install the TOOLING.md §2 plugins from inside Claude Code (`/plugin install ...`); run `claude-code-setup` once after P00 for suggestions.
+- Ali: approve the project MCP servers (laravel-boost, shadcn, chrome-devtools) the first time `claude` starts in this folder.
+- CI: add a GitHub remote and push to get the first real CI run (workflow checked with actionlint only).
+- P03: re-verify outerweb/filament-translatable-fields for relation managers and the locale-switcher need named in v2 P00 (lara-zeus is the fallback).
+- P02: `/` redirect and x-default should read `display.default_locale` (DOMAIN §9) instead of config('app.locale').
 - P6: kit auth/settings pages (/login, /register, /settings/*) are English-only and unprefixed; with APP_LOCALE=ar they render dir="rtl" with English text. Localize and move under /{locale}.
 - P4: `resources/js/pages/welcome.tsx` is unused since "/" redirects to /ar; remove with the real store shell.
 - P6: users table still has two_factor_* columns from the kit migration (2FA disabled); drop in P6 if unused.

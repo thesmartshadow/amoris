@@ -47,3 +47,12 @@ test('admin login page is reachable', async ({ page }) => {
 
     await expect(page.locator('input[type="email"]')).toBeVisible();
 });
+
+test('home is server-side rendered (no JavaScript)', async ({ request }) => {
+    for (const { locale, dir, heading } of homes) {
+        const body = await (await request.get(`/${locale}`)).text();
+
+        expect(body).toContain(`<html lang="${locale}" dir="${dir}"`);
+        expect(body).toContain(heading);
+    }
+});

@@ -69,7 +69,12 @@ services:
     # Wayfinder Vite plugin runs `php artisan wayfinder:generate`.
     node:
         <<: *app
-        command: ['npm', 'run', 'dev']
+        # Vite runs directly (npm -> sh -> vp swallows signals) and stops on
+        # SIGINT, so laravel-vite-plugin removes public/hot. Otherwise a stale
+        # hot file points every page at a dead dev server after `stop node`.
+        init: true
+        command: ['node', 'node_modules/vite/dist/vite/bin/vite.js', 'dev']
+        stop_signal: SIGINT
         ports:
             - '127.0.0.1:5173:5173'
         healthcheck:

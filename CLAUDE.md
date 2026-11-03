@@ -10,8 +10,11 @@ Source-of-truth documents — read the ones relevant to the current phase BEFORE
 - `docs/SPEC.md` — client requirements (scope is fixed; do not add features outside it)
 - `docs/PLAN.md` — phases, deliverables, acceptance criteria
 - `docs/DOMAIN.md` — data model, business rules, invariants, security rules
-- `docs/DESIGN.md` — identity, design tokens, motion and 3D rules
+- `docs/DESIGN.md` — the "Foil & Fold" design language, tokens, hard bans, motion and 3D rules
+- `docs/TOOLING.md` — plugins, MCP servers, subagents, hooks, model/effort per phase
 - `docs/PROGRESS.md` — what is done, decisions made, open issues (you maintain this)
+
+Project Claude Code config in `.claude/`: the `amoris-ui` skill (load it for any storefront UI work), subagents `design-critic`, `security-auditor`, `rtl-a11y-auditor` (use them where the phase prompt says), and hooks (`design-guard.sh` blocks banned UI patterns — fix, never bypass; `format.sh` formats). Never edit the hooks to make a change pass.
 
 ## Stack (verify exact versions at bootstrap, then pin them in PROGRESS.md)
 Laravel 13 · PHP 8.4+ · Inertia v3 + React 19 + TypeScript (strict) · Laravel React starter kit (Fortify) ·
@@ -36,7 +39,8 @@ Laravel Queues + Notifications + SMTP · Nginx + PHP-FPM · Docker Compose · Pe
 - All money is **integer IQD** (`unsignedBigInteger`), never float/decimal. Format only in the UI.
 - All prices, totals and discounts are **computed on the server**. Never trust prices, totals or stock sent by the client.
 - Any write touching stock or orders runs inside `DB::transaction()` with `lockForUpdate()` on the affected rows.
-- Use PHP backed enums for statuses (`OrderStatus`, `PaymentStatus`, `Gender`, `Concentration`).
+- Use PHP backed enums for statuses (`OrderStatus`, `PaymentStatus`, `Gender`, `Concentration`, `StockDeductionMode`, `DeliveryFeeMode`, `CancelPolicy`).
+- **Business rules the spec leaves open are owner-controlled settings** (DOMAIN.md §8–§9), never hard-coded constants. Read them through the typed settings classes; behavior-affecting settings are snapshotted onto each order (`rules_snapshot`) so changes never rewrite history. Rules the spec fixes (login to order, COD only, out-of-scope list) are not settings.
 - Translatable content: `spatie/laravel-translatable` JSON columns (`ar`, `en`). Admin side via the Filament v5-compatible translatable plugin chosen at bootstrap.
 - Images: `spatie/laravel-medialibrary` with responsive conversions (AVIF + WebP, multiple widths). Never serve original uploads on the storefront.
 - Authorization through Policies for every model; Filament resources must respect them. Customers can only read their own orders, addresses, wishlist (test this — IDOR).
@@ -45,7 +49,9 @@ Laravel Queues + Notifications + SMTP · Nginx + PHP-FPM · Docker Compose · Pe
 ## Frontend rules
 - TypeScript strict; no `any`. Shared types in `resources/js/types`. Use Wayfinder route helpers, not hard-coded URLs.
 - Tailwind **logical properties only** (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, `text-start`). No `ml-`/`mr-`/`left-`/`right-` unless it is genuinely physical. Directional icons flip in RTL.
-- Design tokens come from `resources/css/tokens.css` (defined in Phase 1). No hard-coded hex colors in components.
+- Design tokens come from `resources/css/tokens.css` (defined in P01a, frozen in P01b). No hard-coded colors in components.
+- Respect DESIGN.md §3 hard bans (no "AI look": rounded card grids, gradients/gradient text, glassmorphism, generic fonts, bouncy motion, emoji, marketing clichés). Never letter-space Arabic. All copy goes through translations in both languages.
+- Visual work is not done until you have screenshotted it (390 and 1440, AR and EN) and looked at the images yourself.
 - Gender color coding is applied via `data-gender="men|women|unisex"` and CSS variables, never by editing product images.
 - Every animation respects `prefers-reduced-motion` (use Motion's `useReducedMotion` / a shared `useMotionSafe` hook).
 - 3D code is lazy-loaded, client-only (`<ClientOnly>` / dynamic import), never in the SSR bundle, with a static fallback.
@@ -57,10 +63,19 @@ Laravel Queues + Notifications + SMTP · Nginx + PHP-FPM · Docker Compose · Pe
 - `npm run lint` · `npm run types` (tsc --noEmit) · `npm run build`
 - Phase-specific Playwright specs must pass (`npx playwright test`).
 
-## Commands (fill in at bootstrap)
-- Start: `docker compose up -d` · App shell: `docker compose exec app bash`
-- Tests: `docker compose exec app ./vendor/bin/pest`
-- Frontend dev: `npm run dev` (SSR works in dev with Inertia v3 Vite plugin)
+## Commands
+All PHP and Node tooling runs in Docker (host PHP lacks pgsql/redis). Run from the repo root.
+- Start / stop: `docker compose up -d --wait` · `docker compose stop`. App http://localhost:8080 (`/ar`, `/en`, `/admin`), Mailpit http://localhost:8025, Vite (HMR + dev SSR) on :5173 in the `vite` service.
+- App shell: `docker compose exec app bash` · Artisan: `docker compose exec -T app php artisan <command>`
+- PHP gates: `docker compose exec -T app ./vendor/bin/pint --test` · `docker compose exec -T app ./vendor/bin/phpstan analyse` · `docker compose exec -T app ./vendor/bin/pest` (PostgreSQL `amoris_test`)
+- Frontend gates: `docker compose exec -T app npm run lint` (Vite+ Oxlint/Oxfmt) · `docker compose exec -T app npm run types` · `docker compose exec -T app npm run build` (`npm run build:ssr` adds the SSR bundle)
+- E2E: `docker compose run --rm playwright` (stack must be up)
+- Production-mode SSR locally: `docker compose stop vite`, then `docker compose exec -T app npm run build:ssr` and `docker compose exec -d app php artisan inertia:start-ssr`
+- Boost: `docker compose exec -T app php artisan boost:update` regenerates `.claude/laravel-boost.md`
+
+## Laravel Boost (generated)
+Generated by Boost; do not edit by hand.
+@.claude/laravel-boost.md
 
 ## Out of scope — never build
 Online payment, courier integration/tracking, SMS/OTP login, coupons, loyalty, storefront videos, multi-vendor.

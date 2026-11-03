@@ -1,13 +1,25 @@
-# Phase 6 — Customer accounts
+<!--
+MODEL: sonnet   EFFORT: high
+START:  /model sonnet   then   /effort high
+MODE:   Plan mode first
+SKILLS: amoris-ui · AGENT: security-auditor (IDOR pass at the end)
+BRANCH: phase/06-accounts
+-->
 
-Read CLAUDE.md, docs/SPEC.md §6, docs/DOMAIN.md §4, §6, §7, docs/PLAN.md P6.
+# P06 — Customer accounts
 
-Task: Phase P6 only. Reuse the starter kit's Fortify auth; restyle with the AMORIS design and translate fully (AR/EN, including validation messages and emails). Plan first, wait for approval.
+Read `CLAUDE.md`, `docs/SPEC.md` §6, `docs/DOMAIN.md` §4, §6, §7, §9 (accounts, orders), `docs/PLAN.md` P06. Load `amoris-ui`.
 
-- Register (name, email, password), login, logout, forgot/reset password by email. No OTP, no SMS. Rate limits on login, register, reset.
-- Account area: profile (name, email, phone with Iraqi validation/normalization per DOMAIN.md §7), change password, addresses (CRUD, one default, governorate from list), wishlist, orders list, order detail with status and status history, cancel while `new` (calls the CancelOrder action from P7 — if not built yet, stub the button behind a feature flag and note it in PROGRESS.md).
-- Guest cart → user cart merge on login and on registration (sum quantities, clamp to stock and max qty). Redirect back to where the user was (e.g. checkout).
+Reuse the starter kit's Fortify auth — restyle it in the AMORIS design and translate everything (pages, validation messages, emails). No OTP, no SMS.
 
-Tests: IDOR tests for addresses, orders, wishlist via direct URLs and IDs; default-address uniqueness; cart merge cases; phone normalization (`+9647…`, Arabic-Indic digits). Playwright: register → logout → login in AR on mobile.
+## Plan first, then build
+- Register (name, email, password), login, logout, forgot/reset by email; rate limits on login/register/reset; password rules sensible (not hostile). Respect `accounts.require_verified_email` (verification flow exists but only gates checkout when on).
+- Account area: profile (name, email, phone via `IraqiPhone`), change password, addresses (CRUD, one default, governorate select, recipient name/phone may differ from account), wishlist, orders list, order detail (snapshot data, status + history, payment status), cancel button shown and allowed per `orders.customer_cancel_until` (calls `CancelOrder`; if P07 not merged yet, wire to an interface and complete in P07 — note in PROGRESS.md).
+- Guest cart → user cart merge on login and registration (sum quantities, clamp to stock and max qty, tell the user if something was reduced). Return to the intended page (e.g. checkout).
+- Transactional emails (verify, reset, later order emails) share one branded, bilingual, accessible email layout.
 
-Update PROGRESS.md, commit.
+## Tests
+IDOR via direct URLs and IDs for addresses, orders, wishlist; default address uniqueness; phone normalization (`+9647…`, `9647…`, Arabic-Indic digits, spaces); merge cases (overlap, exceeding stock, inactive variant); cancel policy for each setting value. Playwright AR mobile: register → logout → login → add address.
+
+## Finish
+`security-auditor` focused on account routes. Fix. PROGRESS.md, commit.

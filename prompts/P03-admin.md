@@ -1,17 +1,32 @@
-# Phase 3 — Admin panel (Filament v5)
+<!--
+MODEL: opusplan   EFFORT: high
+START:  /model opusplan   then   /effort high
+MODE:   Plan mode first
+OPTIONAL: Filament Blueprint (if purchased, via Boost)
+BRANCH: phase/03-admin
+-->
 
-Read CLAUDE.md, docs/SPEC.md §8, docs/DOMAIN.md, docs/PLAN.md P3, docs/PROGRESS.md. Use Laravel Boost `search-docs` for every Filament v5 API you use.
+# P03 — Admin panel (Filament v5), including owner-controlled settings
 
-Task: Phase P3 only. The panel's default language is Arabic (RTL) with an English switch. Brand it with AMORIS colors and logo (from P1 tokens), but keep Filament's usability — no heavy custom theme.
+Read `CLAUDE.md`, `docs/SPEC.md` §8, `docs/DOMAIN.md` (§2–§4, §8, §9), `docs/PLAN.md` P03, `docs/PROGRESS.md`. Use Boost `search-docs` for every Filament v5 API — do not write Filament v3 syntax from memory.
 
-Plan first (resources, pages, widgets, permissions matrix owner vs staff, notifications), wait for approval, then build in this order, committing after each:
-1. Auth: `admin` guard, `canAccessPanel` checks `is_active`, login rate limit. Owner/staff roles + permission matrix; owner-only Admins and Roles management.
-2. Catalog: Brands, Categories, Products with AR/EN fields, gallery (reorderable), flags (exclusive/featured/bestseller/new), SEO fields, and Variants (size, sku, price, compare-at price, stock, active). Hide = `is_active` false, never hard delete products that have orders.
-3. Orders: list with filters by status/payment/date/governorate, view page with snapshot data, status action buttons that call the domain Actions (respect transitions), mark-as-paid, status history timeline, print-friendly invoice view. Customers: read-only list with their orders.
-4. Content: Banners (desktop + mobile image), Home sections (visibility, sort, manual product picks with drag sort), announcement bar.
-5. Settings pages (spatie/laravel-settings): store, contact & socials, policies AR/EN, delivery, low-stock threshold, order-notification email.
-6. Dashboard widgets + new-order database notification (with sound/badge if available) + queued email.
+Principles: Arabic RTL default with English switch; AMORIS colors/logo on the panel but Filament's usability intact (no heavy theme); every state-changing button calls a domain Action (no business logic in resources); policies enforced in resources, actions, and relation managers.
 
-Tests: staff denied settings/admins/roles (403); staff allowed orders and stock per permission; customer cannot authenticate to /admin; status action rejects an illegal transition; product with 3 variants can be created through the Filament form test helpers.
+## Plan first
+Resources/pages/widgets list; permission matrix (owner vs staff, per resource and per action); how settings pages map to settings groups; notification flow. Wait for approval.
 
-Finish with screenshots of key screens (AR), test output, PROGRESS.md update.
+## Build (commit after each)
+1. **Access**: guard `admin`, `canAccessPanel` (active admins only), login throttling, owner-only Admins + Roles/Permissions management (owner chooses exactly what staff can do — SPEC §8).
+2. **Catalog**: Brands, Categories, Products (AR/EN tabs, gallery reorder, flags exclusive/featured/bestseller/new, SEO, notes) with Variants relation manager (size, SKU, price, compare-at, stock, active). Validation mirrors DB constraints. "Hide" = inactive; products with orders cannot be hard-deleted.
+3. **Orders**: table filters (status, payment, date range, governorate), view page from snapshots, action buttons per allowed transition (via Actions; illegal ones hidden and rejected server-side), **set delivery fee** when unknown, mark paid, history timeline, print view. Show the order's `rules_snapshot` (stock mode used) to staff.
+4. **Customers**: read-only with their orders and addresses.
+5. **Home content**: Banners (desktop + mobile image), Home sections (visibility, sort, manual products with drag sort), Announcement.
+6. **Settings pages** — one page per group in DOMAIN.md §9, Arabic labels and help text that explains each trade-off in plain words (e.g. stock deduction "عند الطلب" vs "عند التأكيد"), owner-only unless `settings.manage` granted, audit history visible to owner, cache bust on save.
+7. **Dashboard**: orders by status, today/week/month totals, collected (paid) cash, latest orders, low-stock variants (threshold from settings).
+8. **Notifications**: database notification for new orders (badge/poll), queued email to `orders.notification_emails`.
+
+## Tests
+Staff 403 on settings/admins/roles unless granted; owner full access; customer session cannot reach `/admin`; illegal transition rejected even if called directly; setting change creates an audit row and the storefront reads the new value; product + 3 variants via Filament form test helpers.
+
+## Finish
+Screenshots (AR) of dashboard, product edit, order view, settings page. Test output. PROGRESS.md.

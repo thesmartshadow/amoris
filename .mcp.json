@@ -11,6 +11,25 @@
                 "artisan",
                 "boost:mcp"
             ]
+        },
+        "shadcn": {
+            "command": "docker",
+            "args": [
+                "compose",
+                "exec",
+                "-T",
+                "app",
+                "npx",
+                "--no-install",
+                "shadcn",
+                "mcp"
+            ]
+        },
+        "chrome-devtools": {
+            "type": "stdio",
+            "command": "npx",
+            "args": ["--yes", "chrome-devtools-mcp@1.12.0"],
+            "env": {}
         }
     }
 }

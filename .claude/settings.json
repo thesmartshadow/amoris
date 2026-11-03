@@ -55,6 +55,8 @@
         ]
     },
     "enabledMcpjsonServers": [
-        "laravel-boost"
+        "laravel-boost",
+        "shadcn",
+        "chrome-devtools"
     ]
 }

@@ -25,3 +25,5 @@ Rule applied: where the raster is ambiguous, the simpler interpretation was buil
 When the vector arrives: replace the generated SVGs and `resources/js/components/brand/logo-paths.ts` from it, keep the component API (`Monogram`, `MonogramFramed`, `Wordmark`, `WordmarkFragrance`, `Lockup`).
 
 | 16 | Foot length | least-squares fit: inner foot end at 0.204 H (pixel map row 490: left foot ink to x = 319); critic round 2 reads the anti-aliased tips ≈2 px longer | fitted value 0.204 H | Exact foot length |
+| 17 | Print colour on the house bottles | women's bottle: gold print (`#f4c9b2` under warm light); men's bottle: reads **white/silver** (`#e3ebf3`) | 3D/UI match the photos: women `--foil-500`, men `--ivory-50` | Is the men's print white/silver on purpose, or gold that reads pale in daylight? |
+| 18 | Bottle depth and cap height | photos are frontal / from below; depth not visible; men's cap reads 0.30 H from below vs women 0.22 H frontal | depth 0.45 W, cap 0.22 H for both | Exact bottle dimensions (W × D × H mm) and cap height? |

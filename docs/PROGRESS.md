@@ -18,7 +18,8 @@
 | Pest / PHPUnit / Larastan / Pint | 5.3.5 / 13.4.5 / 3.14.0 / 1.32.1 |
 | spatie translatable / medialibrary / permission / settings / backup | 6.15.0 / 11.23.11 / 8.3.2 / 3.10.0 / 10.3.3 |
 | nginx / Mailpit / Node (image) / Composer | 1.30.6 / 1.33.0 / 24.22.2 / 2.10.3 |
-| Motion / GSAP / three / @react-three/fiber / drei | not installed (P08); researched 2026-11-03: 14.9.0 / 3.15.0 / 0.187.0 / 9.8.2 / 10.7.9 |
+| Motion / GSAP / @gsap/react / three / @react-three/fiber / drei / @types/three | 14.9.0 / 3.15.0 / 2.1.2 / 0.187.0 / 9.8.2 / 10.7.9 / 0.187.0 (installed P01c, exact) |
+| Agent skills (P01c) | greensock/gsap-skills @ `aed9cfd` (8 skills, `skills-lock.json`); Motion AI Kit 14.2.0 content (skill `motion`, agent `motion-reviewer`, MCP `motion` https://mcp.motion.dev) |
 
 ## Phase status
 | Phase | Status | Branch | Model/effort used | Notes |
@@ -26,6 +27,7 @@
 | P00 Bootstrap & tooling | ✅ done (CI not run: no remote) | phase/00-bootstrap → main, tag p00-done | Opus 5.5 (session) | All gates green locally; SSR dev+prod; hooks proven (live block); MCP: Boost, shadcn, Chrome DevTools. |
 | P01a Brand foundation | ✅ done | phase/01a-brand → main, tag p01a-done | Opus 5.5 | design-critic APPROVE (round 3). Logo = **reconstruction — pending client vector** (LOGO-QUESTIONS.md). Fonts: Alexandria / Readex Pro / Josefin Sans caps / Alexandria tnum prices. |
 | P01b Design directions ★ | ✅ approved 2026-11-03 | phase/01b-design → main, tag p01b-done | Opus 5.5 | **The Two Boxes** approved by Ali; tokens + fonts frozen in DESIGN.md §2/§5; rejected directions' code removed (screenshots kept). |
+| P01c Signature experience ★ | 🟡 in progress | phase/01c-signature | Opus 5.5 | motion + 3D lab at `/{locale}/design-lab/signature`; house bottles measured |
 | P02 Domain & settings | ⬜ | | | |
 | P03 Admin | ⬜ | | | |
 | P04 Store shell | ⬜ | | | |
@@ -40,6 +42,7 @@
 ## Performance baseline (from P04)
 | Page | LCP | CLS | INP | JS (gz) |
 |---|---|---|---|---|
+| P01c reference: `/ar/design-lab/direction/two-boxes` (P01b), prod build + SSR, 4× CPU, no network throttle, 2026-11-04 | mobile 390 (DPR 3): **175 ms** · desktop 1440: **191 ms** | 0.00 / 0.0001 | n/a (load trace) | 648 KB transferred uncompressed (nginx has no gzip); long tasks: mobile 80 + 98 ms, desktop 92 + 56 + 91 ms (hydration — pre-existing) |
 
 ## Decisions log
 <!-- date — decision — reason — who approved -->
@@ -73,6 +76,12 @@
 - 2026-11-03 — Store UI primitives built on Radix in components/store/ui instead of editing the kit's components/ui (still used by kit pages until P06) — Claude
 - 2026-11-03 — Two Boxes spine uses the unisex ink field + foil line, so «للجنسين» lives on the spine — Claude
 - 2026-11-03 — ★ P01b approval: home direction **The Two Boxes**, as presented in docs/design/P01B-GATE.md, including the two deviations (whole-panel link with lifting bottles instead of a widening panel; side-by-side boxes at 390). DESIGN.md §2 tokens and §5 fonts frozen; §4/§8/§9/§10 updated. Unfold (option B) and Monogram Object removed from code — recoverable from commit 320e7a9 — Ali
+- 2026-11-04 — P01c: Motion AI Kit installed by hand — `npx motion-ai` refuses to run without a TTY and always adds the paid `motion-plus` MCP; copied its skill + `motion-reviewer` agent and registered only the free `motion` MCP. Official run if wanted: `npx motion-ai` → Install scope: **Project** → Agents: **space** on Claude Code → **Enter** → Install now: **Yes** (then remove `motion-plus` from `.mcp.json`) — Claude
+- 2026-11-04 — P01c: perf baseline = the P01b lab page (no P04 baseline exists yet), prod build + SSR, Chrome DevTools trace at 4× CPU; script `scripts/perf/trace_summary.py` — Claude
+- 2026-11-04 — P01c: bottle spec measured by `scripts/brand/bottle_measure.py` (anchors from a 50px grid, refined to the strongest edge; ombré from a saturation profile over an even background; the clear bottom = alpha 0, not skin colour). Women photo wins where the two disagree (more frontal) — Claude
+- 2026-11-04 — P01c: one shared ombré curve for UI (62 / 73 / 86%, the mean of women 69/78/90 and men 56/68/82) so the Two Boxes stay symmetric; per-gender values kept in measurements.json for the 3D glass — Claude
+- 2026-11-04 — P01c: **reverses the approved P01b deviation "panel does not widen"** — the brief requires the boxes to widen to ≈62%. Built layout-stable (clip-path reveal of full-width layers + transformed spine) so hover never causes layout shift (hover is not an input that excludes CLS) — Claude (brief)
+- 2026-11-04 — P01c: DESIGN.md §3 gradient carve-out (ombré only), §9 widening, §10 rewritten around the signature experience, §11 3D object = the real AMORIS bottle, chunk budget 250 → 300KB gz (PLAN P08 too); no idle rotation (perpetual-loop ban) — Claude (brief)
 - 2026-11-03 — `ProfileController` uses `$request->user('web')` — two guards make `user()` Admin|User for Larastan — Claude
 
 
@@ -83,6 +92,8 @@
 - Policies text (exchange, returns, cancellation, privacy) AR/EN.
 - Initial values for the settings in DOMAIN.md §9 (all have safe defaults; the owner can change them anytime).
 - Extra categories beyond men/women/unisex?
+- **AMORIS house line (P01c, new):** the store sells the AMORIS line plus other brands → proposed `brands.is_house` flag + an "AMORIS Collection" home section (implement in P02/P04). Confirm: is the house line one brand among others in filters, or always shown first? Which products/sizes exist (photos show 50 ml EDP)?
+- House bottle details: men's print colour (white/silver vs gold), exact dimensions (LOGO-QUESTIONS #17–18).
 
 ## Later (noticed, belongs to a future phase)
 - Ali: install the TOOLING.md §2 plugins from inside Claude Code (`/plugin install ...`); run `claude-code-setup` once after P00 for suggestions.

@@ -44,6 +44,39 @@
     --stripe-angle: 27deg;
     --stripe-period: 7px;
     --stripe-opacity: 3.5%;
+    /* P01c — the ombré (DESIGN §1b): colour top → clear bottom, measured from the house bottles */
+    --ombre-start: 62%;
+    --ombre-mid: 73%;
+    --ombre-end: 86%;
+    --ombre-men: linear-gradient(
+        180deg,
+        var(--navy-950) 0%,
+        var(--navy-900) 30% var(--ombre-start),
+        color-mix(in oklch, var(--navy-900) 45%, transparent) var(--ombre-mid),
+        color-mix(in oklch, var(--navy-900) 6%, transparent) var(--ombre-end),
+        transparent
+    );
+    --ombre-women: linear-gradient(
+        180deg,
+        var(--wine-950) 0%,
+        var(--wine-900) 30% var(--ombre-start),
+        color-mix(in oklch, var(--wine-900) 45%, transparent) var(--ombre-mid),
+        color-mix(in oklch, var(--wine-900) 6%, transparent) var(--ombre-end),
+        transparent
+    );
+    --ombre-unisex: linear-gradient(
+        180deg,
+        var(--ink-900) 0% var(--ombre-start),
+        color-mix(in oklch, var(--ink-900) 45%, transparent) var(--ombre-mid),
+        color-mix(in oklch, var(--ink-900) 6%, transparent) var(--ombre-end),
+        transparent
+    );
+    /* P01c — house bottle materials for the 3D scene (measured: collar median #f0bb7a lit,
+       women cap #3f3d43 lit, men cap #3d3e42 with grain up to #848891) */
+    --bottle-gold: #dca563;
+    --bottle-cap-women: #1d1c20;
+    --bottle-cap-men: #33353a;
+    --bottle-grain: #7d828b;
     /* motion */
     --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
     --dur-1: 180ms;
@@ -52,16 +85,19 @@
     --dur-4: 900ms;
 }
 [data-gender='men'] {
+    --g-ombre: var(--ombre-men);
     --g-field: var(--navy-900);
     --g-line: var(--navy-600);
     --g-tint: color-mix(in oklch, var(--navy-600) 12%, var(--ivory-50));
 }
 [data-gender='women'] {
+    --g-ombre: var(--ombre-women);
     --g-field: var(--wine-900);
     --g-line: var(--wine-600);
     --g-tint: color-mix(in oklch, var(--wine-900) 10%, var(--ivory-50));
 }
 [data-gender='unisex'] {
+    --g-ombre: var(--ombre-unisex);
     --g-field: var(--ink-900);
     --g-line: var(--foil-ink);
     --g-tint: color-mix(in oklch, var(--foil-500) 29%, var(--ivory-50));
@@ -121,6 +157,10 @@
         color-mix(in oklch, var(--ivory-50) var(--stripe-opacity), transparent)
             calc(var(--stripe-period) - 1px) var(--stripe-period)
     );
+}
+/* The ombré field (DESIGN §1b): the gender colour poured from the top, clear at the bottom. */
+@utility ombre {
+    background-image: var(--g-ombre);
 }
 /* Foil material for rules, frames, monogram, CTA fills — never body text, never on light for small text. */
 @utility foil {

@@ -191,11 +191,9 @@ function PanelCopy({ side, receding }: { side: Side; receding: boolean }) {
         <div
             className={cn(
                 // clicks pass through the copy to the box's overlay link; only the CTA takes them
-                'pointer-events-none grid content-start gap-4 text-ivory-50',
-                // mirrored: each block hugs its box's outer edge, so the rest state is symmetric
-                side === 'men'
-                    ? 'justify-items-start text-start'
-                    : 'justify-items-end text-start',
+                'pointer-events-none grid w-fit max-w-sm content-start justify-items-start gap-4 text-start text-ivory-50',
+                // mirrored: the whole block (not each line) hugs its box's outer edge
+                side === 'men' ? 'justify-self-start' : 'ms-auto',
             )}
         >
             <MiddotLabel className="text-sm text-foil-500">

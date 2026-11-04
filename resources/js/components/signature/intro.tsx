@@ -136,8 +136,9 @@ export function Intro({
                     <path
                         data-intro-lockup=""
                         d={lockup.d}
+                        // default nonzero fill, like <Lockup>: evenodd cancelled the
+                        // overlapping letter outlines (doubled A, notched R — critic r3)
                         fill="currentColor"
-                        fillRule="evenodd"
                         className="opacity-0"
                     />
                 </svg>

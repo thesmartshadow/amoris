@@ -5,12 +5,13 @@ import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 import { Monogram } from '@/components/brand/logo';
 import { whenIdle } from '@/lib/client-only';
-import { useMotionSafe } from '@/lib/motion/experience';
+import { useExperienceHydrated, useMotionSafe } from '@/lib/motion/experience';
 import { cn } from '@/lib/utils';
 
 export function ScrollStory({ children }: { children: ReactNode }) {
     const ref = useRef<HTMLDivElement>(null);
-    const { reduced, hydrated } = useMotionSafe();
+    const { reduced } = useMotionSafe();
+    const hydrated = useExperienceHydrated();
 
     useEffect(() => {
         if (!hydrated || reduced || !ref.current) {

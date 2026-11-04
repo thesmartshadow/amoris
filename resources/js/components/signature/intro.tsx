@@ -2,11 +2,11 @@
 // The cover is server-rendered and shown before first paint by the inline script in
 // app.blade.php (html[data-intro=pending]); the hero's copy is painted underneath
 // from the first frame, so LCP never waits for the intro.
-import type { MotionValue } from 'motion/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { monogramLines } from '@/components/brand/logo-paths';
 import { useT } from '@/lib/i18n';
-import { useMotionSafe } from '@/lib/motion/experience';
+import type { HeroStore } from './hero-state';
+import { useExperienceHydrated, useMotionSafe } from '@/lib/motion/experience';
 
 export const INTRO_SEEN_KEY = 'amoris.intro.seen';
 
@@ -19,23 +19,26 @@ function markSeen() {
 }
 
 export function Intro({
-    rise,
+    hero,
     rtl,
-    ready,
     replay = 0,
 }: {
-    rise?: MotionValue<number>;
+    /** the hero hands over its state here once mounted; the cover stays up until then */
+    hero: HeroStore;
     rtl: boolean;
-    /** the hero has mounted (its bottles can rise); the cover stays up until then */
-    ready: boolean;
     /** bump to play again (lab dev panel) */
     replay?: number;
 }) {
     const t = useT();
     const ref = useRef<HTMLDivElement>(null);
-    const riseRef = useRef(rise);
-    riseRef.current = rise;
-    const { allowIntro, hydrated } = useMotionSafe();
+    const heroState = useSyncExternalStore(
+        hero.subscribe,
+        hero.get,
+        () => null,
+    );
+    const ready = heroState !== null;
+    const { allowIntro } = useMotionSafe();
+    const hydrated = useExperienceHydrated();
 
     useEffect(() => {
         const html = document.documentElement;
@@ -65,7 +68,7 @@ export function Intro({
                 if (!cancelled) {
                     stop = playIntro(root, {
                         rtl,
-                        rise: riseRef.current,
+                        rise: hero.get()?.rise,
                         onDone: done,
                     });
                 }
@@ -78,7 +81,7 @@ export function Intro({
             cancelled = true;
             stop?.();
         };
-    }, [allowIntro, hydrated, ready, replay, rtl]);
+    }, [allowIntro, hydrated, ready, replay, rtl, hero]);
 
     return (
         <div

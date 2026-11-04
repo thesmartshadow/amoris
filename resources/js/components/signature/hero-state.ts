@@ -70,3 +70,28 @@ export function bottleSlot(
         emphasis,
     };
 }
+
+/** A one-value store: the hero hands over its state without re-rendering the page that holds it. */
+export type HeroStore = {
+    get: () => HeroState | null;
+    set: (state: HeroState) => void;
+    subscribe: (listener: () => void) => () => void;
+};
+
+export function createHeroStore(): HeroStore {
+    let value: HeroState | null = null;
+    const listeners = new Set<() => void>();
+
+    return {
+        get: () => value,
+        set: (state) => {
+            value = state;
+            listeners.forEach((l) => l());
+        },
+        subscribe: (listener) => {
+            listeners.add(listener);
+
+            return () => listeners.delete(listener);
+        },
+    };
+}

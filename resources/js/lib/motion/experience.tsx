@@ -35,15 +35,15 @@ const STORAGE_KEY = 'amoris.lab.experience';
 type ExperienceContextValue = {
     settings: ExperienceSettings;
     update: (patch: Partial<ExperienceSettings>) => void;
-    /** Settings were read from storage (client) — before this, SSR defaults apply. */
-    hydrated: boolean;
 };
 
 const ExperienceContext = createContext<ExperienceContextValue>({
     settings: defaultExperience,
     update: () => undefined,
-    hydrated: false,
 });
+/** Settings were read from storage (client) — before this, SSR defaults apply. Its own
+ *  context: flipping it re-renders only the few components that wait for it, not every card. */
+const HydratedContext = createContext(false);
 
 const reducedQuery = '(prefers-reduced-motion: reduce)';
 
@@ -86,8 +86,11 @@ export function ExperienceProvider({
     const [hydrated, setHydrated] = useState(false);
 
     useEffect(() => {
-        if (persist) {
-            setSettings((current) => ({ ...current, ...readStored() }));
+        const stored = persist ? readStored() : {};
+        // only touch the settings when something was stored: a no-op update would still
+        // re-render every consumer right after hydration (a long task on mobile)
+        if (Object.keys(stored).length > 0) {
+            setSettings((current) => ({ ...current, ...stored }));
         }
         setHydrated(true);
     }, [persist]);
@@ -113,10 +116,7 @@ export function ExperienceProvider({
         [persist],
     );
 
-    const value = useMemo(
-        () => ({ settings, update, hydrated }),
-        [settings, update, hydrated],
-    );
+    const value = useMemo(() => ({ settings, update }), [settings, update]);
     const { reduced } = deriveMotion(settings, usePrefersReducedMotion());
 
     useEffect(() => {
@@ -125,10 +125,12 @@ export function ExperienceProvider({
 
     return (
         <ExperienceContext.Provider value={value}>
-            {/* our own gate decides; Motion must not apply a second, OS-only rule */}
-            <MotionConfig reducedMotion={reduced ? 'always' : 'never'}>
-                {children}
-            </MotionConfig>
+            <HydratedContext.Provider value={hydrated}>
+                {/* our own gate decides; Motion must not apply a second, OS-only rule */}
+                <MotionConfig reducedMotion={reduced ? 'always' : 'never'}>
+                    {children}
+                </MotionConfig>
+            </HydratedContext.Provider>
         </ExperienceContext.Provider>
     );
 }
@@ -149,13 +151,17 @@ function deriveMotion(settings: ExperienceSettings, osReduced: boolean) {
 export type MotionSafe = ReturnType<typeof deriveMotion> & {
     settings: ExperienceSettings;
     update: ExperienceContextValue['update'];
-    hydrated: boolean;
 };
 
 /** The single gate for every animation: OS reduced motion + motion_level + the enable_* settings. */
 export function useMotionSafe(): MotionSafe {
-    const { settings, update, hydrated } = useContext(ExperienceContext);
+    const { settings, update } = useContext(ExperienceContext);
     const osReduced = usePrefersReducedMotion();
 
-    return { ...deriveMotion(settings, osReduced), settings, update, hydrated };
+    return { ...deriveMotion(settings, osReduced), settings, update };
+}
+
+/** true once the lab settings have been read on the client (intro, scroll story wait for it). */
+export function useExperienceHydrated(): boolean {
+    return useContext(HydratedContext);
 }

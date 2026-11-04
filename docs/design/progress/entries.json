@@ -1,5 +1,15 @@
 [
   {
+    "time": "2026-11-04 18:12",
+    "caption": "P01d M5 — after build review round 2 (director 7/6/7/7/8/8/6, critic 7/10): re-rendered posters and chapter stills, gender-coded S4 cards, pour without a pop, LOW/reduced with chapter bands and a CSS-ombré collection header. Final round 3 running.",
+    "images": [
+      "20261104-181238-0-desktop-1440-ar-1s.png",
+      "20261104-181238-1-pour-desktop-1440-ar-100ms.png",
+      "20261104-181238-2-low-1440-ar-1s.png",
+      "20261104-181238-3-mobile-390-ar-mid-1s.png"
+    ]
+  },
+  {
     "time": "2026-11-04 13:37",
     "caption": "P01d M4 — full journeys on the real GPU (prod build): desktop AR/EN, mobile 390 MID, LOW, reduced motion — S0 → unboxing → seam → shoulder / base / notes as the double Λ → 13:3:13 plinths → pour → collection. Fixed: the shared transmission buffer was never cleared (EffectComposer autoClear off) and kept the closed lid, which read as lacquer glass. 1 s contact sheets.",
     "images": [

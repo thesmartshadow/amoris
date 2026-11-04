@@ -51,6 +51,7 @@ Feature status: Canvas, Compositing, Rasterization (all pages), **WebGL**, WebGP
 | Round | creative-director (Choreo / Light / Camera / Type / Brand / Arabic / Perf) | design-critic (§14 rubric) | Main fixes after it |
 |---|---|---|---|
 | 1 | 6 / 6 / 6 / 6 / 7 / 7 / 6 — REVISE | REVISE, 4/10 pass | pour flash + clip-out + clock; milky focused glass (thin cursor strip, softer studio keys, clearcoat, 6° focus turn); moiré (mipmaps); A→A′ control point; mask timing; S0 stamp brightness; phone text bands + in-flow notes; notes order term · value; S4 field cards; LOW/reduced chapter stills; LOW tier persisted; collection state on direct load |
+| 2 | 7 / 6 / 7 / 7 / 8 / 8 / 6 — REVISE | REVISE, 7/10 pass | pour: no authored hold, overlay dissolves so the collection bottle fades in, S2 studio parts leave; coating polygonOffset, women's key 55° at half, unfocused turn 22°, roughness 0.06, CA 0.03; matte plinths; mask inset −0.6em; LOW/reduced: poster scrolls away, chapters on bands with larger stills, collection header CSS ombré + bottle still; S4 cards gender-coded, S4 copy on the end side; posters/stills re-rendered (stale cap) |
 
 ## 5. Decisions made alone (reversible; reasoning in PROGRESS.md decisions log)
 - DESIGN §6/§10 rewritten as Cinematic rules; §3 bans kept with an explicit reading for particles (formed/labelled only), bloom (3D emissive/specular only), idle loops (none), Lenis (smoothing, not scroll-jacking).

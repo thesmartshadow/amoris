@@ -126,11 +126,11 @@ function CameraRig() {
         const phone = aspect < 0.8;
         camera.fov = phone ? 32 : 26;
         const t = Math.tan(((camera.fov / 2) * Math.PI) / 180);
-        const needH = phone ? 6.6 : 4.4;
-        const needW = phone ? 3.3 : 5.2;
+        const needH = phone ? 6.3 : 4.05;
+        const needW = phone ? 2.92 : 5.2;
         const dist = Math.max(needH / (2 * t), needW / (2 * t * aspect));
-        camera.position.set(0, phone ? 1.7 : 1.55, dist);
-        camera.lookAt(0, phone ? 1.5 : 1.25, 0);
+        camera.position.set(0, phone ? 1.2 : 1.45, dist);
+        camera.lookAt(0, phone ? 1.0 : 1.3, 0);
         camera.updateProjectionMatrix();
     }, [camera, size]);
 
@@ -165,7 +165,7 @@ function Worlds({
     const right = rightWorld(store.rtl);
     const poses = useMemo<Record<BottleGender, BottlePose>>(() => {
         const phone = size.width / size.height < 0.8;
-        const x = phone ? 0.72 : 0.8;
+        const x = 0.8;
 
         return {
             men: restPose(
@@ -285,6 +285,8 @@ function Worlds({
                 renderOrder={-1}
                 frustumCulled={false}
             />
+            {/* only the floor and the caps are diffuse: a low fill so the reflection reads */}
+            <ambientLight color={tokenColor('--ivory-100')} intensity={0.55} />
             <rectAreaLight
                 ref={light}
                 color={tokenColor('--ivory-50')}
@@ -315,14 +317,16 @@ function Worlds({
                 <planeGeometry args={[30, 30]} />
                 {tier === 'high' ? (
                     <MeshReflectorMaterial
-                        resolution={1024}
+                        resolution={512}
                         blur={[400, 120]}
                         mixBlur={0.8}
                         mixStrength={2.2}
                         mirror={0.85}
                         roughness={0.7}
                         depthScale={0}
-                        color={tokenColor('--ink-900')}
+                        // the reflection is multiplied by this colour and the ambient fill:
+                        // a near-black floor cannot show it
+                        color={tokenColor('--ivory-50').multiplyScalar(0.32)}
                         metalness={0}
                         transparent
                         alphaMap={floorAlpha}

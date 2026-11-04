@@ -11,6 +11,7 @@ import type { NightStore, NightTier } from '@/components/night/store';
 import { detectNightTier } from '@/components/night/tier';
 import { useIsClient, whenIdle } from '@/lib/client-only';
 import { useT } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import { ExperienceProvider, useMotionSafe } from '@/lib/motion/experience';
 
 type SceneProps = { store: NightStore; tier: Exclude<NightTier, 'low'> };
@@ -49,9 +50,13 @@ function World({ gender, store }: { gender: BottleGender; store: NightStore }) {
     return (
         <div
             data-gender={gender}
-            className="relative flex flex-col justify-between px-4 pt-24 pb-10 lg:px-12 lg:pt-32 lg:pb-14"
+            className={cn(
+                'relative flex flex-col justify-end gap-4 px-4 pb-8 lg:justify-between lg:px-12 lg:pt-28 lg:pb-14',
+                // each world's text hugs its outer edge; the bottles own the middle
+                gender === 'women' && 'items-end',
+            )}
         >
-            <h2 className="max-w-[11ch] font-display text-[clamp(1.75rem,4.4vw,4.25rem)] leading-[1.25] font-medium text-ivory-50">
+            <h2 className="w-max max-w-[min(24rem,34vw)] text-start font-display text-[clamp(1.25rem,3.4vw,3.25rem)] leading-[1.3] font-medium text-ivory-50 max-lg:max-w-[40vw]">
                 {t(`lab.night.${gender}.title`)}
             </h2>
             <a

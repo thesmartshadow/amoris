@@ -1,6 +1,7 @@
 // The AMORIS house bottle for the night film (DESIGN §1b, §6): clear glass body
-// (drei transmission on HIGH, an environment-refraction shader on MID), the ombré
-// lives in the liquid, which wobbles when the bottle moves. Units are body widths,
+// (drei transmission on HIGH, an environment-refraction shader on MID). The ombré is
+// a coating, rigid in bottle space; the perfume is a separate, nearly clear mesh whose
+// meniscus wobbles when the bottle moves. Units are body widths,
 // the origin is the centre of the base.
 import { MeshTransmissionMaterial } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
@@ -13,6 +14,7 @@ import {
     PlaneGeometry,
     ShaderMaterial,
     TubeGeometry,
+    Vector2,
     Vector3,
 } from 'three';
 import type { CanvasTexture, CubeTexture, Group } from 'three';
@@ -27,8 +29,9 @@ import {
 import type { BottleGender } from '@/components/signature/three/materials';
 import glassMidFrag from '../shaders/glass-mid.frag.glsl?raw';
 import glassMidVert from '../shaders/glass-mid.vert.glsl?raw';
-import liquidFrag from '../shaders/liquid.frag.glsl?raw';
-import liquidVert from '../shaders/liquid.vert.glsl?raw';
+import cavityVert from '../shaders/cavity.vert.glsl?raw';
+import coatingFrag from '../shaders/coating.frag.glsl?raw';
+import perfumeFrag from '../shaders/perfume.frag.glsl?raw';
 import type { NightTier } from '../store';
 
 /** Where the scene wants this bottle; the bottle damps toward it every frame. */
@@ -54,6 +57,8 @@ const CAVITY = {
     d: BOTTLE.d - 0.16,
 };
 const LIQUID_Y = BOTTLE.base + CAVITY.h / 2;
+/** 6° of meniscus tilt at most */
+const MAX_TILT = Math.tan((6 * Math.PI) / 180);
 
 /** Exponential follow: an ease-out with no overshoot (DESIGN §3). */
 function damp(current: number, target: number, tau: number, dt: number) {
@@ -84,6 +89,7 @@ export function NightBottle({ gender, tier, env, label, pose }: Props) {
     const parts = useMemo(() => {
         const { w, h, d, radius, collar, cap } = BOTTLE;
         const stops = ombreStops[gender];
+        const field = gender === 'men' ? 'navy' : 'wine';
         const tube = new TubeGeometry(
             new CatmullRomCurve3([
                 new Vector3(0, h - 0.02, 0),
@@ -98,42 +104,54 @@ export function NightBottle({ gender, tier, env, label, pose }: Props) {
 
         return {
             body: new RoundedBoxGeometry(w, h, d, 6, radius),
-            liquid: new RoundedBoxGeometry(
+            cavity: new RoundedBoxGeometry(
                 CAVITY.w,
                 CAVITY.h,
                 CAVITY.d,
                 4,
                 0.06,
             ),
-            liquidMat: new ShaderMaterial({
-                vertexShader: liquidVert,
-                fragmentShader: liquidFrag,
+            // the ombré coating on the cavity walls: rigid, never sloshes
+            coatingMat: new ShaderMaterial({
+                vertexShader: cavityVert,
+                fragmentShader: coatingFrag,
                 transparent: true,
                 depthWrite: false,
                 side: DoubleSide,
                 uniforms: {
                     uOffset: { value: new Vector3(0, LIQUID_Y, 0) },
-                    uLevel: { value: BOTTLE.base + CAVITY.h - 0.05 },
-                    uTilt: { value: [0, 0] },
                     uTint: { value: 1 },
                     uDrain: { value: 0 },
-                    uTop: {
-                        value: tokenColor(
-                            `--${gender === 'men' ? 'navy' : 'wine'}-950`,
-                        ),
-                    },
-                    uMid: {
-                        value: tokenColor(
-                            `--${gender === 'men' ? 'navy' : 'wine'}-900`,
-                        ),
-                    },
-                    uSurface: {
-                        value: tokenColor('--ivory-50').multiplyScalar(0.6),
-                    },
+                    uTop: { value: tokenColor(`--${field}-950`) },
+                    uMid: { value: tokenColor(`--${field}-900`) },
                     uStops: {
                         value: new Vector3(stops.start, stops.mid, stops.end),
                     },
                     uBodyH: { value: h },
+                },
+            }),
+            perfume: new RoundedBoxGeometry(
+                CAVITY.w - 0.012,
+                CAVITY.h - 0.012,
+                CAVITY.d - 0.012,
+                4,
+                0.055,
+            ),
+            // the perfume itself: nearly clear, 0.9 full, only its meniscus moves
+            perfumeMat: new ShaderMaterial({
+                vertexShader: cavityVert,
+                fragmentShader: perfumeFrag,
+                transparent: true,
+                depthWrite: false,
+                side: DoubleSide,
+                uniforms: {
+                    uOffset: { value: new Vector3(0, LIQUID_Y, 0) },
+                    uLevel: { value: BOTTLE.base + CAVITY.h * 0.9 },
+                    uTilt: { value: new Vector2(0, 0) },
+                    uBody: { value: tokenColor(`--${field}-900`) },
+                    uSurface: {
+                        value: tokenColor('--ivory-50').multiplyScalar(0.7),
+                    },
                 },
             }),
             midGlass: new ShaderMaterial({
@@ -175,8 +193,10 @@ export function NightBottle({ gender, tier, env, label, pose }: Props) {
     useEffect(
         () => () => {
             parts.body.dispose();
-            parts.liquid.dispose();
-            parts.liquidMat.dispose();
+            parts.cavity.dispose();
+            parts.coatingMat.dispose();
+            parts.perfume.dispose();
+            parts.perfumeMat.dispose();
             parts.midGlass.dispose();
             parts.tube.dispose();
             parts.tubeMat.dispose();
@@ -206,16 +226,16 @@ export function NightBottle({ gender, tier, env, label, pose }: Props) {
         s.tint = damp(s.tint, pose.tint, 0.3, dt);
         s.drain = damp(s.drain, pose.drain, 0.3, dt);
 
-        // the liquid lags behind the glass: a damped oscillator driven by the turn and
-        // by sideways acceleration (viscous: ζ 0.35, back to rest in ~1.2 s)
+        // the meniscus lags behind the glass: a damped oscillator driven by the turn and
+        // by sideways acceleration (ω 9, ζ 0.6: overshoot under 10 %, at rest in ~0.75 s)
         const angVel = (s.rotY - s.lastRotY) / Math.max(dt, 1e-4);
         const vel = (s.x - s.lastX) / Math.max(dt, 1e-4);
         const accel = (vel - s.lastVel) / Math.max(dt, 1e-4);
         s.lastRotY = s.rotY;
         s.lastX = s.x;
         s.lastVel = vel;
-        const omega = 7;
-        const zeta = 0.35;
+        const omega = 9;
+        const zeta = 0.6;
         const driveX = -accel * 0.004 - angVel * 0.02;
         const driveZ = angVel * 0.012;
         s.vX +=
@@ -228,15 +248,14 @@ export function NightBottle({ gender, tier, env, label, pose }: Props) {
                 2 * zeta * omega * s.vZ +
                 driveZ * omega * omega) *
             dt;
-        s.tiltX = Math.max(-0.16, Math.min(0.16, s.tiltX + s.vX * dt));
-        s.tiltZ = Math.max(-0.16, Math.min(0.16, s.tiltZ + s.vZ * dt));
+        s.tiltX = Math.max(-MAX_TILT, Math.min(MAX_TILT, s.tiltX + s.vX * dt));
+        s.tiltZ = Math.max(-MAX_TILT, Math.min(MAX_TILT, s.tiltZ + s.vZ * dt));
 
         g.position.set(s.x, s.y, s.z);
         g.rotation.set(s.rotX, s.rotY, 0);
-        const u = parts.liquidMat.uniforms;
-        u.uTilt.value = [s.tiltX, s.tiltZ];
-        u.uTint.value = s.tint;
-        u.uDrain.value = s.drain;
+        parts.perfumeMat.uniforms.uTilt.value.set(s.tiltX, s.tiltZ);
+        parts.coatingMat.uniforms.uTint.value = s.tint;
+        parts.coatingMat.uniforms.uDrain.value = s.drain;
 
         const moving =
             Math.abs(s.x - pose.x) +
@@ -260,10 +279,15 @@ export function NightBottle({ gender, tier, env, label, pose }: Props) {
 
     return (
         <group ref={group}>
-            {/* inside first, so the transmission pass sees the liquid and the tube */}
+            {/* inside first, so the transmission pass sees the perfume, coating and tube */}
             <mesh
-                geometry={parts.liquid}
-                material={parts.liquidMat}
+                geometry={parts.perfume}
+                material={parts.perfumeMat}
+                position={[0, LIQUID_Y, 0]}
+            />
+            <mesh
+                geometry={parts.cavity}
+                material={parts.coatingMat}
                 position={[0, LIQUID_Y, 0]}
             />
             <mesh geometry={parts.tube} material={parts.tubeMat} />

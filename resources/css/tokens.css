@@ -293,3 +293,28 @@
 [data-motion='reduced'] .foil-sheen::after {
     display: none;
 }
+@keyframes intro-failsafe {
+    to {
+        visibility: hidden;
+    }
+}
+/* the lab's live reduced-motion setting (useMotionSafe) reaches CSS too, not only the OS query */
+[data-motion='reduced'] *,
+[data-motion='reduced'] *::before,
+[data-motion='reduced'] *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+}
+:root[data-motion='reduced']::view-transition-group(*),
+:root[data-motion='reduced']::view-transition-old(*),
+:root[data-motion='reduced']::view-transition-new(*) {
+    animation: none;
+}
+/* cart count tick (header): the new number rises into place */
+@keyframes count-tick {
+    from {
+        transform: translateY(100%);
+        opacity: 0;
+    }
+}

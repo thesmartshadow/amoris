@@ -65,9 +65,10 @@ export function playIntro(
         tl = gsap.timeline({ onComplete: finish });
         tl.fromTo(
             '[data-intro-line]',
-            { drawSVG: '0%' },
+            { drawSVG: '0%', opacity: 1 },
             {
                 drawSVG: '100%',
+                opacity: 1,
                 duration: 0.62,
                 stagger: 0.09,
                 ease: gsapEase.inOut,
@@ -115,6 +116,12 @@ export function playIntro(
             );
     }, root);
 
+    // the cover has been up since first paint: start where the clock is, so the whole
+    // intro stays ≤ 1.8 s as seen (a slow hydration skips into the draw, never extends it)
+    const sincePaint = performance.now() / 1000 - 0.1;
+    if (sincePaint > 0.1) {
+        tl.seek(Math.min(sincePaint, INTRO_SECONDS - 0.5));
+    }
     if (import.meta.env.DEV) {
         window.__amorisIntro = tl;
     }

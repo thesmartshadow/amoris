@@ -55,7 +55,7 @@ Source: the client's hand-held photos `docs/brand/bottles/amoris-bottle-{women,m
 | Element | Women | Men | Spec (3D + UI) |
 |---|---|---|---|
 | Body H : W | 2.00 | 1.96 | **2.0 : 1**, rectangular flacon, depth ≈ 0.45 W (not visible in the photos — standard for this flacon; confirm) |
-| Corner / edge radius | 4–7 px of 288 | 4–7 px of 342 | **0.02 W** (± 0.01) — softly rounded, reads sharp at a distance |
+| Corner / edge radius | 4–7 px of 288 | 4–7 px of 342 | **0.02 W** (± 0.01) — softly rounded, reads sharp at a distance. The 3D model uses the upper value **0.03 W** so the edges catch the strip lights |
 | Thick clear base (outer bottom → cavity floor) | 0.207 H | 0.205 H | **0.21 H** |
 | Side walls (outer → cavity) | 0.148 W | 0.152 W | **0.15 W**; cavity has rounded inner corners |
 | Collar (gold cylinder) | 0.43 W wide, 0.09 H tall | 0.35 W (partly hidden by the cap) | **Ø 0.43 W × 0.09 H**, polished gold |

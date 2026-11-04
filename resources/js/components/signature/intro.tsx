@@ -57,15 +57,22 @@ export function Intro({
         const done = () => {
             delete html.dataset.intro;
         };
-        void import('./intro-timeline').then(({ playIntro }) => {
-            if (!cancelled) {
-                stop = playIntro(root, {
-                    rtl,
-                    rise: riseRef.current,
-                    onDone: done,
-                });
-            }
-        });
+        const load = import.meta.env.SSR
+            ? Promise.reject(new Error('client only'))
+            : import('./intro-timeline');
+        load.then(
+            ({ playIntro }) => {
+                if (!cancelled) {
+                    stop = playIntro(root, {
+                        rtl,
+                        rise: riseRef.current,
+                        onDone: done,
+                    });
+                }
+            },
+            // the chunk failed: never leave the cover up
+            done,
+        );
 
         return () => {
             cancelled = true;
@@ -77,7 +84,8 @@ export function Intro({
         <div
             ref={ref}
             aria-hidden="true"
-            className="fixed inset-0 z-50 hidden overflow-hidden [perspective:1600px] [html[data-intro=pending]_&]:block"
+            // failsafe: the cover hides itself after 3 s even if the timeline never runs
+            className="fixed inset-0 z-50 hidden overflow-hidden [perspective:1600px] [html[data-intro=pending]_&]:block [html[data-intro=pending]_&]:animate-[intro-failsafe_0s_linear_3s_forwards]"
         >
             <div
                 data-intro-half="start"
@@ -101,7 +109,12 @@ export function Intro({
                 className="absolute inset-0 m-auto h-28 w-auto overflow-visible text-foil-500 lg:h-36"
             >
                 {monogramLines.paths.map((d) => (
-                    <path key={d} d={d} data-intro-line="" />
+                    <path
+                        key={d}
+                        d={d}
+                        data-intro-line=""
+                        className="opacity-0"
+                    />
                 ))}
             </svg>
             <button

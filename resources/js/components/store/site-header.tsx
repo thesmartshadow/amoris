@@ -8,11 +8,9 @@ import {
     ShoppingBagIcon,
     UserIcon,
 } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
 import type { ReactNode } from 'react';
 import { Monogram, Wordmark } from '@/components/brand/logo';
 import { useT } from '@/lib/i18n';
-import { tween } from '@/lib/motion/tokens';
 import { cn } from '@/lib/utils';
 
 const focus =
@@ -175,21 +173,13 @@ export function SiteHeader({
                                 aria-hidden="true"
                                 className="relative inline-grid h-4 overflow-hidden"
                             >
-                                <AnimatePresence
-                                    initial={false}
-                                    mode="popLayout"
+                                {/* keyed: each new count rises into place (CSS, keeps Motion out of the shared header) */}
+                                <span
+                                    key={cartCount}
+                                    className="animate-[count-tick_var(--dur-2)_var(--ease-out)] price text-xs leading-4 text-foil-500 motion-reduce:animate-none"
                                 >
-                                    <motion.span
-                                        key={cartCount}
-                                        initial={{ y: '100%', opacity: 0 }}
-                                        animate={{ y: 0, opacity: 1 }}
-                                        exit={{ y: '-100%', opacity: 0 }}
-                                        transition={tween.base}
-                                        className="price text-xs leading-4 text-foil-500"
-                                    >
-                                        {cartCount}
-                                    </motion.span>
-                                </AnimatePresence>
+                                    {cartCount}
+                                </span>
                             </span>
                         )}
                     </span>

@@ -20,13 +20,15 @@ export function ScrollStory({ children }: { children: ReactNode }) {
         let stop: (() => void) | null = null;
         let cancelled = false;
         const cancelIdle = whenIdle(() => {
-            void import('./scroll-story-timeline').then(
-                ({ playScrollStory }) => {
-                    if (!cancelled) {
-                        stop = playScrollStory(root);
-                    }
-                },
-            );
+            void (
+                import.meta.env.SSR
+                    ? Promise.reject(new Error('client only'))
+                    : import('./scroll-story-timeline')
+            ).then(({ playScrollStory }) => {
+                if (!cancelled) {
+                    stop = playScrollStory(root);
+                }
+            });
         });
 
         return () => {

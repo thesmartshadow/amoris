@@ -316,47 +316,117 @@ function HeroStill({
     const angled = useTransform(front, [0, 1], [1, 0]);
     // the start-side bottle in LTR turns to the physical right (p32), and so on
     const onLeft = (side === 'men') !== state.rtl;
-    const sizes = `${Math.round(imgW)}px`;
-
-    if (!size.width) {
-        return null;
-    }
+    const measured = size.width > 0;
+    // Server render + first paint: the rest position in container units (same maths as
+    // bottleSlot at split 0.5), so the still can be the LCP image without waiting for
+    // hydration. Rest: 0.52 H tall → image 54.57cqh × 22.39cqh, top 41.74cqh.
+    const region = '(50cqw - var(--spine) / 2)';
+    const rest = {
+        width: '22.386cqh',
+        height: '54.565cqh',
+        top: '41.745cqh',
+        left: onLeft
+            ? `calc(0.75 * ${region} - 11.193cqh)`
+            : `calc(100cqw - 0.75 * ${region} - 11.193cqh)`,
+    };
 
     return (
         <motion.div
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 origin-top-left will-change-transform"
-            style={{
-                transform,
-                width: imgW,
-                height: imgH,
-                // positioned in physical pixels (bottleSlot works from the left edge)
-                left: 0,
-                direction: 'ltr',
-            }}
+            className="pointer-events-none absolute origin-top-left will-change-transform"
+            style={
+                measured
+                    ? {
+                          transform,
+                          width: imgW,
+                          height: imgH,
+                          // physical pixels from the left edge (bottleSlot's frame)
+                          left: 0,
+                          top: 0,
+                          direction: 'ltr',
+                      }
+                    : { ...rest, direction: 'ltr' }
+            }
         >
             <motion.div
                 className="absolute inset-0"
-                style={{ opacity: angled }}
+                style={{ opacity: measured ? angled : 1 }}
             >
-                <BottleStill
+                <DesktopStill
                     side={side}
                     angle={onLeft ? 'p32' : 'm32'}
-                    sizes={sizes}
                     eager
-                    className="size-full"
                 />
             </motion.div>
-            <motion.div className="absolute inset-0" style={{ opacity: front }}>
-                <BottleStill
-                    side={side}
-                    angle="front"
-                    sizes={sizes}
-                    className="size-full"
-                />
+            <motion.div
+                className="absolute inset-0"
+                style={{ opacity: measured ? front : 0 }}
+            >
+                <DesktopStill side={side} angle="front" />
             </motion.div>
         </motion.div>
     );
+}
+
+/** Desktop-only still: the sources carry the media query, so phones never fetch it. */
+function DesktopStill({
+    side,
+    angle,
+    eager = false,
+}: {
+    side: Side;
+    angle: 'front' | 'p32' | 'm32';
+    eager?: boolean;
+}) {
+    const src = stillSrc(side, angle);
+    const media = '(min-width: 1024px)';
+
+    return (
+        <picture>
+            <source
+                media={media}
+                type="image/avif"
+                srcSet={src.avif}
+                sizes="320px"
+            />
+            <source
+                media={media}
+                type="image/webp"
+                srcSet={src.webp}
+                sizes="320px"
+            />
+            <img
+                src={TRANSPARENT_PIXEL}
+                alt=""
+                width={640}
+                height={1560}
+                decoding="async"
+                loading={eager ? 'eager' : 'lazy'}
+                fetchPriority={eager ? 'high' : 'auto'}
+                className="size-full"
+            />
+        </picture>
+    );
+}
+
+const TRANSPARENT_PIXEL =
+    'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+/** true once html[data-intro] is gone (or was never set). */
+function useIntroDone(): boolean {
+    const [done, setDone] = useState(false);
+
+    useEffect(() => {
+        const html = document.documentElement;
+        const check = () => setDone(html.dataset.intro !== 'pending');
+        check();
+        const mo = new MutationObserver(check);
+        mo.observe(html, { attributes: true, attributeFilter: ['data-intro'] });
+
+        return () => mo.disconnect();
+    }, []);
+
+    return done;
 }
 
 function useElementSize<T extends HTMLElement>(): [
@@ -415,7 +485,9 @@ function DesktopHero({
 
     useEffect(() => setTier(gate.tier), [gate.tier]);
 
-    // the 3D chunk loads only after first paint, when the main thread is idle
+    // the 3D chunk loads only after first paint, when the main thread is idle, and never
+    // during the intro (download + shader compile would land in the middle of it)
+    const introDone = useIntroDone();
     useEffect(() => {
         if (!gate.ok) {
             setMount3d(false);
@@ -423,9 +495,12 @@ function DesktopHero({
 
             return;
         }
+        if (!introDone) {
+            return;
+        }
 
         return whenIdle(() => setMount3d(true));
-    }, [gate.ok]);
+    }, [gate.ok, introDone]);
 
     useEffect(() => rise?.(state), [rise, state]);
 
@@ -504,7 +579,7 @@ function DesktopHero({
         <section
             ref={ref}
             aria-label={t('store.hero.collections')}
-            className="[container-type:inline-size] relative isolate hidden h-[clamp(36rem,calc(100svh-8.5rem),48rem)] overflow-hidden bg-ivory-50 [--spine-px:clamp(40px,7.5vw,112px)] lg:block"
+            className="[container-type:size] relative isolate hidden h-[clamp(36rem,calc(100svh-8.5rem),48rem)] overflow-hidden bg-ivory-50 lg:block"
             onPointerLeave={closeSoon}
             onPointerMove={(e) => {
                 const r = e.currentTarget.getBoundingClientRect();

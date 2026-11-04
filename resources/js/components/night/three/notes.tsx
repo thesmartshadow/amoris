@@ -155,7 +155,7 @@ export function Notes({ store, count }: { store: NightStore; count: number }) {
     });
 
     return (
-        <>
+        <group name="night-notes">
             <points
                 ref={points}
                 geometry={parts.geo}
@@ -167,6 +167,6 @@ export function Notes({ store, count }: { store: NightStore; count: number }) {
                 geometry={parts.frame}
                 material={parts.frameMat}
             />
-        </>
+        </group>
     );
 }

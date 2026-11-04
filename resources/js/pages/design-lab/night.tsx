@@ -418,10 +418,8 @@ function Night() {
     const skipPreload = useRef<() => void>(() => undefined);
     // lab capture hook: frame strips set the film time directly (?t=)
     useEffect(() => {
-        if (freezeAt !== null) {
-            window.__nightStore = store;
-        }
-    }, [freezeAt, store]);
+        window.__nightStore = store;
+    }, [store]);
     const last = useRef({ x: 0, t: 0 });
     const live = isClient && allow3d && tier !== null && tier !== 'low';
 

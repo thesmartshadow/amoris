@@ -191,13 +191,36 @@ const JOURNEYS = {
     async intro(page) {
         await page.waitForTimeout(7000);
     },
-    async hero(page) {
-        await page.waitForTimeout(5200); // S0/S1 film
-        const y = h * 0.55;
-        for (const x of [0.5, 0.78, 0.84, 0.6, 0.3, 0.18, 0.4, 0.5]) {
-            await page.mouse.move(w * x, y, { steps: 40 });
-            await page.waitForTimeout(500);
+    /** the whole film: S0/S1, the seam played by the pointer, the scroll story, the pour */
+    async full(page, mark) {
+        await page.waitForTimeout(6800);
+        mark('seam');
+        if (mobile) {
+            await page.tap('[data-gender="men"] h2');
+            await page.waitForTimeout(900);
+            await page.tap('[data-gender="women"] h2');
+            await page.waitForTimeout(900);
+        } else {
+            const y = h * 0.55;
+            for (const x of [0.5, 0.8, 0.86, 0.62, 0.3, 0.16, 0.42, 0.5]) {
+                await page.mouse.move(w * x, y, { steps: 30 });
+                await page.waitForTimeout(350);
+            }
+            await page.mouse.move(w * 0.5, h * 0.98, { steps: 10 });
         }
+        mark('story');
+        for (let i = 0; i < 70; i++) {
+            await page.mouse.wheel(0, h * 0.065);
+            await page.waitForTimeout(110);
+        }
+        await page.waitForTimeout(1200);
+        mark('top');
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.waitForTimeout(1500);
+        mark('pour');
+        await page.click('[data-gender="men"] a');
+        await page.waitForTimeout(3200);
+        mark('end');
     },
 };
 
@@ -223,7 +246,11 @@ async function video(name, script) {
         },
         flag('codec', 'video/webm;codecs=vp8'),
     );
-    await JOURNEYS[script](page);
+    const t0 = Date.now();
+    const marks = {};
+    await JOURNEYS[script](page, (name) => {
+        marks[name] = (Date.now() - t0) / 1000;
+    });
     const b64 = await page.evaluate(async () => {
         const { rec, chunks, stream } = window.__rec;
         await new Promise((r) => {
@@ -243,7 +270,11 @@ async function video(name, script) {
     mkdirSync(OUT, { recursive: true });
     const file = join(OUT, `${name}.webm`);
     writeFileSync(file, Buffer.from(b64, 'base64'));
-    console.log(file);
+    writeFileSync(
+        join(OUT, `${name}.marks.json`),
+        JSON.stringify(marks, null, 2),
+    );
+    console.log(file, JSON.stringify(marks));
     await browser.close();
 }
 

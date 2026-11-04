@@ -106,6 +106,11 @@
 - 2026-11-04 — P01d: creative-director runs on Opus (Fable 5.1 needs usage credits on this plan; agent file `model: opus`). The agent file was created mid-session, so reviews ran as a general-purpose agent that loads `.claude/agents/creative-director.md` verbatim — Claude
 - 2026-11-04 — P01d: tone mapping = Khronos Neutral (postprocessing ToneMapping) so the navy/wine field tokens stay exact below ~0.76 while glass highlights compress — Claude
 - 2026-11-04 — P01d: the S2 backdrop light is a real seamless-sweep mesh lit by spotlights, not a screen-space pool (§3 blob — creative-director r2 blocker) — Claude, director-reviewed
+- 2026-11-04 — P01d: one shared transmission buffer for both bottles, rendered by the scene at frame priority 0.75 (after all state updates, before post) and **cleared every frame** (the EffectComposer sets autoClear=false; without the clear the closed lid from t≈0 stayed in the buffer and the glass read as lacquer). No backside pass (storyboard deviation, cost) — Claude
+- 2026-11-04 — P01d: LCP element is the headline text, painted unmasked on the first frame under the S0 cover (Chrome ignores the full-viewport poster image as background-like); the first-visit film masks the words only once the cover is opaque; repeat visits keep the text and replay only the 3D part from the hinge — Claude
+- 2026-11-04 — P01d: the film's critical pre-paint CSS (cover, canvas fade) is inlined in app.blade.php for the night page only (a lazy CSS chunk applied too late: flash + LCP 412 ms) — Claude
+- 2026-11-04 — P01d: notes/plinths/pour programs precompiled with compileAsync after the bottles are ready (removed a 122 ms first-appearance hitch mid-scroll on HIGH) — Claude
+- 2026-11-04 — P01d: evidence videos are 60 fps-capable tab captures (getDisplayMedia + MediaRecorder in headed Chrome on the host GPU); Chrome launched with --disable-backgrounding-occluded-windows etc. (a new Wayland window otherwise rendered at ~37 fps); fps proof comes from in-page rAF timing and DevTools traces, not the videos — Claude
 - 2026-11-03 — `ProfileController` uses `$request->user('web')` — two guards make `user()` Admin|User for Larastan — Claude
 
 

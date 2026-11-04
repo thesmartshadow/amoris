@@ -44,7 +44,7 @@ Arabic reveals **per word** (letters never split): each word is an inline-block 
 - **Floor:** HIGH = drei `MeshReflectorMaterial` ◆ at 512, blur 400 × 120, fading to the backdrop by an alpha map (no horizon seam); caustics under each bottle tinted gender-600, recomputed only while a bottle moves. MID = env-lit floor, caustics baked once.
 - **Cursor = light:** ◆ a RectAreaLight (ivory-50, 0.9 × 3.2, int. 2.4) on the plane z 3.2, following the pointer (τ 120 ms, ±1.6 × ±1.0), aimed at the bottles — a soft strip highlight that slides across the glass and the collar (a point light made hot pinpoints that bloomed into sparkle — rejected). Keyboard focus parks it over the focused world.
 - **DOM:** each world: headline (top of the outer column; ◇ Alexandria 40 / 1.3 at 1440, two lines, inner edge ≥ 430 px from centre), CTA at the bottom of the outer column — «تسوّق الرجالي» / «تسوّق النسائي» ("Shop men's" / "Shop women's"), foil border. Focus = hover. Touch: first tap opens a world, the CTA pours.
-- ◆ **Performance:** one shared transmission buffer for both bottles; the backside pass only on the focused bottle; samples 10 → 6 while anything moves fast.
+- ◆ **Performance (as built):** one shared transmission buffer for both bottles, rendered once per frame after all state updates, **no backside pass** (cost; the thick base still reads through the coating/perfume geometry and the light line).
 - ◆ **MID:** env-refraction glass, same choreography. **LOW:** poster; hover/focus cross-fades (180 ms opacity) to a pre-rendered "world open" still per side; CTAs work. **Reduced:** no canvas (poster), hover/focus swaps the "world open" stills with a 180 ms opacity change, no Lenis, no masks.
 
 ### S2.P — The pour (click / Enter on a world) ◆ rewritten

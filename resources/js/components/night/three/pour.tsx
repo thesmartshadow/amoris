@@ -74,6 +74,7 @@ export function PourOverlay({ store }: { store: NightStore }) {
     return (
         <mesh
             ref={mesh}
+            name="night-pour"
             geometry={geometry}
             material={material}
             renderOrder={1000}

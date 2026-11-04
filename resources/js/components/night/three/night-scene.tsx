@@ -2,7 +2,7 @@
 // the store), S2 two worlds split by the seam, the AMORIS bottles in their own studios,
 // a reflective floor with the box's opening cut out, the cursor as a light, tier-gated
 // post. Client-only, loaded with import() after first paint.
-import { MeshReflectorMaterial } from '@react-three/drei';
+import { MeshReflectorMaterial, useFBO } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
     Bloom,
@@ -13,7 +13,7 @@ import {
 } from '@react-three/postprocessing';
 import { BlendFunction, ToneMappingMode } from 'postprocessing';
 import type { NoiseEffect, VignetteEffect } from 'postprocessing';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import {
     CanvasTexture,
     NoToneMapping,
@@ -283,33 +283,79 @@ function Night({
         [menSide],
     );
 
-    // which bottle gets the backside pass: React state, changed only when the focus changes
-    const [focused, setFocused] = useState<BottleGender | null>(null);
-    const focusedRef = useRef<BottleGender | null>(null);
+    // ONE transmission buffer for both bottles (no backside pass), rendered after every
+    // state update of the frame: priority 0.75, after the scene's and the box's frame logic,
+    // before post at 1.
+    const transmission = useFBO(1024, 1024);
 
-    // compile every program up front (notes, plinths, pour are hidden until their scene):
-    // a first appearance must never stall a frame mid-scroll
+    useFrame(() => {
+        if (tier !== 'high') {
+            return;
+        }
+        const hidden: { visible: boolean }[] = [];
+        scene.traverse((o) => {
+            if (
+                (o.name === 'night-glass' || o.name === 'night-print') &&
+                o.visible
+            ) {
+                hidden.push(o);
+                o.visible = false;
+            }
+        });
+        const tone = gl.toneMapping;
+        gl.setRenderTarget(transmission);
+        // the EffectComposer turns autoClear off: without this, colour and depth from older
+        // frames (the closed lid at t ≈ 0) stayed in the buffer and the glass refracted them
+        gl.clear();
+        gl.render(scene, camera);
+        gl.setRenderTarget(null);
+        gl.toneMapping = tone;
+        for (const o of hidden) {
+            o.visible = true;
+        }
+    }, 0.75);
+
+    // compile the late scenes' programs up front (notes, plinths, pour appear only mid-scroll
+    // or on a click): a first appearance must never stall a frame
     const scene = useThree((s) => s.scene);
     useEffect(() => {
         if (!label) {
             return;
         }
-        const hidden: { visible: boolean }[] = [];
-        scene.traverse((o) => {
-            if (!o.visible) {
-                hidden.push(o);
-                o.visible = true;
+        let alive = true;
+        void (async () => {
+            for (const name of ['night-notes', 'night-plinths', 'night-pour']) {
+                const root = scene.getObjectByName(name);
+                if (!root || !alive) {
+                    continue;
+                }
+                const hidden: { visible: boolean }[] = [];
+                root.traverse((o) => {
+                    if (!o.visible) {
+                        hidden.push(o);
+                        o.visible = true;
+                    }
+                });
+                await gl
+                    .compileAsync(root, camera, scene)
+                    .catch(() => undefined);
+                for (const o of hidden) {
+                    o.visible = false;
+                }
             }
-        });
-        void gl.compileAsync(scene, camera).finally(() => {
-            for (const o of hidden) {
-                o.visible = false;
-            }
-            invalidate();
-        });
-    }, [label, scene, gl, camera, invalidate]);
+        })();
+
+        return () => {
+            alive = false;
+        };
+    }, [label, scene, gl, camera]);
 
     useEffect(() => {
+        // lab inspection hook (design lab only)
+        (window as unknown as { __nightThree?: unknown }).__nightThree = {
+            scene,
+            gl,
+        };
         store.wake = invalidate;
         window.__night = { tier, frames: 0, ready: false };
         invalidate();
@@ -563,12 +609,6 @@ function Night({
             invalidate();
         }
 
-        const nowFocused = storyActive ? store.storyGender : focus;
-        if (nowFocused !== focusedRef.current) {
-            focusedRef.current = nowFocused;
-            setFocused(nowFocused);
-        }
-
         if (m.warm > 0) {
             // new meshes (the bottles) and the transmission buffers need a few frames
             m.warm -= 1;
@@ -632,7 +672,7 @@ function Night({
                         env={men.texture}
                         label={label}
                         pose={poses.men}
-                        backside={focused !== 'women'}
+                        buffer={tier === 'high' ? transmission.texture : null}
                     />
                     <NightBottle
                         gender="women"
@@ -640,7 +680,7 @@ function Night({
                         env={women.texture}
                         label={label}
                         pose={poses.women}
-                        backside={focused === 'women'}
+                        buffer={tier === 'high' ? transmission.texture : null}
                     />
                 </>
             )}

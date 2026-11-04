@@ -111,7 +111,7 @@ export function Plinths({ store }: { store: NightStore }) {
     const top = PLINTH.height / 2;
 
     return (
-        <group ref={root} visible={false}>
+        <group ref={root} name="night-plinths" visible={false}>
             <primitive object={parts.targets.men} />
             <primitive object={parts.targets.women} />
             {(

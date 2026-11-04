@@ -18,7 +18,7 @@ import {
     Vector2,
     Vector3,
 } from 'three';
-import type { CanvasTexture, CubeTexture, Group, Mesh } from 'three';
+import type { CanvasTexture, CubeTexture, Group, Mesh, Texture } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { BOTTLE } from '@/components/signature/three/bottle';
 import {
@@ -74,18 +74,11 @@ type Props = {
     env: CubeTexture;
     label: CanvasTexture;
     pose: BottlePose;
-    /** the backside transmission pass runs only on the bottle in focus (cost) */
-    backside: boolean;
+    /** the shared transmission buffer (night-scene renders it once per frame for both) */
+    buffer: Texture | null;
 };
 
-export function NightBottle({
-    gender,
-    tier,
-    env,
-    label,
-    pose,
-    backside,
-}: Props) {
+export function NightBottle({ gender, tier, env, label, pose, buffer }: Props) {
     const group = useRef<Group>(null);
     const quat = useMemo(() => new Quaternion(), []);
     const print = useRef<Mesh>(null);
@@ -240,19 +233,6 @@ export function NightBottle({
         [parts],
     );
 
-    // the print sits on the outside of the glass: keep it out of the transmission buffer
-    // (otherwise the glass refracts a second, doubled copy of it)
-    useFrame(() => {
-        if (print.current) {
-            print.current.visible = false;
-        }
-    }, -1);
-    useFrame(() => {
-        if (print.current) {
-            print.current.visible = true;
-        }
-    }, 0.5);
-
     useFrame(({ invalidate }, rawDt) => {
         const g = group.current;
         if (!g) {
@@ -347,6 +327,7 @@ export function NightBottle({
             />
             <mesh geometry={parts.tube} material={parts.tubeMat} />
             <mesh
+                name="night-glass"
                 geometry={parts.body}
                 position={[0, h / 2, 0]}
                 renderOrder={1}
@@ -356,8 +337,7 @@ export function NightBottle({
                     <MeshTransmissionMaterial
                         samples={10}
                         resolution={1024}
-                        backside={backside}
-                        backsideThickness={0.3}
+                        buffer={buffer ?? undefined}
                         thickness={0.35}
                         roughness={0.02}
                         ior={1.5}
@@ -374,6 +354,7 @@ export function NightBottle({
             </mesh>
             <mesh
                 ref={print}
+                name="night-print"
                 geometry={parts.face}
                 material={parts.print}
                 position={[0, h / 2, d / 2 + 0.002]}

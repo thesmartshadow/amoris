@@ -698,7 +698,7 @@ function Story({
                 >
                     <div className="lg:mx-auto lg:max-w-4xl">{still('s4')}</div>
                     <div
-                        className={cn('lg:max-w-[26ch]', !live && 'lg:ms-auto')}
+                        className={cn('lg:max-w-[20ch]', !live && 'lg:ms-auto')}
                     >
                         <h2 id="night-collection" className={heading}>
                             {t('lab.night.collection.title')}

@@ -49,6 +49,9 @@ export function createStudioEnvironment(renderer: WebGLRenderer): Texture {
     light('--ivory-50', 4.5, 0.9, 12, [-6, 1, -2]); // left glass edge
     light('--ivory-50', 3.2, 0.7, 12, [6, 1, -2.5]); // right glass edge
     light('--foil-300', 2.2, 6, 3, [3, -3, 6]); // warm fill for the gold
+    // a narrow, hot warm strip above and in front: polished gold needs something bright to mirror
+    light('--foil-300', 9, 4, 0.5, [0, 5, 6]);
+    light('--ivory-50', 7, 0.35, 3, [-2.5, 3.5, 5]);
     light('--ivory-100', 1.6, 3, 2, [2.5, 1.5, 9]); // small front kick: a highlight on the collar, not a wash on the glass
     light('--sand-300', 0.8, 8, 8, [0, 0, -8]); // neutral back wall (no gender colour: it would tint the wrong bottle)
 

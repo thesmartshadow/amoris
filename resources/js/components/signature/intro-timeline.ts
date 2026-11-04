@@ -46,22 +46,6 @@ export function playIntro(
         const proxy = { rise: 0 };
         rise?.set(0);
 
-        // where the drawn monogram lands: the spine's monogram (desktop) or the band's (mobile)
-        const mono = root.querySelector<HTMLElement>('[data-intro-mono]');
-        const target = [
-            ...document.querySelectorAll<HTMLElement>('[data-spine-monogram]'),
-        ].find((el) => el.getClientRects().length > 0);
-        let land = { x: 0, y: 0, scale: 0.3 };
-        if (mono && target) {
-            const a = mono.getBoundingClientRect();
-            const b = target.getBoundingClientRect();
-            land = {
-                x: b.left + b.width / 2 - (a.left + a.width / 2),
-                y: b.top + b.height / 2 - (a.top + a.height / 2),
-                scale: b.height / a.height,
-            };
-        }
-
         tl = gsap.timeline({ onComplete: finish });
         tl.fromTo(
             '[data-intro-line]',
@@ -69,40 +53,46 @@ export function playIntro(
             {
                 drawSVG: '100%',
                 opacity: 1,
-                duration: 0.62,
-                stagger: 0.09,
+                duration: 0.55,
+                stagger: 0.07,
                 ease: gsapEase.inOut,
             },
-            0.1,
+            0.05,
         )
-            .to('[data-intro-frame]', { opacity: 0, duration: 0.25 }, 0.8)
-            // the box opens along the spine: each half hinges on its outer edge
+            // the printed lockup replaces the drawn lines (adds the wordmark)
+            .to('[data-intro-lockup]', { opacity: 1, duration: 0.25 }, 0.6)
+            .to('[data-intro-line]', { opacity: 0, duration: 0.25 }, 0.65)
+            .fromTo(
+                '[data-intro-wordmark]',
+                { opacity: 0, clipPath: 'inset(0 100% 0 0)' },
+                {
+                    opacity: 1,
+                    clipPath: 'inset(0 0% 0 0)',
+                    duration: 0.45,
+                    ease: gsapEase.out,
+                },
+                0.35,
+            )
+            // the fold's tuck slots, then the second box shows its colour
+            .fromTo(
+                '[data-intro-slot]',
+                { drawSVG: '0%', opacity: 1 },
+                { drawSVG: '100%', opacity: 1, duration: 0.3, stagger: 0.08 },
+                0.6,
+            )
+            .to('[data-intro-wine]', { opacity: 1, duration: 0.25 }, 0.8)
+            // the box opens along the spine: the two boxes slide apart from the fold
             .to(
                 halves,
                 {
-                    rotationY: (_i: number, el: HTMLElement) =>
-                        physicalLeft(el) ? 78 : -78,
                     xPercent: (_i: number, el: HTMLElement) =>
-                        physicalLeft(el) ? -18 : 18,
-                    duration: 0.45,
+                        physicalLeft(el) ? -100 : 100,
+                    duration: 0.42,
                     ease: gsapEase.inOut,
                 },
-                0.85,
+                1.0,
             )
-            // …and parts into the Two Boxes
-            .to(halves, { opacity: 0, duration: 0.25, ease: 'none' }, 1.05)
-            .to(
-                '[data-intro-mono]',
-                {
-                    x: land.x,
-                    y: land.y,
-                    scale: land.scale,
-                    duration: 0.45,
-                    ease: gsapEase.inOut,
-                },
-                0.85,
-            )
-            .to('[data-intro-mono]', { opacity: 0, duration: 0.15 }, 1.3)
+            .to('[data-intro-spine]', { opacity: 0, duration: 0.25 }, 1.15)
             // each bottle rises out of its box
             .to(
                 proxy,

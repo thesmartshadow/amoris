@@ -193,9 +193,9 @@ export const Bottle = forwardRef<Group, Props>(function Bottle(
             innerGlass: new MeshPhysicalMaterial({
                 color: new Color(0, 0, 0),
                 emissive: tokenColor('--ivory-50'),
-                emissiveIntensity: 0.6,
+                emissiveIntensity: 0.35,
                 transparent: true,
-                opacity: tier === 'high' ? 0 : 0.08,
+                opacity: tier === 'high' ? 0 : 0.04, // the base read milky at 0.08
                 roughness: 0.02,
                 metalness: 0,
                 envMapIntensity: 1.6,

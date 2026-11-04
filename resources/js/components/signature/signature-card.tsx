@@ -77,63 +77,67 @@ export function SignatureCard({
                 featured ? 'h-full grid-rows-[1fr_auto]' : 'content-start',
             )}
         >
-            <div
-                className={cn(
-                    'foil-sheen relative overflow-hidden border-t border-g-line bg-g-tint ombre-soft outline outline-1 -outline-offset-8 outline-g-line/50',
-                    featured
-                        ? 'aspect-4/5 lg:aspect-auto lg:min-h-0'
-                        : 'aspect-4/5',
-                )}
-            >
+            {/* frame + quick add: the bar slides up over the frame's base on hover devices,
+                and sits below the image on touch (it never covers the bottle there) */}
+            <div className="relative grid overflow-hidden [@media(hover:none)]:overflow-visible">
                 <div
-                    ref={art}
                     className={cn(
-                        'absolute inset-x-0 bottom-[7%] mx-auto flex justify-center transition-transform duration-(--dur-3) ease-out group-focus-within:scale-[1.03] group-hover:scale-[1.03] motion-reduce:transition-none',
-                        featured ? 'h-[64%]' : 'h-[80%]',
+                        'foil-sheen relative overflow-hidden border-t border-g-line bg-g-tint ombre-soft outline outline-1 -outline-offset-8 outline-g-line/50',
+                        featured
+                            ? 'aspect-4/5 lg:aspect-auto lg:min-h-0'
+                            : 'aspect-4/5',
                     )}
-                    style={{ transformOrigin: 'bottom center' }}
                 >
-                    <div ref={morph} className="h-full">
-                        {house ? (
-                            <BottleStill
-                                side={product.gender}
-                                angle="front"
-                                sizes={featured ? '320px' : '200px'}
-                                alt=""
-                                className={cn(
-                                    'h-full w-auto',
-                                    !inStock && 'opacity-55',
-                                )}
-                            />
-                        ) : (
-                            <PlaceholderBottle
-                                shape={product.shape}
-                                label={t('store.card.placeholder')}
-                                className={cn(
-                                    'h-full w-auto text-g-field',
-                                    !inStock && 'opacity-55',
-                                )}
-                            />
+                    <div
+                        ref={art}
+                        className={cn(
+                            'absolute inset-x-0 bottom-[7%] mx-auto flex justify-center transition-transform duration-(--dur-3) ease-out group-focus-within:scale-[1.03] group-hover:scale-[1.03] motion-reduce:transition-none',
+                            featured ? 'h-[64%]' : 'h-[80%]',
                         )}
+                        style={{ transformOrigin: 'bottom center' }}
+                    >
+                        <div ref={morph} className="h-full">
+                            {house ? (
+                                <BottleStill
+                                    side={product.gender}
+                                    angle="front"
+                                    sizes={featured ? '320px' : '200px'}
+                                    alt=""
+                                    className={cn(
+                                        'h-full w-auto',
+                                        !inStock && 'opacity-55',
+                                    )}
+                                />
+                            ) : (
+                                <PlaceholderBottle
+                                    shape={product.shape}
+                                    label={t('store.card.placeholder')}
+                                    className={cn(
+                                        'h-full w-auto text-g-field',
+                                        !inStock && 'opacity-55',
+                                    )}
+                                />
+                            )}
+                        </div>
                     </div>
+                    <button
+                        type="button"
+                        aria-pressed={wished}
+                        aria-label={t('store.card.wishlist_add', { name })}
+                        onClick={() => setWished((w) => !w)}
+                        className="absolute end-1 top-1 z-10 grid size-11 place-items-center text-ivory-50 outline-none hover:text-foil-300 focus-visible:outline focus-visible:outline-1 focus-visible:outline-foil-500"
+                    >
+                        <HeartIcon
+                            className={cn('size-5', wished && 'fill-current')}
+                        />
+                    </button>
                 </div>
-                <button
-                    type="button"
-                    aria-pressed={wished}
-                    aria-label={t('store.card.wishlist_add', { name })}
-                    onClick={() => setWished((w) => !w)}
-                    className="absolute end-1 top-1 z-10 grid size-11 place-items-center text-ink-900 outline-none hover:text-wine-900 focus-visible:outline focus-visible:outline-1 focus-visible:outline-foil-500"
-                >
-                    <HeartIcon
-                        className={cn('size-5', wished && 'fill-current')}
-                    />
-                </button>
                 {inStock && (
-                    // quick add: slides up from the frame's base on hover/focus; always there on touch
+                    // quick add: slides up from the frame's base on hover/focus; a row below on touch
                     <button
                         type="button"
                         onClick={() => cart.add(art.current, name)}
-                        className="absolute inset-x-0 bottom-0 z-10 min-h-11 translate-y-full border-t border-foil-500 bg-navy-900 px-3 text-sm text-ivory-50 transition-transform duration-(--dur-2) ease-out outline-none group-focus-within:translate-y-0 group-hover:translate-y-0 hover:bg-navy-800 focus-visible:translate-y-0 focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-foil-500 motion-reduce:transition-none [@media(hover:none)]:translate-y-0"
+                        className="absolute inset-x-0 bottom-0 z-10 min-h-11 translate-y-full border-t border-foil-500 bg-navy-900 px-3 text-sm text-ivory-50 transition-transform duration-(--dur-2) ease-out outline-none group-focus-within:translate-y-0 group-hover:translate-y-0 hover:bg-navy-800 focus-visible:translate-y-0 focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-foil-500 motion-reduce:transition-none [@media(hover:none)]:static [@media(hover:none)]:translate-y-0"
                     >
                         {t('store.card.quick_add', {
                             size: formatNumber(shown.ml, locale, 'latin'),

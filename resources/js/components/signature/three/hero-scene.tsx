@@ -36,12 +36,26 @@ type SceneProps = {
     onSlow: () => void;
 };
 
+/**
+ * A token as raw sRGB (0–1), resolved by the browser — the ombré stops are color-mix()
+ * values, so a probe element computes them and a 1×1 canvas turns them into bytes.
+ * The backdrop shader mixes in sRGB like CSS gradients do.
+ */
 function srgb(token: string): Color {
-    // the backdrop shader mixes in sRGB like CSS gradients do: keep the raw values
-    const c = new Color();
-    c.setStyle(cssVar(token), 'srgb-linear');
+    const probe = document.createElement('span');
+    probe.style.backgroundColor = `var(${token})`;
+    document.body.appendChild(probe);
+    const computed = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    const ctx = document.createElement('canvas').getContext('2d');
+    if (!ctx) {
+        return new Color(1, 1, 1);
+    }
+    ctx.fillStyle = computed;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
 
-    return c;
+    return new Color(r / 255, g / 255, b / 255);
 }
 
 /**
@@ -69,8 +83,12 @@ function Backdrop({ state, size }: { state: HeroState; size: HeroSize }) {
                 },
                 uMenDeep: { value: srgb('--navy-950') },
                 uMen: { value: srgb('--navy-900') },
+                uMenMid: { value: srgb('--ombre-men-mid') },
+                uMenEnd: { value: srgb('--ombre-men-end') },
                 uWomenDeep: { value: srgb('--wine-950') },
                 uWomen: { value: srgb('--wine-900') },
+                uWomenMid: { value: srgb('--ombre-women-mid') },
+                uWomenEnd: { value: srgb('--ombre-women-end') },
                 uPaper: { value: srgb('--ivory-50') },
             },
             vertexShader: /* glsl */ `
@@ -85,7 +103,8 @@ function Backdrop({ state, size }: { state: HeroState; size: HeroSize }) {
                 uniform float uSplit;
                 uniform float uRtl;
                 uniform vec3 uStops;
-                uniform vec3 uMenDeep, uMen, uWomenDeep, uWomen, uPaper;
+                uniform vec3 uMenDeep, uMen, uMenMid, uMenEnd;
+                uniform vec3 uWomenDeep, uWomen, uWomenMid, uWomenEnd, uPaper;
                 varying vec2 vUv;
                 vec3 toLinear(vec3 c) {
                     return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
@@ -96,12 +115,13 @@ function Backdrop({ state, size }: { state: HeroState; size: HeroSize }) {
                     bool men = uRtl > 0.5 ? fx > 1.0 - uSplit : fx < uSplit;
                     vec3 deep = men ? uMenDeep : uWomenDeep;
                     vec3 field = men ? uMen : uWomen;
-                    vec3 c = mix(deep, field, clamp(fy / 0.3, 0.0, 1.0));
-                    float a = 1.0;
-                    if (fy > uStops.x) a = mix(1.0, 0.45, clamp((fy - uStops.x) / (uStops.y - uStops.x), 0.0, 1.0));
-                    if (fy > uStops.y) a = mix(0.45, 0.06, clamp((fy - uStops.y) / (uStops.z - uStops.y), 0.0, 1.0));
-                    if (fy > uStops.z) a = mix(0.06, 0.0, clamp((fy - uStops.z) / (1.0 - uStops.z), 0.0, 1.0));
-                    vec3 col = mix(uPaper, c, a);
+                    vec3 mid = men ? uMenMid : uWomenMid;
+                    vec3 end = men ? uMenEnd : uWomenEnd;
+                    // same stops as tokens.css --ombre-*: deep → field (30%) → field (start) → mid → end → paper
+                    vec3 col = mix(deep, field, clamp(fy / 0.3, 0.0, 1.0));
+                    if (fy > uStops.x) col = mix(field, mid, clamp((fy - uStops.x) / (uStops.y - uStops.x), 0.0, 1.0));
+                    if (fy > uStops.y) col = mix(mid, end, clamp((fy - uStops.y) / (uStops.z - uStops.y), 0.0, 1.0));
+                    if (fy > uStops.z) col = mix(end, uPaper, clamp((fy - uStops.z) / (1.0 - uStops.z), 0.0, 1.0));
                     gl_FragColor = vec4(toLinear(col), 1.0);
                     #include <colorspace_fragment>
                 }

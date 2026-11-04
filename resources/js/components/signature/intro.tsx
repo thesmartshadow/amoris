@@ -3,7 +3,11 @@
 // app.blade.php (html[data-intro=pending]); the hero's copy is painted underneath
 // from the first frame, so LCP never waits for the intro.
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { monogramLines } from '@/components/brand/logo-paths';
+import {
+    lockup,
+    monogramLines,
+    wordmarkFragrance,
+} from '@/components/brand/logo-paths';
 import { useT } from '@/lib/i18n';
 import type { HeroStore } from './hero-state';
 import { useExperienceHydrated, useMotionSafe } from '@/lib/motion/experience';
@@ -83,43 +87,98 @@ export function Intro({
         };
     }, [allowIntro, hydrated, ready, replay, rtl, hero]);
 
+    // the start flap is the box's front face (framed lockup), the end flap its side
+    // (AMORIS ·FRAGRANCE·); the spine between them is the fold with its tuck slots
+    const face =
+        'absolute inset-y-0 grid w-1/2 place-items-center overflow-hidden field-navy will-change-transform';
+
     return (
         <div
             ref={ref}
             aria-hidden="true"
             // failsafe: the cover hides itself after 3 s even if the timeline never runs
-            className="fixed inset-0 z-50 hidden overflow-hidden [perspective:1600px] [html[data-intro=pending]_&]:block [html[data-intro=pending]_&]:animate-[intro-failsafe_0s_linear_3s_forwards]"
+            className="fixed inset-0 z-50 hidden overflow-hidden [html[data-intro=pending]_&]:block [html[data-intro=pending]_&]:animate-[intro-failsafe_0s_linear_3s_forwards]"
         >
-            <div
-                data-intro-half="start"
-                className="absolute inset-y-0 start-0 w-1/2 [transform-origin:var(--hinge)] field-navy [--hinge:left_center] rtl:[--hinge:right_center]"
-            />
-            <div
-                data-intro-half="end"
-                className="absolute inset-y-0 end-0 w-1/2 [transform-origin:var(--hinge)] field-navy [--hinge:right_center] rtl:[--hinge:left_center]"
-            />
-            {/* the box's fold, then the monogram drawn in foil */}
-            <span
-                data-intro-frame=""
-                className="absolute inset-y-0 start-1/2 w-px bg-foil-500/60"
-            />
-            <svg
-                data-intro-mono=""
-                viewBox={monogramLines.viewBox}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={monogramLines.strokeWidth}
-                className="absolute inset-0 m-auto h-28 w-auto overflow-visible text-foil-500 lg:h-36"
-            >
-                {monogramLines.paths.map((d) => (
+            <div data-intro-half="start" className={`${face} start-0`}>
+                <svg
+                    viewBox={lockup.viewBox}
+                    className="h-[min(46svh,26rem)] w-auto overflow-visible text-foil-500"
+                >
+                    {/* drawn first: the frame and the monogram's centrelines */}
+                    <g
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={30}
+                        strokeLinecap="square"
+                    >
+                        <path
+                            data-intro-line=""
+                            className="opacity-0"
+                            d="M15 15 H1543 V2247.22 H15 Z"
+                        />
+                    </g>
+                    <g
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={monogramLines.strokeWidth}
+                        transform="translate(291.27 282)"
+                    >
+                        {monogramLines.paths.map((d) => (
+                            <path
+                                key={d}
+                                d={d}
+                                data-intro-line=""
+                                className="opacity-0"
+                            />
+                        ))}
+                    </g>
+                    {/* …then the printed lockup (adds the wordmark) */}
                     <path
-                        key={d}
-                        d={d}
-                        data-intro-line=""
+                        data-intro-lockup=""
+                        d={lockup.d}
+                        fill="currentColor"
+                        fillRule="evenodd"
                         className="opacity-0"
                     />
-                ))}
-            </svg>
+                </svg>
+            </div>
+            <div data-intro-half="end" className={`${face} end-0`}>
+                <span
+                    data-intro-wine=""
+                    className="absolute inset-0 field-wine opacity-0"
+                />
+                <svg
+                    data-intro-wordmark=""
+                    viewBox={wordmarkFragrance.viewBox}
+                    className="relative w-[min(36vw,22rem)] text-foil-500 opacity-0"
+                >
+                    <path d={wordmarkFragrance.d} fill="currentColor" />
+                </svg>
+            </div>
+            {/* the fold: ink spine, foil fold lines, tuck slots drawn before it opens */}
+            <div
+                data-intro-spine=""
+                className="absolute inset-y-0 start-1/2 w-(--spine) -translate-x-1/2 border-x border-foil-500/60 bg-ink-900 rtl:translate-x-1/2"
+            >
+                <svg
+                    viewBox="0 0 100 1000"
+                    preserveAspectRatio="none"
+                    className="absolute inset-0 size-full text-line-on-field"
+                >
+                    {[140, 820].map((y) => (
+                        <path
+                            key={y}
+                            data-intro-slot=""
+                            d={`M18 ${y} H82 V${y + 50} H18 Z`}
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth={1}
+                            vectorEffect="non-scaling-stroke"
+                            className="opacity-0"
+                        />
+                    ))}
+                </svg>
+            </div>
             <button
                 type="button"
                 tabIndex={-1}

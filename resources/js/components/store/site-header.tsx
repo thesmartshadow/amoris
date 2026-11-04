@@ -65,7 +65,7 @@ export function SiteHeader({
     return (
         <header
             className={cn(
-                'grid grid-cols-[1fr_auto_1fr] items-center field-navy px-2 text-ivory-50 lg:px-8',
+                'grid grid-cols-[1fr_auto_1fr] items-center field-navy px-2 text-ivory-50 [view-transition-name:site-header] lg:px-8',
                 compact ? 'min-h-14' : 'min-h-14 lg:min-h-20',
             )}
         >

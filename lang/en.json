@@ -93,7 +93,7 @@
     "store.card.quick_add": "Add :size ml to bag",
     "store.house.index": "03",
     "store.house.title": "The AMORIS collection",
-    "store.house.body": "AMORIS's own perfumes, in a 50 ml bottle.",
+    "store.house.body": "AMORIS's own perfumes, in a :size ml bottle.",
     "store.product.back": "Back to the shop",
     "store.product.house": "From the AMORIS collection",
     "lab.dev.title": "Experience panel",

@@ -11,7 +11,8 @@ function Toaster({ ...props }: ToasterProps) {
         <Sonner
             theme={appearance}
             className="toaster group"
-            position="bottom-right"
+            // centred: mirrors correctly in RTL and LTR, never under the corner dev panel
+            position="bottom-center"
             style={
                 {
                     '--normal-bg': 'var(--popover)',

@@ -48,35 +48,58 @@
     --ombre-start: 62%;
     --ombre-mid: 73%;
     --ombre-end: 86%;
+    /* opaque stops over paper (critic r1): an alpha fade over ivory greyed out into a fog band */
+    --ombre-men-mid: color-mix(in oklch, var(--navy-600) 58%, var(--ivory-50));
+    --ombre-men-end: color-mix(in oklch, var(--navy-600) 12%, var(--ivory-50));
+    --ombre-women-mid: color-mix(
+        in oklch,
+        var(--wine-600) 52%,
+        var(--ivory-50)
+    );
+    --ombre-women-end: color-mix(
+        in oklch,
+        var(--wine-600) 10%,
+        var(--ivory-50)
+    );
+    --ombre-unisex-mid: color-mix(
+        in oklch,
+        var(--ink-600) 55%,
+        var(--ivory-50)
+    );
+    --ombre-unisex-end: color-mix(
+        in oklch,
+        var(--ink-600) 10%,
+        var(--ivory-50)
+    );
     --ombre-men: linear-gradient(
         180deg,
         var(--navy-950) 0%,
         var(--navy-900) 30% var(--ombre-start),
-        color-mix(in oklch, var(--navy-900) 45%, transparent) var(--ombre-mid),
-        color-mix(in oklch, var(--navy-900) 6%, transparent) var(--ombre-end),
-        transparent
+        var(--ombre-men-mid) var(--ombre-mid),
+        var(--ombre-men-end) var(--ombre-end),
+        var(--ivory-50)
     );
     --ombre-women: linear-gradient(
         180deg,
         var(--wine-950) 0%,
         var(--wine-900) 30% var(--ombre-start),
-        color-mix(in oklch, var(--wine-900) 45%, transparent) var(--ombre-mid),
-        color-mix(in oklch, var(--wine-900) 6%, transparent) var(--ombre-end),
-        transparent
+        var(--ombre-women-mid) var(--ombre-mid),
+        var(--ombre-women-end) var(--ombre-end),
+        var(--ivory-50)
     );
     --ombre-unisex: linear-gradient(
         180deg,
         var(--ink-900) 0% var(--ombre-start),
-        color-mix(in oklch, var(--ink-900) 45%, transparent) var(--ombre-mid),
-        color-mix(in oklch, var(--ink-900) 6%, transparent) var(--ombre-end),
-        transparent
+        var(--ombre-unisex-mid) var(--ombre-mid),
+        var(--ombre-unisex-end) var(--ombre-end),
+        var(--ivory-50)
     );
     /* P01c — house bottle materials for the 3D scene (measured: collar median #f0bb7a lit,
        women cap #3f3d43 lit, men cap #3d3e42 with grain up to #848891) */
     --bottle-gold: #dca563;
     --bottle-cap-women: #1d1c20;
-    --bottle-cap-men: #33353a;
-    --bottle-grain: #7d828b;
+    --bottle-cap-men: #4a4e57; /* ← critic r1: photo mid-charcoal #575c67 */
+    --bottle-grain: #8e939c;
     /* motion */
     --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
     --dur-1: 180ms;
@@ -86,12 +109,14 @@
 }
 [data-gender='men'] {
     --g-ombre: var(--ombre-men);
-    /* card backdrop (P01c): the same pour, softened so a dark bottle still reads on it */
+    /* card backdrop (P01c, critic r1): the pour as a short band at the frame's shoulder,
+       then the flat tint — not a pastel tile */
     --g-ombre-soft: linear-gradient(
         180deg,
-        color-mix(in oklch, var(--g-field) 34%, var(--g-tint)) 0%,
-        color-mix(in oklch, var(--g-field) 12%, var(--g-tint)) 42%,
-        var(--g-tint) 78%
+        var(--g-field) 0%,
+        color-mix(in oklch, var(--g-field) 55%, var(--g-tint)) 7%,
+        color-mix(in oklch, var(--g-field) 12%, var(--g-tint)) 20%,
+        var(--g-tint) 34%
     );
     --g-field: var(--navy-900);
     --g-line: var(--navy-600);
@@ -99,12 +124,14 @@
 }
 [data-gender='women'] {
     --g-ombre: var(--ombre-women);
-    /* card backdrop (P01c): the same pour, softened so a dark bottle still reads on it */
+    /* card backdrop (P01c, critic r1): the pour as a short band at the frame's shoulder,
+       then the flat tint — not a pastel tile */
     --g-ombre-soft: linear-gradient(
         180deg,
-        color-mix(in oklch, var(--g-field) 34%, var(--g-tint)) 0%,
-        color-mix(in oklch, var(--g-field) 12%, var(--g-tint)) 42%,
-        var(--g-tint) 78%
+        var(--g-field) 0%,
+        color-mix(in oklch, var(--g-field) 55%, var(--g-tint)) 7%,
+        color-mix(in oklch, var(--g-field) 12%, var(--g-tint)) 20%,
+        var(--g-tint) 34%
     );
     --g-field: var(--wine-900);
     --g-line: var(--wine-600);
@@ -112,12 +139,14 @@
 }
 [data-gender='unisex'] {
     --g-ombre: var(--ombre-unisex);
-    /* card backdrop (P01c): the same pour, softened so a dark bottle still reads on it */
+    /* card backdrop (P01c, critic r1): the pour as a short band at the frame's shoulder,
+       then the flat tint — not a pastel tile */
     --g-ombre-soft: linear-gradient(
         180deg,
-        color-mix(in oklch, var(--g-field) 34%, var(--g-tint)) 0%,
-        color-mix(in oklch, var(--g-field) 12%, var(--g-tint)) 42%,
-        var(--g-tint) 78%
+        var(--g-field) 0%,
+        color-mix(in oklch, var(--g-field) 55%, var(--g-tint)) 7%,
+        color-mix(in oklch, var(--g-field) 12%, var(--g-tint)) 20%,
+        var(--g-tint) 34%
     );
     --g-field: var(--ink-900);
     --g-line: var(--foil-ink);
@@ -279,9 +308,27 @@
     animation-duration: var(--dur-3);
     animation-timing-function: var(--ease-inout);
 }
-::view-transition-old(root),
+/* the page fades out, then in (no double exposure); the header does not move */
+::view-transition-old(root) {
+    animation: var(--dur-1) var(--ease-out) both vt-fade-out;
+}
 ::view-transition-new(root) {
-    animation-duration: var(--dur-2);
+    animation: var(--dur-2) var(--ease-out) var(--dur-1) both vt-fade-in;
+}
+::view-transition-group(site-header),
+::view-transition-old(site-header),
+::view-transition-new(site-header) {
+    animation: none;
+}
+@keyframes vt-fade-out {
+    to {
+        opacity: 0;
+    }
+}
+@keyframes vt-fade-in {
+    from {
+        opacity: 0;
+    }
 }
 @media (prefers-reduced-motion: reduce) {
     ::view-transition-group(*),

@@ -23,6 +23,7 @@ import type { MobileVariant } from '@/components/signature/signature-hero';
 import { AnnouncementBar } from '@/components/store/announcement-bar';
 import { SiteHeader } from '@/components/store/site-header';
 import { useIsClient } from '@/lib/client-only';
+import { formatNumber } from '@/lib/format-price';
 import { houseProducts } from '@/lib/house-fixtures';
 import { useT } from '@/lib/i18n';
 import { products } from '@/lib/store-fixtures';
@@ -114,15 +115,15 @@ function Lab({
                             >
                                 <div className="col-span-2 grid lg:row-span-2">
                                     <SignatureCard
-                                        product={houseProducts[1]}
+                                        product={products[1]}
                                         featured
                                     />
                                 </div>
                                 {[
                                     products[0],
-                                    products[1],
                                     products[2],
                                     products[4],
+                                    products[3],
                                 ].map((p) => (
                                     <SignatureCard key={p.id} product={p} />
                                 ))}
@@ -140,7 +141,13 @@ function Lab({
                                             {t('store.house.title')}
                                         </h2>
                                         <p className="max-w-xl text-base text-ink-600">
-                                            {t('store.house.body')}
+                                            {t('store.house.body', {
+                                                size: formatNumber(
+                                                    50,
+                                                    locale,
+                                                    'latin',
+                                                ),
+                                            })}
                                         </p>
                                     </div>
                                     <HouseStage products={houseProducts} />
@@ -153,9 +160,9 @@ function Lab({
                                         className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4 lg:gap-x-6"
                                     >
                                         {[
-                                            houseProducts[0],
+                                            products[4],
                                             products[3],
-                                            products[5] ?? products[0],
+                                            products[0],
                                             products[2],
                                         ].map((p, i) => (
                                             <SignatureCard

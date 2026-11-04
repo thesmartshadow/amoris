@@ -1,5 +1,14 @@
 [
   {
+    "time": "2026-11-04 04:30",
+    "caption": "Critic round 1 fixes — intro rebuilt as the box (front face framed lockup drawn in foil, side face wordmark, spine tuck slots, wine box, the boxes slide apart); opaque ombré stops (no grey band); receded side no longer dims (AA); mirrored copy; tap variant shows both CTAs; card band + quick add below on touch; sticky product CTA on phones; collar/caps/print/fade retuned.",
+    "images": [
+      "20261104-043023-0-r2-intro-strip.png",
+      "20261104-043023-1-host-high-ar-women-open.png",
+      "20261104-043023-2-r2-photo-vs-render.png"
+    ]
+  },
+  {
     "time": "2026-11-04 03:33",
     "caption": "Milestone 6 — mobile: stacked scroll-snap variant (390, right) next to the tap-to-expand variant (milestone 2). Static AVIF stills only; no canvas on mobile. Fixed: the dieline svg's 1000px intrinsic width caused horizontal overflow at 390.",
     "images": [

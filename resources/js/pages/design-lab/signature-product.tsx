@@ -44,15 +44,15 @@ function Product({ productId }: { productId: string }) {
     return (
         <main
             data-gender={product.gender}
-            className="mx-auto grid max-w-[1360px] gap-8 px-4 py-8 lg:grid-cols-[13fr_var(--spine)_13fr] lg:gap-0 lg:px-8 lg:py-12"
+            className="mx-auto grid max-w-[1360px] gap-8 px-4 pt-8 pb-28 lg:grid-cols-[13fr_var(--spine)_13fr] lg:gap-0 lg:px-8 lg:py-12"
         >
             <Head title={name} />
             <div
                 ref={art}
-                className="relative flex min-h-[28rem] items-end justify-center overflow-hidden border-t border-g-line bg-ivory-50 ombre pt-10 lg:min-h-[40rem]"
+                className="relative flex h-[26rem] items-end justify-center overflow-hidden border-t border-g-line bg-ivory-50 ombre pt-8 lg:h-auto lg:min-h-[40rem] lg:pt-10"
             >
                 <div
-                    className="h-[24rem] lg:h-[34rem]"
+                    className="h-[22rem] lg:h-[34rem]"
                     style={{
                         viewTransitionName: bottleTransitionName(product.id),
                     }}
@@ -122,6 +122,23 @@ function Product({ productId }: { productId: string }) {
                 <p className="text-sm text-ink-600">
                     {t('store.product.delivery')}
                 </p>
+            </div>
+            {/* phones: price + add to cart stay in thumb reach (critic r1) */}
+            <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t border-foil-500 bg-ivory-50 px-4 py-2 shadow-overlay lg:hidden">
+                <PriceBlock
+                    price={size.price}
+                    compareAt={size.compareAt}
+                    digits="latin"
+                    size="md"
+                />
+                <Button
+                    type="button"
+                    disabled={!size.inStock}
+                    className="min-h-12 px-6"
+                    onClick={() => cart.add(art.current, name)}
+                >
+                    {t('store.product.add_to_cart')}
+                </Button>
             </div>
         </main>
     );

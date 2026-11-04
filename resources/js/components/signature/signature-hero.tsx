@@ -190,9 +190,11 @@ function PanelCopy({ side, receding }: { side: Side; receding: boolean }) {
     return (
         <div
             className={cn(
-                'grid content-start justify-items-start gap-4 text-ivory-50',
-                'transition-opacity duration-(--dur-3) ease-out',
-                receding && 'opacity-60',
+                'grid content-start gap-4 text-ivory-50',
+                // mirrored: each block hugs its box's outer edge, so the rest state is symmetric
+                side === 'men'
+                    ? 'justify-items-start text-start'
+                    : 'justify-items-end text-end',
             )}
         >
             <MiddotLabel className="text-sm text-foil-500">
@@ -201,18 +203,17 @@ function PanelCopy({ side, receding }: { side: Side; receding: boolean }) {
             <h2 className="font-display text-5xl font-medium text-balance">
                 {t(copy[side].title)}
             </h2>
-            <p
-                className={cn(
-                    'max-w-sm text-base text-ivory-100 transition-opacity duration-(--dur-2) ease-out',
-                    receding && 'opacity-0',
-                )}
-            >
+            <p className="max-w-sm text-base text-ivory-100">
                 {t(copy[side].body)}
             </p>
+            {/* receding never dims (AA): the CTA steps down to the bordered variant instead */}
             <Button
                 asChild
                 tone="field"
-                className="mt-2 px-8 focus-visible:outline-none"
+                className={cn(
+                    'mt-2 px-8 focus-visible:outline-none',
+                    receding && 'lg:bg-none lg:text-ivory-50',
+                )}
             >
                 <a
                     href={`/${locale}#${side}`}
@@ -731,18 +732,10 @@ function MobileTap({ state }: { state: HeroState }) {
                     <Button
                         asChild
                         tone="field"
-                        className={cn(
-                            'pointer-events-auto mt-1 w-fit px-3 transition-opacity duration-(--dur-2) ease-out',
-                            !isOpen && 'pointer-events-none opacity-0',
-                        )}
+                        // always there (critic r1): a collapsed box is one tap from its collection
+                        className="pointer-events-auto mt-1 w-fit px-3"
                     >
-                        <a
-                            href={`/${locale}#${side}`}
-                            tabIndex={isOpen ? undefined : -1}
-                            aria-hidden={isOpen ? undefined : true}
-                        >
-                            {t(copy[side].cta)}
-                        </a>
+                        <a href={`/${locale}#${side}`}>{t(copy[side].cta)}</a>
                     </Button>
                 </div>
                 <div

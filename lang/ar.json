@@ -93,7 +93,7 @@
     "store.card.quick_add": "أضف :size مل إلى السلة",
     "store.house.index": "03",
     "store.house.title": "مجموعة أموريس",
-    "store.house.body": "عطور أموريس الخاصة، بقنينة ٥٠ مل.",
+    "store.house.body": "عطور أموريس الخاصة، بقنينة :size مل.",
     "store.product.back": "العودة إلى المتجر",
     "store.product.house": "من مجموعة أموريس",
     "lab.dev.title": "لوحة التجربة",

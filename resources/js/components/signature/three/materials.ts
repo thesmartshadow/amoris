@@ -82,7 +82,13 @@ export function ombreTexture(
     const body = cssVar(gender === 'men' ? '--navy-900' : '--wine-900');
     const veil = cssVar(gender === 'men' ? '--navy-600' : '--wine-600');
     const clear = use === 'emit' ? cssVar('--ink-900') : cssVar('--ivory-50');
-    const s = ombreStops[gender];
+    const measured = ombreStops[gender];
+    // widened by 0.05 each side: rendered, the measured span read as a dip-dyed band (critic r1)
+    const s = {
+        start: measured.start - 0.05,
+        mid: measured.mid,
+        end: Math.min(0.97, measured.end + 0.05),
+    };
     const g = ctx.createLinearGradient(0, 0, 0, el.height);
     g.addColorStop(0, deep);
     g.addColorStop(0.3, body);
@@ -96,7 +102,8 @@ export function ombreTexture(
     const data = ctx.getImageData(0, 0, el.width, el.height);
     for (let y = 0; y < el.height; y++) {
         const f = y / (el.height - 1);
-        const t = Math.min(1, Math.max(0, (f - s.start) / (s.end - s.start)));
+        const lin = Math.min(1, Math.max(0, (f - s.start) / (s.end - s.start)));
+        const t = lin * lin * (3 - 2 * lin); // smoothstep: a soft start and a long tail
         const alpha = 0.88 - 0.8 * t;
         for (let x = 0; x < el.width; x++) {
             data.data[(y * el.width + x) * 4 + 3] = Math.round(alpha * 255);
@@ -228,9 +235,12 @@ export function collarMaterial(): MeshPhysicalMaterial {
     return new MeshPhysicalMaterial({
         color: tokenColor('--bottle-gold'),
         metalness: 1,
-        roughness: 0.14,
-        clearcoat: 0.6,
-        envMapIntensity: 2.2,
+        roughness: 0.1,
+        clearcoat: 0.8,
+        envMapIntensity: 2.8,
+        // the cylinder's front mirrors the dark room: a warm emissive floor keeps it gold, not bronze
+        emissive: tokenColor('--bottle-gold'),
+        emissiveIntensity: 0.32,
     });
 }
 
@@ -238,13 +248,18 @@ export function capMaterial(gender: BottleGender): MeshPhysicalMaterial {
     if (gender === 'men') {
         const wood = woodTexture();
 
+        // a diffuse cap lit by a dark studio reads black: the grain is partly emitted so the
+        // charcoal + lighter grain of the photo survive (critic r1)
         return new MeshPhysicalMaterial({
             map: wood,
             bumpMap: wood,
             bumpScale: 1.2,
             roughness: 0.58,
             metalness: 0,
-            envMapIntensity: 0.6,
+            envMapIntensity: 0.9,
+            emissive: new Color(1, 1, 1),
+            emissiveMap: wood,
+            emissiveIntensity: 0.42,
         });
     }
 
@@ -253,6 +268,8 @@ export function capMaterial(gender: BottleGender): MeshPhysicalMaterial {
         roughness: 0.7,
         metalness: 0,
         envMapIntensity: 0.5,
+        emissive: tokenColor('--ink-600'),
+        emissiveIntensity: 0.35,
     });
 }
 
@@ -265,10 +282,12 @@ export function printMaterial(
         map,
         transparent: true,
         depthWrite: false,
-        color: tokenColor(gender === 'women' ? '--foil-300' : '--ivory-50'),
-        // a little emission keeps the print legible on the deep tint, like the photos
-        emissive: tokenColor(gender === 'women' ? '--foil-500' : '--ivory-100'),
-        emissiveIntensity: gender === 'women' ? 0.35 : 0.55,
+        color: tokenColor(
+            gender === 'women' ? '--foil-highlight' : '--ivory-50',
+        ),
+        // emission keeps the print bright on the deep tint, like the photos (critic r1: it read khaki)
+        emissive: tokenColor(gender === 'women' ? '--foil-300' : '--ivory-100'),
+        emissiveIntensity: gender === 'women' ? 0.7 : 0.6,
         metalness: gender === 'women' ? 0.6 : 0,
         roughness: gender === 'women' ? 0.28 : 0.4,
         envMapIntensity: 1.4,

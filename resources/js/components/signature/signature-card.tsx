@@ -132,7 +132,7 @@ export function SignatureCard({
                         />
                     </button>
                 </div>
-                {inStock && (
+                {inStock ? (
                     // quick add: slides up from the frame's base on hover/focus; a row below on touch
                     <button
                         type="button"
@@ -142,6 +142,15 @@ export function SignatureCard({
                         {t('store.card.quick_add', {
                             size: formatNumber(shown.ml, locale, 'latin'),
                         })}
+                    </button>
+                ) : (
+                    // sold out keeps the row (the grid stays aligned), disabled and labelled
+                    <button
+                        type="button"
+                        disabled
+                        className="absolute inset-x-0 bottom-0 z-10 min-h-11 translate-y-full border-t border-g-line bg-ivory-100 px-3 text-sm text-wine-900 [@media(hover:none)]:static [@media(hover:none)]:translate-y-0"
+                    >
+                        {t('store.card.out_of_stock')}
                     </button>
                 )}
             </div>

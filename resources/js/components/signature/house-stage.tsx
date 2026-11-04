@@ -29,17 +29,19 @@ function HouseBox({ product }: { product: HouseFixture }) {
             data-gender={product.gender}
             className="group relative grid min-h-[36rem] grid-rows-[1fr_auto] overflow-hidden bg-ivory-50 lg:min-h-[44rem]"
         >
-            <div
-                data-pour=""
-                aria-hidden="true"
-                className="absolute inset-0 ombre"
-            />
+            {/* the pour fills the bottle's stage only; the caption sits on solid paper below
+                (between 0.62 and 0.71 H neither ink nor ivory reaches 4.5:1 — critic r2) */}
             <div
                 ref={art}
                 className="relative flex items-end justify-center pt-10"
             >
                 <div
-                    className="h-[26rem] transition-transform duration-(--dur-3) ease-out group-focus-within:scale-[1.03] group-hover:scale-[1.03] motion-reduce:transition-none lg:h-[32rem]"
+                    data-pour=""
+                    aria-hidden="true"
+                    className="absolute inset-0 ombre"
+                />
+                <div
+                    className="relative h-[26rem] transition-transform duration-(--dur-3) ease-out group-focus-within:scale-[1.03] group-hover:scale-[1.03] motion-reduce:transition-none lg:h-[32rem]"
                     ref={morph}
                     style={{ transformOrigin: 'bottom center' }}
                 >

@@ -38,7 +38,8 @@ function AddedToastView({
     return (
         <div
             role="status"
-            className="flex w-full max-w-sm items-center justify-between gap-4 border-t border-foil-500 bg-ivory-50 py-3 ps-4 pe-2 text-ink-900 shadow-overlay"
+            // fills Sonner's container so the visible box is the centred one
+            className="flex w-[var(--width)] max-w-full items-center justify-between gap-4 border-t border-foil-500 bg-ivory-50 py-3 ps-4 pe-2 text-ink-900 shadow-overlay"
         >
             <span className="text-sm">{message}</span>
             <Button asChild variant="text" className="px-3 text-sm">

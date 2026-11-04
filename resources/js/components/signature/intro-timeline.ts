@@ -80,7 +80,16 @@ export function playIntro(
                 { drawSVG: '100%', opacity: 1, duration: 0.3, stagger: 0.08 },
                 0.6,
             )
-            .to('[data-intro-wine]', { opacity: 1, duration: 0.25 }, 0.8)
+            // the wine face wipes in from the spine outward (a colour tween passed through purple)
+            .to(
+                '[data-intro-wine]',
+                {
+                    clipPath: 'inset(0% 0% 0% 0%)',
+                    duration: 0.3,
+                    ease: gsapEase.inOut,
+                },
+                0.78,
+            )
             // the box opens along the spine: the two boxes slide apart from the fold
             .to(
                 halves,

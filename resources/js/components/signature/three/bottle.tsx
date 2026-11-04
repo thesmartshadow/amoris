@@ -96,6 +96,44 @@ function glintMaterial(): ShaderMaterial {
     });
 }
 
+/**
+ * Thick glass across the face: the side walls (0.15 W each) read darker, the cavity's
+ * inner edges catch a thin highlight and one soft refraction streak runs down the body —
+ * the photos vary ~20 levels across a row where flat paint varies 1–2 (critic r2).
+ */
+function thicknessMaterial(): ShaderMaterial {
+    return new ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        uniforms: { uLight: { value: tokenColor('--ivory-50') } },
+        vertexShader: /* glsl */ `
+            varying vec2 vUv;
+            void main() {
+                vUv = uv;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+        `,
+        fragmentShader: /* glsl */ `
+            uniform vec3 uLight;
+            varying vec2 vUv;
+            void main() {
+                float x = vUv.x;
+                float y = vUv.y;
+                // fades in with the tint: over clear glass the walls stay almost invisible
+                float body = smoothstep(0.24, 0.5, y) * step(y, 0.96);
+                float rim = smoothstep(0.2, 0.3, y) * step(y, 0.96);
+                float wall = 1.0 - smoothstep(0.1, 0.17, x) * (1.0 - smoothstep(0.83, 0.9, x));
+                float edge = exp(-pow((x - 0.15) * 90.0, 2.0)) + exp(-pow((x - 0.85) * 90.0, 2.0));
+                float streak = exp(-pow((x - 0.27) * 14.0, 2.0)) * smoothstep(0.25, 0.6, y);
+                float dark = wall * 0.22 * body;
+                float light = edge * 0.35 * rim + streak * 0.12 * body;
+                vec3 col = mix(vec3(0.0), uLight, light / max(light + dark, 0.0001));
+                gl_FragColor = vec4(col, clamp(dark + light, 0.0, 0.6));
+            }
+        `,
+    });
+}
+
 /** One diagonal light band at the pinstripe angle (27°), driven by uniforms.uSweep (−0.4 → 1.4). */
 export function sweepMaterial({
     position = -1,
@@ -227,6 +265,7 @@ export const Bottle = forwardRef<Group, Props>(function Bottle(
             face: new PlaneGeometry(w - 0.01, h - 0.01),
             glint: new PlaneGeometry(0.035, h - 0.04),
             glintMat: glintMaterial(),
+            thickness: thicknessMaterial(),
             print: printMaterial(gender, label),
         };
     }, [gender, tier, label]);
@@ -253,6 +292,7 @@ export const Bottle = forwardRef<Group, Props>(function Bottle(
             parts.face.dispose();
             parts.glint.dispose();
             parts.glintMat.dispose();
+            parts.thickness.dispose();
             parts.print.dispose();
         },
         [parts],
@@ -296,6 +336,12 @@ export const Bottle = forwardRef<Group, Props>(function Bottle(
                 geometry={parts.face}
                 material={parts.print}
                 position={[0, h / 2, d / 2 + 0.002]}
+                renderOrder={2}
+            />
+            <mesh
+                geometry={parts.face}
+                material={parts.thickness}
+                position={[0, h / 2, d / 2 + 0.0015]}
                 renderOrder={2}
             />
             {[-1, 1].map((side) => (

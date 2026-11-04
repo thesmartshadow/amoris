@@ -97,6 +97,8 @@
     /* P01c — house bottle materials for the 3D scene (measured: collar median #f0bb7a lit,
        women cap #3f3d43 lit, men cap #3d3e42 with grain up to #848891) */
     --bottle-gold: #dca563;
+    /* men's glass body: the photo navy (#041b44 through glass) is more saturated than --navy-900 */
+    --bottle-glass-men: #0a2152;
     --bottle-cap-women: #1d1c20;
     --bottle-cap-men: #4a4e57; /* ← critic r1: photo mid-charcoal #575c67 */
     --bottle-grain: #8e939c;
@@ -113,10 +115,10 @@
        then the flat tint — not a pastel tile */
     --g-ombre-soft: linear-gradient(
         180deg,
-        var(--g-field) 0%,
-        color-mix(in oklch, var(--g-field) 55%, var(--g-tint)) 7%,
-        color-mix(in oklch, var(--g-field) 12%, var(--g-tint)) 20%,
-        var(--g-tint) 34%
+        var(--g-field) 0 48px,
+        color-mix(in oklch, var(--g-field) 55%, var(--g-tint)) 64px,
+        color-mix(in oklch, var(--g-field) 12%, var(--g-tint)) 104px,
+        var(--g-tint) 150px
     );
     --g-field: var(--navy-900);
     --g-line: var(--navy-600);
@@ -128,10 +130,10 @@
        then the flat tint — not a pastel tile */
     --g-ombre-soft: linear-gradient(
         180deg,
-        var(--g-field) 0%,
-        color-mix(in oklch, var(--g-field) 55%, var(--g-tint)) 7%,
-        color-mix(in oklch, var(--g-field) 12%, var(--g-tint)) 20%,
-        var(--g-tint) 34%
+        var(--g-field) 0 48px,
+        color-mix(in oklch, var(--g-field) 55%, var(--g-tint)) 64px,
+        color-mix(in oklch, var(--g-field) 12%, var(--g-tint)) 104px,
+        var(--g-tint) 150px
     );
     --g-field: var(--wine-900);
     --g-line: var(--wine-600);
@@ -143,10 +145,10 @@
        then the flat tint — not a pastel tile */
     --g-ombre-soft: linear-gradient(
         180deg,
-        var(--g-field) 0%,
-        color-mix(in oklch, var(--g-field) 55%, var(--g-tint)) 7%,
-        color-mix(in oklch, var(--g-field) 12%, var(--g-tint)) 20%,
-        var(--g-tint) 34%
+        var(--g-field) 0 48px,
+        color-mix(in oklch, var(--g-field) 55%, var(--g-tint)) 64px,
+        color-mix(in oklch, var(--g-field) 12%, var(--g-tint)) 104px,
+        var(--g-tint) 150px
     );
     --g-field: var(--ink-900);
     --g-line: var(--foil-ink);
@@ -308,17 +310,29 @@
     animation-duration: var(--dur-3);
     animation-timing-function: var(--ease-inout);
 }
-/* the page fades out, then in (no double exposure); the header does not move */
+/* the page fades out, then in, overlapping by half (no double exposure, no flash: the gap
+   is paper); the announcement bar and header stay put and above the travelling bottle */
+::view-transition {
+    background-color: var(--ivory-50);
+}
 ::view-transition-old(root) {
     animation: var(--dur-1) var(--ease-out) both vt-fade-out;
 }
 ::view-transition-new(root) {
-    animation: var(--dur-2) var(--ease-out) var(--dur-1) both vt-fade-in;
+    animation: var(--dur-2) var(--ease-out) calc(var(--dur-1) / 2) both
+        vt-fade-in;
 }
 ::view-transition-group(site-header),
 ::view-transition-old(site-header),
-::view-transition-new(site-header) {
+::view-transition-new(site-header),
+::view-transition-group(site-announcement),
+::view-transition-old(site-announcement),
+::view-transition-new(site-announcement) {
     animation: none;
+}
+::view-transition-group(site-header),
+::view-transition-group(site-announcement) {
+    z-index: 2;
 }
 @keyframes vt-fade-out {
     to {

@@ -155,6 +155,9 @@ function Lab({
 
                                 <section className="mx-auto grid max-w-[1360px] gap-8 px-4 pb-24 [contain-intrinsic-size:auto_900px] [content-visibility:auto] lg:px-8">
                                     <SectionOpener index="04" />
+                                    <h2 className="-mt-4 font-display text-3xl">
+                                        {t('store.section.houses')}
+                                    </h2>
                                     <div
                                         data-reveal-row=""
                                         className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4 lg:gap-x-6"

@@ -79,7 +79,7 @@ export function ombreTexture(
     // 950 at the top, the field colour (900) through the body, a lighter 600 veil through
     // the fade, then clear (tuned against the photos: 800 read pink/royal when emitted)
     const deep = cssVar(gender === 'men' ? '--navy-950' : '--wine-950');
-    const body = cssVar(gender === 'men' ? '--navy-900' : '--wine-900');
+    const body = cssVar(gender === 'men' ? '--bottle-glass-men' : '--wine-900');
     const veil = cssVar(gender === 'men' ? '--navy-600' : '--wine-600');
     const clear = use === 'emit' ? cssVar('--ink-900') : cssVar('--ivory-50');
     const measured = ombreStops[gender];

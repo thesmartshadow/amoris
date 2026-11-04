@@ -111,5 +111,6 @@
     "lab.dev.tier_auto": "Auto",
     "lab.dev.tier_high": "High",
     "lab.dev.tier_low": "Light",
-    "lab.dev.replay": "Replay the intro"
+    "lab.dev.replay": "Replay the intro",
+    "store.section.houses": "From world houses"
 }

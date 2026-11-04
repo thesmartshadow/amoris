@@ -194,7 +194,7 @@ function PanelCopy({ side, receding }: { side: Side; receding: boolean }) {
                 // mirrored: each block hugs its box's outer edge, so the rest state is symmetric
                 side === 'men'
                     ? 'justify-items-start text-start'
-                    : 'justify-items-end text-end',
+                    : 'justify-items-end text-start',
             )}
         >
             <MiddotLabel className="text-sm text-foil-500">
@@ -206,13 +206,15 @@ function PanelCopy({ side, receding }: { side: Side; receding: boolean }) {
             <p className="max-w-sm text-base text-ivory-100">
                 {t(copy[side].body)}
             </p>
-            {/* receding never dims (AA): the CTA steps down to the bordered variant instead */}
+            {/* receding never dims (AA): the CTA steps down to the bordered variant (§8) —
+                a different variant, not opposing classes (the foil utility outranks bg-none) */}
             <Button
                 asChild
                 tone="field"
+                variant={receding ? 'secondary' : 'primary'}
                 className={cn(
                     'mt-2 px-8 focus-visible:outline-none',
-                    receding && 'lg:bg-none lg:text-ivory-50',
+                    receding && 'border-foil-500',
                 )}
             >
                 <a
@@ -733,14 +735,14 @@ function MobileTap({ state }: { state: HeroState }) {
                         asChild
                         tone="field"
                         // always there (critic r1): a collapsed box is one tap from its collection
-                        className="pointer-events-auto mt-1 w-fit px-3"
+                        className="pointer-events-auto mt-1 w-fit px-3 text-balance whitespace-normal"
                     >
                         <a href={`/${locale}#${side}`}>{t(copy[side].cta)}</a>
                     </Button>
                 </div>
                 <div
                     className={cn(
-                        'pointer-events-none absolute bottom-3 w-[24%] max-w-28 transition-transform duration-(--dur-3) ease-out motion-reduce:transition-none',
+                        'pointer-events-none absolute bottom-3 w-[20%] max-w-24 transition-transform duration-(--dur-3) ease-out motion-reduce:transition-none',
                         onStart ? 'start-[7%]' : 'end-[7%]',
                         isOpen && 'scale-115',
                     )}
@@ -761,7 +763,7 @@ function MobileTap({ state }: { state: HeroState }) {
     return (
         <section
             aria-label={t('store.hero.collections')}
-            className="[container-type:inline-size] relative h-[28rem] overflow-hidden bg-ivory-50"
+            className="[container-type:inline-size] relative h-[24rem] overflow-hidden bg-ivory-50"
         >
             {panel('men', menClip)}
             {panel('women', womenClip)}

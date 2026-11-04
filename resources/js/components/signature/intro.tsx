@@ -102,7 +102,7 @@ export function Intro({
             <div data-intro-half="start" className={`${face} start-0`}>
                 <svg
                     viewBox={lockup.viewBox}
-                    className="h-[min(46svh,26rem)] w-auto overflow-visible text-foil-500"
+                    className="h-auto w-[min(62%,18rem)] overflow-visible text-foil-500"
                 >
                     {/* drawn first: the frame and the monogram's centrelines */}
                     <g
@@ -145,12 +145,12 @@ export function Intro({
             <div data-intro-half="end" className={`${face} end-0`}>
                 <span
                     data-intro-wine=""
-                    className="absolute inset-0 field-wine opacity-0"
+                    className="absolute inset-0 field-wine [clip-path:inset(0_100%_0_0)] rtl:[clip-path:inset(0_0_0_100%)]"
                 />
                 <svg
                     data-intro-wordmark=""
                     viewBox={wordmarkFragrance.viewBox}
-                    className="relative w-[min(36vw,22rem)] text-foil-500 opacity-0"
+                    className="relative w-[min(72%,22rem)] text-foil-500 opacity-0"
                 >
                     <path d={wordmarkFragrance.d} fill="currentColor" />
                 </svg>

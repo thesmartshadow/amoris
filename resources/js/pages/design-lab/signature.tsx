@@ -1,4 +1,64 @@
-// P01c design lab: the signature experience (in progress).
+// P01c design lab: the signature experience — unboxing intro, widening Two Boxes
+// with the AMORIS bottles, scroll story, product card motion. `?studio=<gender>`
+// shows one bottle on its own (stills capture, comparison with the photos).
+import { Head, usePage } from '@inertiajs/react';
+import { lazy, Suspense } from 'react';
+import type { ComponentType } from 'react';
+import type {
+    BottleGender,
+    GlassTier,
+} from '@/components/signature/three/materials';
+import { useIsClient } from '@/lib/client-only';
+import { ExperienceProvider } from '@/lib/motion/experience';
+
+type StudioProps = { gender: BottleGender; tier?: GlassTier; angle?: number };
+
+const Nothing: ComponentType<StudioProps> = () => null;
+const BottleStudio = lazy(() =>
+    import.meta.env.SSR
+        ? Promise.resolve({ default: Nothing })
+        : import('@/components/signature/three/studio'),
+);
+
+function Studio({ query }: { query: URLSearchParams }) {
+    const isClient = useIsClient();
+    const gender = query.get('studio') === 'men' ? 'men' : 'women';
+    const tier = query.get('tier') === 'high' ? 'high' : 'low';
+    const angle = Number(query.get('angle') ?? 0);
+    const backdrop = query.get('bg') ?? 'none';
+
+    return (
+        <main
+            data-gender={gender}
+            className={
+                backdrop === 'ombre'
+                    ? 'h-screen bg-ivory-50 ombre'
+                    : backdrop === 'paper'
+                      ? 'h-screen bg-ivory-50'
+                      : 'h-screen'
+            }
+        >
+            {isClient && (
+                <Suspense fallback={null}>
+                    <BottleStudio gender={gender} tier={tier} angle={angle} />
+                </Suspense>
+            )}
+        </main>
+    );
+}
+
 export default function SignatureLab() {
-    return <main className="min-h-screen bg-navy-900" />;
+    const { url } = usePage();
+    const query = new URLSearchParams(url.split('?')[1] ?? '');
+
+    return (
+        <ExperienceProvider>
+            <Head title="P01c" />
+            {query.has('studio') ? (
+                <Studio query={query} />
+            ) : (
+                <main className="min-h-screen bg-navy-900" />
+            )}
+        </ExperienceProvider>
+    );
 }

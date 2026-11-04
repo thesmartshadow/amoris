@@ -9,5 +9,19 @@ export default defineConfig({
     use: {
         baseURL: process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:8080',
     },
-    projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+    projects: [
+        {
+            name: 'chromium',
+            use: {
+                ...devices['Desktop Chrome'],
+                // WebGL in the container is software (SwiftShader); stills and frames only, never fps evidence
+                launchOptions: {
+                    args: [
+                        '--use-angle=swiftshader',
+                        '--enable-unsafe-swiftshader',
+                    ],
+                },
+            },
+        },
+    ],
 });

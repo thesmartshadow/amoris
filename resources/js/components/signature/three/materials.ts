@@ -1,0 +1,271 @@
+// The AMORIS house bottle's materials and textures (DESIGN §1b, §11). Colours are
+// read from tokens.css at runtime: the 3D scene never carries its own palette.
+import {
+    CanvasTexture,
+    Color,
+    DoubleSide,
+    LinearFilter,
+    MeshPhysicalMaterial,
+    MeshStandardMaterial,
+    RepeatWrapping,
+    SRGBColorSpace,
+} from 'three';
+import { monogram, wordmarkFragrance } from '@/components/brand/logo-paths';
+
+export type BottleGender = 'men' | 'women';
+export type GlassTier = 'high' | 'low';
+
+/** Ombré positions measured per bottle (fraction of body height from the top). */
+export const ombreStops: Record<
+    BottleGender,
+    { start: number; mid: number; end: number }
+> = {
+    men: { start: 0.56, mid: 0.68, end: 0.82 },
+    women: { start: 0.69, mid: 0.78, end: 0.9 },
+};
+
+export function cssVar(name: string): string {
+    return getComputedStyle(document.documentElement)
+        .getPropertyValue(name)
+        .trim();
+}
+
+/** A token as a three.js colour (sRGB string → linear working space). */
+export function tokenColor(name: string): Color {
+    return new Color(cssVar(name));
+}
+
+/** sRGB mix of two #rrggbb tokens (canvas gradients do not accept color-mix()). */
+function mixHex(a: string, b: string, amountOfA: number): string {
+    const ca = new Color(a);
+    const cb = new Color(b);
+
+    return `#${cb.lerp(ca, amountOfA).getHexString()}`;
+}
+
+function canvas(width: number, height: number) {
+    const el = document.createElement('canvas');
+    el.width = width;
+    el.height = height;
+    const ctx = el.getContext('2d');
+    if (!ctx) {
+        throw new Error('2D canvas unavailable');
+    }
+
+    return { el, ctx };
+}
+
+function texture(el: HTMLCanvasElement, srgb = true): CanvasTexture {
+    const tex = new CanvasTexture(el);
+    if (srgb) {
+        tex.colorSpace = SRGBColorSpace;
+    }
+    tex.anisotropy = 4;
+
+    return tex;
+}
+
+/**
+ * The ombré as a vertical map: deep colour at the top, clear below.
+ * Transmission glass multiplies the light passing through by this colour
+ * (white = untinted); alpha glass also reads its alpha channel.
+ */
+export function ombreTexture(gender: BottleGender): CanvasTexture {
+    const { el, ctx } = canvas(4, 512);
+    // 950 at the top, the field colour (900) through the body, a lighter 600 veil through
+    // the fade, then clear (tuned against the photos: 800 read pink/royal when emitted)
+    const deep = cssVar(gender === 'men' ? '--navy-950' : '--wine-950');
+    const body = cssVar(gender === 'men' ? '--navy-900' : '--wine-900');
+    const veil = cssVar(gender === 'men' ? '--navy-600' : '--wine-600');
+    const clear = cssVar('--ivory-50');
+    const s = ombreStops[gender];
+    const g = ctx.createLinearGradient(0, 0, 0, el.height);
+    g.addColorStop(0, deep);
+    g.addColorStop(0.3, body);
+    g.addColorStop(s.start, body);
+    g.addColorStop(s.mid, mixHex(veil, clear, 0.6));
+    g.addColorStop(s.end, clear);
+    g.addColorStop(1, clear);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, el.width, el.height);
+    // alpha for the cheaper glass: the tinted part is dense, the clear part barely there
+    const data = ctx.getImageData(0, 0, el.width, el.height);
+    for (let y = 0; y < el.height; y++) {
+        const f = y / (el.height - 1);
+        const t = Math.min(1, Math.max(0, (f - s.start) / (s.end - s.start)));
+        const alpha = 0.88 - 0.8 * t;
+        for (let x = 0; x < el.width; x++) {
+            data.data[(y * el.width + x) * 4 + 3] = Math.round(alpha * 255);
+        }
+    }
+    ctx.putImageData(data, 0, 0);
+    const tex = texture(el);
+    tex.magFilter = LinearFilter;
+
+    return tex;
+}
+
+/** Print on the front face: monogram + AMORIS ·FRAGRANCE· + EAU DE PARFUM / 50 ml 1.7 FL.OZ. (§1b positions). */
+export async function labelTexture(): Promise<CanvasTexture> {
+    // the size line is set in Josefin Sans: wait for it, or the texture bakes a fallback font
+    await document.fonts.load('400 40px "Josefin Sans"');
+    const W = 1024;
+    const H = 2048;
+    const { el, ctx } = canvas(W, H);
+    ctx.fillStyle = cssVar('--ivory-50');
+
+    const drawPath = (
+        d: string,
+        viewBox: string,
+        width: number,
+        top: number,
+    ) => {
+        const [, , vw, vh] = viewBox.split(' ').map(Number);
+        const scale = width / vw;
+        ctx.save();
+        ctx.translate((W - width) / 2, top);
+        ctx.scale(scale, scale);
+        ctx.fill(new Path2D(d));
+        ctx.restore();
+
+        return vh * scale;
+    };
+    drawPath(monogram.d, monogram.viewBox, 0.3 * W, 0.115 * H);
+    drawPath(wordmarkFragrance.d, wordmarkFragrance.viewBox, 0.56 * W, 0.3 * H);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    const caps = 0.024 * H;
+    ctx.font = `400 ${caps}px "Josefin Sans"`;
+    ctx.letterSpacing = `${caps * 0.08}px`; // design-ok: latin-only print
+    ctx.fillText('EAU DE PARFUM', W / 2, 0.8 * H);
+    ctx.fillText('50 ml    1.7 FL.OZ.', W / 2, 0.84 * H);
+
+    return texture(el);
+}
+
+/** Charcoal wood grain for the men's cap: horizontal streaks, seeded so every render matches. */
+export function woodTexture(): CanvasTexture {
+    const { el, ctx } = canvas(512, 256);
+    ctx.fillStyle = cssVar('--bottle-cap-men');
+    ctx.fillRect(0, 0, el.width, el.height);
+    let seed = 7;
+    const rand = () => {
+        seed = (seed * 16807) % 2147483647;
+
+        return (seed - 1) / 2147483646;
+    };
+    ctx.strokeStyle = cssVar('--bottle-grain');
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 260; i++) {
+        const y = rand() * el.height;
+        const x = rand() * el.width;
+        const len = 8 + rand() * 46;
+        ctx.globalAlpha = 0.25 + rand() * 0.6;
+        ctx.lineWidth = 0.8 + rand() * 1.6;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + len / 2, y + (rand() - 0.5) * 2, x + len, y);
+        ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    const tex = texture(el);
+    tex.wrapS = RepeatWrapping;
+    tex.wrapT = RepeatWrapping;
+
+    return tex;
+}
+
+export function glassMaterial(
+    gender: BottleGender,
+    tier: GlassTier,
+    map: CanvasTexture,
+): MeshPhysicalMaterial {
+    const common = {
+        map,
+        roughness: 0.04,
+        metalness: 0,
+        ior: 1.5,
+        clearcoat: 0.6,
+        clearcoatRoughness: 0.04,
+        // reflections stay on the edges and the strip lights; the face keeps its tint
+        envMapIntensity: 0.7,
+    };
+    if (tier === 'high') {
+        return new MeshPhysicalMaterial({
+            ...common,
+            transmission: 1,
+            thickness: 0.45,
+            attenuationColor: tokenColor(
+                gender === 'men' ? '--navy-600' : '--wine-600',
+            ),
+            attenuationDistance: 6,
+        });
+    }
+
+    // Cheaper glass: the tint is emitted (exact token colours, not lit by the dark room)
+    // and the map only carries the alpha; reflections come from the clearcoat/specular.
+    return new MeshPhysicalMaterial({
+        ...common,
+        color: new Color(0, 0, 0),
+        emissive: new Color(1, 1, 1),
+        emissiveMap: map,
+        emissiveIntensity: 1,
+        transparent: true,
+        depthWrite: false,
+        side: DoubleSide, // back faces give the glass its thickness
+    });
+}
+
+export function collarMaterial(): MeshPhysicalMaterial {
+    return new MeshPhysicalMaterial({
+        color: tokenColor('--bottle-gold'),
+        metalness: 1,
+        roughness: 0.14,
+        clearcoat: 0.6,
+        envMapIntensity: 2.2,
+    });
+}
+
+export function capMaterial(gender: BottleGender): MeshPhysicalMaterial {
+    if (gender === 'men') {
+        const wood = woodTexture();
+
+        return new MeshPhysicalMaterial({
+            map: wood,
+            bumpMap: wood,
+            bumpScale: 1.2,
+            roughness: 0.58,
+            metalness: 0,
+            envMapIntensity: 0.6,
+        });
+    }
+
+    return new MeshPhysicalMaterial({
+        color: tokenColor('--bottle-cap-women'),
+        roughness: 0.7,
+        metalness: 0,
+        envMapIntensity: 0.5,
+    });
+}
+
+/** Women: gold print (reflects the environment); men: white/silver (LOGO-QUESTIONS #17). */
+export function printMaterial(
+    gender: BottleGender,
+    map: CanvasTexture,
+): MeshStandardMaterial {
+    return new MeshStandardMaterial({
+        map,
+        transparent: true,
+        depthWrite: false,
+        color: tokenColor(gender === 'women' ? '--foil-300' : '--ivory-50'),
+        // a little emission keeps the print legible on the deep tint, like the photos
+        emissive: tokenColor(gender === 'women' ? '--foil-500' : '--ivory-100'),
+        emissiveIntensity: gender === 'women' ? 0.35 : 0.55,
+        metalness: gender === 'women' ? 0.6 : 0,
+        roughness: gender === 'women' ? 0.28 : 0.4,
+        envMapIntensity: 1.4,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+    });
+}

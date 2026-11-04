@@ -5,16 +5,18 @@
 import { CatmullRomCurve3, MathUtils, Vector3 } from 'three';
 import { ease } from './film';
 
-/** scroll progress → spline parameter: keys at 0, .25, .5, .75, 1 with holds between moves */
+/** scroll progress → spline parameter: keys at 0, .2, .4 (control), .6, .8, 1 with holds */
 const RHYTHM: [number, number][] = [
     [0, 0],
     [0.1, 0],
-    [0.22, 0.25],
-    [0.32, 0.25],
-    [0.42, 0.5],
-    [0.52, 0.5],
-    [0.64, 0.75],
-    [0.8, 0.75],
+    [0.22, 0.2],
+    [0.32, 0.2],
+    // A → A′ swings wide of the print through a control point (no whip across the face)
+    [0.37, 0.4],
+    [0.42, 0.6],
+    [0.52, 0.6],
+    [0.64, 0.8],
+    [0.8, 0.8],
     [1, 1],
 ];
 
@@ -64,13 +66,14 @@ export function storyCurves(
     const keys: [Vector3, Vector3][] = [
         [rest.pos.clone(), rest.target.clone()],
         [new Vector3(1.4 * mirror, 2.3, 2.2), new Vector3(0, 2.1, 0)],
+        [new Vector3(-0.2 * mirror, 1.6, 3.6), new Vector3(0, 1.2, 0)],
         [new Vector3(-1.6 * mirror, 0.5, 1.9), new Vector3(0, 0.3, 0)],
         [new Vector3(0, 2.5, 7.2), new Vector3(0, 2.45, 0)],
         [s4Start, S4.centre.clone()],
     ];
     // phone: every story key further out and wider (fov 32), labels below the bottle
     const pos = keys.map(([p, t], i) =>
-        phone && i > 0 && i < 4
+        phone && i > 0 && i < 5
             ? t.clone().add(p.clone().sub(t).multiplyScalar(1.45))
             : p,
     );

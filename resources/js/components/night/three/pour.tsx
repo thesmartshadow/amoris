@@ -60,6 +60,9 @@ export function PourOverlay({ store }: { store: NightStore }) {
         if (!pour) {
             return;
         }
+        // until the cover is complete the pour hides everything; once the collection is cut in
+        // underneath (same ombré), the bottle shows through it (the quad sits at the far plane)
+        material.depthTest = store.phase === 'collection';
         const u = material.uniforms;
         u.uResolution.value.set(size.width, size.height);
         u.uFront.value = pour.front;

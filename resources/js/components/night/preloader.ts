@@ -163,12 +163,12 @@ export function startPreloader(
         gl.uniform1f(u('uScatter'), 0.02 * (1 - ease) * (vbH / 40) * 0.5);
         gl.uniform1f(u('uP'), shown * 1.0001);
         if (halo) {
-            gl.uniform1f(u('uSize'), (18 - 12 * ease) * dpr);
+            gl.uniform1f(u('uSize'), (18 - 6 * ease) * dpr);
             gl.uniform1f(u('uAlpha'), 0.12);
             gl.drawArrays(gl.POINTS, 0, particles);
         }
-        gl.uniform1f(u('uSize'), 3 * dpr);
-        gl.uniform1f(u('uAlpha'), 0.9);
+        gl.uniform1f(u('uSize'), 4 * dpr);
+        gl.uniform1f(u('uAlpha'), 1);
         gl.drawArrays(gl.POINTS, 0, particles);
 
         if (drawnAt && now - drawnAt > STAMP_MS + HOLD_MS) {

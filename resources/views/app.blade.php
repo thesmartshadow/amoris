@@ -37,6 +37,7 @@
                 })();
             </script>
         @elseif (($page['component'] ?? '') === 'design-lab/night')
+            @if (empty($page['props']['collection'] ?? null))
             {{-- P01d night film: decide before first paint (headline hidden behind its masks,
                  S0 cover on the first visit of the session). Off for reduced motion and the
                  lab's experience settings; a CSS failsafe reveals everything after 3 s. --}}
@@ -53,6 +54,7 @@
                     } catch (e) {}
                 })();
             </script>
+            @endif
             {{-- the film's pre-paint states must apply on the first paint: inline, not in a lazy chunk --}}
             <style>
                 /* P01d night lab only: the film's pre-paint states (set by the inline script in app.blade.php). */

@@ -57,6 +57,7 @@ RectAreaLightUniformsLib.init();
 const SEAM = { rest: 0.5, open: 0.04 } as const;
 const REST_TURN = (18 * Math.PI) / 180;
 const AWAY_TURN = (28 * Math.PI) / 180;
+const FOCUS_TURN = (6 * Math.PI) / 180;
 const BOTTLE_X = 0.8;
 const STAMP_HEIGHT = 0.31;
 
@@ -385,7 +386,7 @@ function Night({
             const startY = rest.topDown;
             const startZ = BOX.z + 0.01;
             const endY = rest.phone ? 6.0 : 3.6;
-            const endZ = rest.phone ? 15.0 : 9.4;
+            const endZ = rest.phone ? 18.0 : 9.4;
             const craneY = q * q * startY + 2 * q * c * 3.2 + c * c * endY;
             const craneZ = q * q * startZ + 2 * q * c * 3.0 + c * c * endZ;
             camera.position.set(
@@ -551,7 +552,9 @@ function Night({
             pose.y = 0;
             pose.rotX = 0;
             if (focus === g) {
-                pose.rotY = 0;
+                // a slight ¾ (6°), not dead face-on: the flat face mirrored the studio and the
+                // ombré washed out
+                pose.rotY = turnSign * FOCUS_TURN;
                 pose.z = 0.35;
             } else if (focus) {
                 pose.rotY = turnSign * AWAY_TURN;

@@ -348,9 +348,9 @@ export function NightBottle({ gender, tier, env, label, pose, buffer }: Props) {
                         distortion={0.08}
                         distortionScale={0.3}
                         temporalDistortion={0}
-                        clearcoat={0.6}
+                        clearcoat={0.1}
                         envMap={env}
-                        envMapIntensity={1}
+                        envMapIntensity={0.7}
                     />
                 )}
             </mesh>

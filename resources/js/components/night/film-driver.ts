@@ -6,7 +6,7 @@ import { gsap } from 'gsap';
 import { FILM_CUES, FILM_SECONDS } from './film';
 import type { NightStore } from './store';
 
-const HIDDEN = 'inset(-0.4em -0.1em calc(100% + 0.4em) -0.1em)';
+const HIDDEN = 'inset(-0.4em -0.1em calc(100% + 0.45em) -0.1em)';
 const SHOWN = 'inset(-0.4em -0.1em -0.45em -0.1em)';
 const SKIP_SECONDS = 0.4;
 
@@ -83,12 +83,17 @@ export function playFilm(
     tl.to(
         words,
         {
-            clipPath: SHOWN,
             y: 0,
             duration: 0.7,
             ease: 'power3.out',
             stagger: 0.11,
         },
+        at(FILM_CUES.headline),
+    );
+    // the mask opens faster than the word rises (0.6 of it): dots and tails are never mid-cut
+    tl.to(
+        words,
+        { clipPath: SHOWN, duration: 0.42, ease: 'power2.out', stagger: 0.11 },
         at(FILM_CUES.headline),
     );
     // marks (shadda, dots) sit above the letter bodies: fade in so they never show alone

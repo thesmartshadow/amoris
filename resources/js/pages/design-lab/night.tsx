@@ -5,6 +5,7 @@
 // the film at that time, for frame strips).
 import { Head, router, usePage } from '@inertiajs/react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { ComponentType, MouseEvent, PointerEvent } from 'react';
 import type { BottleGender } from '@/components/signature/three/materials';
 import { CartProvider } from '@/components/signature/cart-flight';
@@ -472,7 +473,23 @@ function Night() {
     const main = useRef<HTMLElement>(null);
     const isClient = useIsClient();
     const { allow3d } = useMotionSafe();
-    const tier = useTier(query.get('tier'));
+    // a forced lab tier (?tier=) holds for the session, so visits keep it
+    const forcedTier = (() => {
+        const q = query.get('tier');
+        if (typeof window === 'undefined') {
+            return q;
+        }
+        try {
+            if (q) {
+                sessionStorage.setItem('amoris.night.tier', q);
+            }
+
+            return q ?? sessionStorage.getItem('amoris.night.tier');
+        } catch {
+            return q;
+        }
+    })();
+    const tier = useTier(forcedTier);
     const freezeAt = query.has('t') ? Number(query.get('t')) : null;
     const [store] = useState(() => {
         const s = createNightStore(locale === 'ar');
@@ -645,7 +662,20 @@ function Night() {
         const visited = new Promise<void>((resolve) => {
             arrived = resolve;
         });
-        setPourFrom(view);
+        // the leaving page's words clip out on a fixed copy (the real DOM is replaced at once)
+        const leaving = main.current?.cloneNode(true) as
+            | HTMLElement
+            | undefined;
+        if (leaving) {
+            leaving.setAttribute('aria-hidden', 'true');
+            leaving.removeAttribute('style');
+            leaving.style.cssText =
+                'position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden';
+            document.body.append(leaving);
+            window.setTimeout(() => leaving.remove(), 700);
+        }
+        // commit the clip before the visit can render the arriving page
+        flushSync(() => setPourFrom(view));
         router.visit(href, {
             preserveState: true,
             preserveScroll: false,
@@ -655,7 +685,7 @@ function Night() {
             playPour({
                 store,
                 to,
-                leaving: main.current,
+                leaving: leaving ?? null,
                 visited,
                 onReveal: () => {
                     setPourFrom(null);
@@ -672,6 +702,21 @@ function Night() {
             }),
         );
     };
+
+    // a collection reached without a pour (direct load, LOW, history): the scene shows it at rest
+    useEffect(() => {
+        if (store.pour) {
+            return;
+        }
+        if (collection) {
+            store.phase = 'collection';
+            store.collection = collection;
+        } else if (store.phase === 'collection') {
+            store.phase = 'worlds';
+            store.collection = null;
+        }
+        store.wake();
+    }, [collection, store]);
 
     // S3/S4 scroll: Lenis + ScrollTrigger, only with a live canvas (no reduced motion, not LOW)
     useEffect(() => {

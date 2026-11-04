@@ -10,6 +10,8 @@ import {
     BoxGeometry,
     BufferGeometry,
     DataTexture,
+    LinearFilter,
+    LinearMipmapLinearFilter,
     DoubleSide,
     LineBasicMaterial,
     MeshStandardMaterial,
@@ -75,6 +77,9 @@ export function pinstripeMaps(): { normal: DataTexture; rough: DataTexture } {
         tex.repeat.set(1.75, (1.75 * BOX.depth) / BOX.flap);
         tex.colorSpace = NoColorSpace;
         tex.generateMipmaps = true;
+        // DataTexture defaults to nearest filtering: without mipmaps the stripe aliased into moiré
+        tex.minFilter = LinearMipmapLinearFilter;
+        tex.magFilter = LinearFilter;
         // the 15 px stripe shimmered into moiré at grazing angles
         tex.anisotropy = 16;
         tex.needsUpdate = true;

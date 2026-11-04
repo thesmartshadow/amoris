@@ -30,8 +30,9 @@ const studios: Record<BottleGender, { room: string; lights: Light[] }> = {
             },
             {
                 token: '--ivory-50',
-                intensity: 5,
-                scale: [0.7, 9],
+                // a flat face sweeping past a wide hot strip washed milky: narrower, softer
+                intensity: 2.6,
+                scale: [0.35, 9],
                 position: [-4.2, 1, 4.2],
             },
             {
@@ -43,7 +44,7 @@ const studios: Record<BottleGender, { room: string; lights: Light[] }> = {
             {
                 token: '--navy-600',
                 intensity: 0.9,
-                scale: [9, 3],
+                scale: [4, 0.6],
                 position: [0, -3, 4],
             },
             {
@@ -54,9 +55,9 @@ const studios: Record<BottleGender, { room: string; lights: Light[] }> = {
             },
             {
                 token: '--ivory-50',
-                intensity: 2.2,
+                intensity: 0.8,
                 scale: [1.4, 1.4],
-                position: [2.6, 2.4, 5],
+                position: [3.8, 3.4, 2.5],
                 form: 'ring',
             },
         ],
@@ -72,8 +73,8 @@ const studios: Record<BottleGender, { room: string; lights: Light[] }> = {
             },
             {
                 token: '--foil-300',
-                intensity: 5,
-                scale: [0.8, 9],
+                intensity: 2.6,
+                scale: [0.4, 9],
                 position: [3.6, 1, 4.6],
             },
             {
@@ -91,7 +92,7 @@ const studios: Record<BottleGender, { room: string; lights: Light[] }> = {
             {
                 token: '--wine-600',
                 intensity: 1,
-                scale: [9, 3],
+                scale: [4, 0.6],
                 position: [0, -3, 4],
             },
             {

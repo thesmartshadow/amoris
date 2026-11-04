@@ -9,6 +9,7 @@ import type { ComponentType, PointerEvent } from 'react';
 import '../../../css/night.css';
 import type { BottleGender } from '@/components/signature/three/materials';
 import { DevPanel } from '@/components/signature/dev-panel';
+import { monogram } from '@/components/brand/logo-paths';
 import { createNightStore } from '@/components/night/store';
 import type { NightStore, NightTier } from '@/components/night/store';
 import { detectNightTier } from '@/components/night/tier';
@@ -31,11 +32,17 @@ const SEEN_KEY = 'amoris.night.seen';
 const REPEAT_START = 1.2;
 
 const Nothing: ComponentType<SceneProps> = () => null;
-const NightScene = lazy(() =>
-    import.meta.env.SSR
-        ? Promise.resolve({ default: Nothing })
-        : import('@/components/night/three/night-scene'),
-);
+let scenePromise: Promise<{ default: ComponentType<SceneProps> }> | null = null;
+/** one import of the 3D chunk, shared by React.lazy and the S0 progress */
+function loadScene() {
+    if (import.meta.env.SSR) {
+        return Promise.resolve({ default: Nothing });
+    }
+    scenePromise ??= import('@/components/night/three/night-scene');
+
+    return scenePromise;
+}
+const NightScene = lazy(loadScene);
 
 function useQuery(): URLSearchParams {
     const { url } = usePage();
@@ -48,9 +55,18 @@ function useTier(forced: string | null): NightTier | null {
 
     useEffect(() => {
         let alive = true;
-        const cancel = whenIdle(() => {
+        const detect = () => {
             void detectNightTier(forced).then((t) => alive && setTier(t));
-        });
+        };
+        // the S0 preloader needs the tier at once; otherwise wait for idle
+        if (document.documentElement.dataset.night === 'preload') {
+            detect();
+
+            return () => {
+                alive = false;
+            };
+        }
+        const cancel = whenIdle(detect);
 
         return () => {
             alive = false;
@@ -71,6 +87,49 @@ function Words({ text }: { text: string }) {
             </span>
         </span>
     ));
+}
+
+/** S0: the navy void with the monogram as a 6 % hairline guide; the filaments draw over it. */
+function Cover({
+    canvas,
+    onSkip,
+}: {
+    canvas: React.Ref<HTMLCanvasElement>;
+    onSkip: () => void;
+}) {
+    const t = useT();
+    const [, , vbW, vbH] = monogram.viewBox.split(' ').map(Number);
+
+    return (
+        <div data-night-cover="" className="fixed inset-0 z-40 bg-navy-950">
+            <svg
+                aria-hidden
+                viewBox={monogram.viewBox}
+                className="absolute inset-0 m-auto h-[min(28vh,calc(40vw*var(--mono-ratio)))] text-ivory-50/6"
+                style={{ ['--mono-ratio' as string]: vbH / vbW }}
+            >
+                <path
+                    d={monogram.d}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1}
+                    vectorEffect="non-scaling-stroke"
+                />
+            </svg>
+            <canvas
+                ref={canvas}
+                aria-hidden
+                className="absolute inset-0 size-full"
+            />
+            <button
+                type="button"
+                onClick={onSkip}
+                className="absolute end-4 bottom-4 min-h-11 px-4 text-sm text-ivory-50 opacity-0 outline-none focus-visible:opacity-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-foil-500"
+            >
+                {t('lab.night.skip')}
+            </button>
+        </div>
+    );
 }
 
 function World({ gender, store }: { gender: BottleGender; store: NightStore }) {
@@ -131,6 +190,8 @@ function Night() {
         return s;
     });
     const hero = useRef<HTMLElement>(null);
+    const canvas = useRef<HTMLCanvasElement>(null);
+    const skipPreload = useRef<() => void>(() => undefined);
     // lab capture hook: frame strips set the film time directly (?t=)
     useEffect(() => {
         if (freezeAt !== null) {
@@ -168,7 +229,23 @@ function Night() {
             };
         }
         const state = root.dataset.night;
+        const cover = document.querySelector<HTMLElement>('[data-night-cover]');
+        /** S0 → S1: the 3D canvas already shows the stamp underneath; the cover fades out over it */
+        const liftCover = (delay = 0) =>
+            cover
+                ?.animate([{ opacity: 1 }, { opacity: 0 }], {
+                    duration: 450,
+                    delay,
+                    easing: 'cubic-bezier(.65,0,.35,1)',
+                    fill: 'forwards',
+                })
+                .finished.then(() => cover.style.removeProperty('display'));
         if (!live || (state !== 'preload' && state !== 'film')) {
+            // LOW / reduced: no film; a first visit still sees the monogram cover briefly
+            if (state === 'preload' && cover) {
+                cover.style.display = 'block';
+                void liftCover(900);
+            }
             delete root.dataset.night;
             store.phase = 'worlds';
             store.wake();
@@ -176,35 +253,65 @@ function Night() {
             return;
         }
         let film: { kill: () => void } | null = null;
+        let preloader: { destroy: () => void; skip: () => void } | null = null;
         let alive = true;
-        store.onReady = () => {
-            if (!alive || !hero.current) {
+        const play = (startAt: number) => {
+            const el = hero.current;
+            if (!alive || !el) {
                 return;
             }
-            const el = hero.current;
-            void import('@/components/night/film-driver').then(
-                ({ playFilm }) => {
-                    if (!alive) {
-                        return;
-                    }
-                    film = playFilm(el, store, {
-                        startAt: state === 'film' ? REPEAT_START : 0,
-                        onDone: () => {
-                            try {
-                                sessionStorage.setItem(SEEN_KEY, '1');
-                            } catch {
-                                // storage blocked: the film plays again next time
-                            }
-                        },
-                    });
-                },
-            );
+            void import('@/components/night/film-driver').then(({ playFilm }) => {
+                if (!alive) {
+                    return;
+                }
+                film = playFilm(el, store, {
+                    startAt,
+                    onDone: () => {
+                        try {
+                            sessionStorage.setItem(SEEN_KEY, '1');
+                        } catch {
+                            // storage blocked: the film plays again next time
+                        }
+                    },
+                });
+            });
         };
+
+        if (state === 'film') {
+            store.onReady = () => play(REPEAT_START);
+        } else {
+            // S0: the filaments draw as the real assets arrive
+            void import('@/components/night/preloader').then(({ startPreloader }) => {
+                if (!alive || !canvas.current) {
+                    return;
+                }
+                const pre = startPreloader(canvas.current, {
+                    particles: tier === 'high' ? 2400 : 900,
+                    halo: tier === 'high',
+                    onDrawn: () => {
+                        if (cover) {
+                            cover.style.display = 'block';
+                        }
+                        play(0);
+                        void liftCover()?.then(() => pre.destroy());
+                    },
+                });
+                preloader = pre;
+                skipPreload.current = pre.skip;
+                void loadScene().then(() => pre.done('chunk'));
+                void document.fonts.ready.then(() => pre.done('fonts'));
+                store.onReady = () => pre.done('frame');
+                for (const e of ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const) {
+                    window.addEventListener(e, pre.skip, { once: true, passive: true });
+                }
+            });
+        }
 
         return () => {
             alive = false;
             store.onReady = () => {};
             film?.kill();
+            preloader?.destroy();
         };
     }, [tier, live, freezeAt, store]);
 
@@ -235,6 +342,7 @@ function Night() {
                     </Suspense>
                 </div>
             )}
+            <Cover canvas={canvas} onSkip={() => skipPreload.current()} />
             <main className="relative">
                 <section
                     ref={hero}

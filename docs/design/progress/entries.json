@@ -1,5 +1,12 @@
 [
   {
+    "time": "2026-11-04 12:45",
+    "caption": "P01d M2 — S0 preloader → S1 (real GPU, 60 fps-capable tab capture, one frame per 250 ms): foil filaments draw the monogram as the 3D chunk, fonts and first frame arrive (min 1.1 s), stamp, hand-off to the 3D foil stamp at the same size, unboxing, word-by-word headline.",
+    "images": [
+      "20261104-124559-0-p01d-m2-s0-s1-250ms.png"
+    ]
+  },
+  {
     "time": "2026-11-04 09:12",
     "caption": "P01d M1 — S1 unboxing + S2 rest on the real GPU (Radeon 780M, HIGH tier, headed Chrome): pinstripe lid with foil stamp, flaps hinge on the spine, bottles hinge up from their cradles, word-by-word headline, flaps hand over to the seam. Storyboard v3 after creative-director rounds 1–2 (REVISE 7/6/6/7/7/8/6 → 7/7/7/8/8/8/7).",
     "images": [

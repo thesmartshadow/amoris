@@ -40,6 +40,10 @@ async function open() {
             '--enable-gpu-rasterization',
             '--auto-accept-this-tab-capture',
             '--autoplay-policy=no-user-gesture-required',
+            // a new window on Wayland counts as occluded and renders at ~37 fps without these
+            '--disable-backgrounding-occluded-windows',
+            '--disable-renderer-backgrounding',
+            '--disable-features=CalculateNativeWinOcclusion',
             `--window-size=${w + 40},${h + 160}`,
         ],
     });
@@ -125,6 +129,9 @@ async function shot(name, path) {
 
 /** Scripted journeys: each returns after the last beat. Pointer moves are real mouse moves. */
 const JOURNEYS = {
+    async intro(page) {
+        await page.waitForTimeout(7000);
+    },
     async hero(page) {
         await page.waitForTimeout(5200); // S0/S1 film
         const y = h * 0.55;
@@ -139,18 +146,18 @@ async function video(name, script) {
     const { browser, page } = await open();
     await page.goto(`${BASE}/${locale}/design-lab/night?tier=${tier}&film=1`);
     // start recording the tab as early as possible (auto-accepted capture of this tab)
-    await page.evaluate(async () => {
+    await page.evaluate(async (mime) => {
         const stream = await navigator.mediaDevices.getDisplayMedia({
             video: { frameRate: 60, displaySurface: 'browser' },
             preferCurrentTab: true,
             audio: false,
         });
-        const rec = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 16e6 });
+        const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12e6 });
         const chunks = [];
         rec.ondataavailable = (e) => chunks.push(e.data);
         window.__rec = { rec, chunks, stream };
         rec.start(250);
-    });
+    }, flag('codec', 'video/webm;codecs=vp8'));
     await JOURNEYS[script](page);
     const b64 = await page.evaluate(async () => {
         const { rec, chunks, stream } = window.__rec;

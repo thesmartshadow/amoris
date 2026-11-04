@@ -35,9 +35,13 @@ export function startScroll(
                 store.wake();
             },
         });
+    // round 4: the hero is the only reader of these variables. Written on <html> they
+    // invalidated every element's style on each scroll update (80–135 ms tasks mid-story on
+    // a 4× CPU phone profile); on the hero only its own subtree recalculates.
+    const host = hero ?? document.documentElement;
     const a = track(story, (p) => {
         store.story = p;
-        document.documentElement.style.setProperty('--night-story', String(p));
+        host.style.setProperty('--night-story', String(p));
     });
     const b = track(collection, (p) => {
         store.s4 = p;
@@ -50,10 +54,7 @@ export function startScroll(
               start: 'top top',
               end: 'bottom top',
               onUpdate: (self) =>
-                  document.documentElement.style.setProperty(
-                      '--night-hero',
-                      String(self.progress),
-                  ),
+                  host.style.setProperty('--night-hero', String(self.progress)),
           })
         : null;
 
@@ -61,8 +62,8 @@ export function startScroll(
         a.kill();
         b.kill();
         c?.kill();
-        document.documentElement.style.removeProperty('--night-story');
-        document.documentElement.style.removeProperty('--night-hero');
+        host.style.removeProperty('--night-story');
+        host.style.removeProperty('--night-hero');
         if (lenis) {
             gsap.ticker.remove(tick);
             lenis.destroy();

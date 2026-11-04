@@ -76,7 +76,11 @@ function send(body: object, beacon = false): void {
 }
 
 export function sendBench(report: BenchReport): void {
-    send({ ...base('bench'), window: monitor.peek(), bench: report });
+    send({
+        ...base('bench'),
+        window: { ...monitor.peek(), hz: Math.round(monitor.hz) },
+        bench: report,
+    });
 }
 
 let started = false;

@@ -97,6 +97,9 @@ class Monitor {
     private scene: Acc | null = null;
     private loafs: Loaf[] = [];
     private ticks = 0;
+    private lastTick = 0;
+    /** the display's refresh rate, from consecutive rAF ticks */
+    hz = 0;
     private started = false;
 
     start(): void {
@@ -151,8 +154,14 @@ class Monitor {
         } catch {
             // not supported (Firefox, Safari)
         }
-        const tick = () => {
+        const tick = (t: number) => {
             this.ticks += 1;
+            const dt = t - this.lastTick;
+            this.lastTick = t;
+            if (dt > 3 && dt < 40) {
+                const hz = 1000 / dt;
+                this.hz = this.hz === 0 ? hz : this.hz + (hz - this.hz) * 0.05;
+            }
             requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
@@ -186,7 +195,7 @@ class Monitor {
     }
 
     /** the last window's stats, then a new window */
-    flush(): Stats & { ticks: number; heap_mb: number | null } {
+    flush(): Stats & { ticks: number; heap_mb: number | null; hz: number } {
         const s = summarise(this.window);
         const ticks = this.ticks;
         this.ticks = 0;
@@ -201,6 +210,7 @@ class Monitor {
             ...s,
             ticks,
             heap_mb: mem ? round(mem.usedJSHeapSize / 1048576) : null,
+            hz: Math.round(this.hz),
         };
     }
 

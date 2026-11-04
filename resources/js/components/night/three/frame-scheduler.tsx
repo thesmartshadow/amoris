@@ -1,10 +1,11 @@
 // Round 4 phone techniques that live inside the canvas (each switchable with ?perf=):
 //  'cap' — FrameScheduler: R3F runs with frameloop "never" and this scheduler advances it.
-//          Frames are still only drawn on demand (invalidate), but capped: 60 fps for 2.5 s
-//          after any touch / pointer / scroll / key input, 30 fps otherwise (the film, a
-//          settling meniscus). Nothing runs while the tab is hidden (rAF stops).
+//          Frames are still only drawn on demand (invalidate), but capped to every n-th
+//          display refresh: at least 60 fps for 2.5 s after any touch / pointer / scroll /
+//          key input, at least 30 fps otherwise (the film, a settling meniscus). Nothing
+//          runs while the tab is hidden (rAF stops).
 //  'dpr' — AdaptiveDpr: DPR capped at 1.5 on phones; steps down 0.25 when continuous frames
-//          miss the 60 fps budget, back up when they hold it. drei's PerformanceMonitor was
+//          run 20 % over the interval the scheduler meant, back up when they hold it. drei's PerformanceMonitor was
 //          not used: it measures fps from the first frame of each window, so with a demand
 //          frame loop every idle gap (and every capped 30 fps stretch) reads as a slow window
 //          and it would always decline (decision log, round 4).
@@ -13,33 +14,59 @@ import { useEffect, useRef } from 'react';
 
 const INTERACTIVE_MS = 2500;
 
+/** the interval the scheduler meant for the last frame (AdaptiveDpr judges against it);
+ *  0 = uncapped (demand loop: one frame per refresh while something animates) */
+export const schedule = { expected: 0 };
+
 export function FrameScheduler() {
     const set = useThree((s) => s.set);
     const get = useThree((s) => s.get);
 
     useEffect(() => {
         let pending = 0;
-        let last = 0;
         let raf = 0;
         let lastInput = -Infinity;
+        // the display's refresh period, measured on consecutive rAFs (EMA)
+        let period = 1000 / 60;
+        let lastTick = 0;
+        let ticks = 0;
+        let advancing = false;
         const loop = (t: number) => {
             raf = 0;
+            const dt = t - lastTick;
+            lastTick = t;
+            if (dt > 4 && dt < 50) {
+                period += (dt - period) * 0.1;
+            }
             if (pending <= 0) {
                 return;
             }
-            const interactive = t - lastInput < INTERACTIVE_MS;
-            // 2 ms of slack: a 60 Hz rAF at 16.6 ms must not be skipped by rounding
-            const min = interactive ? 1000 / 60 - 2 : 1000 / 30 - 2;
-            if (t - last >= min) {
+            ticks += 1;
+            const target =
+                t - lastInput < INTERACTIVE_MS ? 1000 / 60 : 1000 / 30;
+            // draw every n-th refresh, n chosen so the rate never drops BELOW the target:
+            // 60 Hz → 1 / 2, 75 Hz → 1 / 2, 90 Hz → 1 / 3, 120 Hz → 2 / 4, 144 Hz → 2 / 4.
+            // (A fixed minimum interval skipped every other 75 Hz refresh: 60 → 37.5 fps.)
+            const every = Math.max(1, Math.floor(target / period + 0.05));
+            if (ticks >= every) {
+                ticks = 0;
                 pending -= 1;
-                last = t;
+                schedule.expected = every * period;
+                // the scene re-invalidates from inside its own frame: that is a continuation,
+                // not a first frame after idle
+                advancing = true;
                 get().advance(t);
+                advancing = false;
             }
             if (pending > 0 && raf === 0) {
                 raf = requestAnimationFrame(loop);
             }
         };
         const invalidate = (frames = 1) => {
+            if (pending <= 0 && !advancing) {
+                // first frame after idle: draw on the next refresh
+                ticks = Number.MAX_SAFE_INTEGER;
+            }
             pending = Math.min(60, Math.max(pending, frames));
             if (raf === 0) {
                 raf = requestAnimationFrame(loop);
@@ -74,6 +101,7 @@ export function FrameScheduler() {
             }
             window.removeEventListener('resize', resize);
             set({ invalidate: previous });
+            schedule.expected = 0;
         };
     }, [set, get]);
 
@@ -89,7 +117,7 @@ export function AdaptiveDpr({ max, min = 1 }: { max: number; min?: number }) {
     const state = useRef({
         dpr: max,
         last: 0,
-        dts: [] as number[],
+        ratios: [] as number[],
         good: 0,
         flips: 0,
         locked: false,
@@ -104,23 +132,24 @@ export function AdaptiveDpr({ max, min = 1 }: { max: number; min?: number }) {
         const now = performance.now();
         const dt = now - s.last;
         s.last = now;
-        // a capped 30 fps stretch is a choice, not a miss: only frames under ~40 ms count
-        if (s.locked || dt > GAP_MS || dt > 40) {
+        if (s.locked || dt > GAP_MS) {
             return;
         }
-        s.dts.push(dt);
-        if (s.dts.length < WINDOW) {
+        // judged against what was meant: a capped 30 fps frame (33 ms) is on time
+        const expected = schedule.expected || 1000 / 60;
+        s.ratios.push(dt / expected);
+        if (s.ratios.length < WINDOW) {
             return;
         }
-        const sorted = [...s.dts].sort((a, b) => a - b);
+        const sorted = [...s.ratios].sort((a, b) => a - b);
         const p75 = sorted[Math.floor(sorted.length * 0.75)];
-        s.dts = [];
-        if (p75 > 20 && s.dpr > min) {
+        s.ratios = [];
+        if (p75 > 1.2 && s.dpr > min) {
             s.dpr = Math.max(min, s.dpr - 0.25);
             s.good = 0;
             s.flips += 1;
             setDpr(s.dpr);
-        } else if (p75 < 17.5 && s.dpr < max) {
+        } else if (p75 < 1.05 && s.dpr < max) {
             // recover only after three steady windows in a row
             s.good += 1;
             if (s.good >= 3) {

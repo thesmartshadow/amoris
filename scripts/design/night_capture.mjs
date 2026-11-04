@@ -35,6 +35,8 @@ async function open() {
     const browser = await chromium.launch({
         executablePath: '/usr/bin/google-chrome',
         headless: false,
+        // round 4: no "controlled by automated software" bar (it took content height)
+        ignoreDefaultArgs: ['--enable-automation'],
         args: [
             '--ignore-gpu-blocklist',
             '--enable-gpu-rasterization',
@@ -44,12 +46,18 @@ async function open() {
             '--disable-backgrounding-occluded-windows',
             '--disable-renderer-backgrounding',
             '--disable-features=CalculateNativeWinOcclusion',
-            `--window-size=${w + 40},${h + 160}`,
+            // desktop: a real window whose content is exactly w × h (fitWindow corrects
+            // it once the tab-sharing bar is up); the emulated viewport used before was
+            // larger than the window, and the tab capture records the real surface
+            // (1424 × 816 of 1440 × 900: the bottom ~9 % was cropped)
+            `--window-size=${w + 24},${h + 168}`,
         ],
     });
     const context = await browser.newContext({
-        viewport: { width: w, height: h },
-        deviceScaleFactor: dpr,
+        // a real window on desktop at DPR 1 (see --window-size); emulated otherwise
+        ...(!mobile && dpr === 1
+            ? { viewport: null }
+            : { viewport: { width: w, height: h }, deviceScaleFactor: dpr }),
         isMobile: mobile,
         hasTouch: mobile,
         reducedMotion:
@@ -227,10 +235,30 @@ const JOURNEYS = {
         await page.waitForTimeout(6800);
         mark('seam');
         if (mobile) {
-            await page.tap('[data-gender="men"] h2');
-            await page.waitForTimeout(900);
-            await page.tap('[data-gender="women"] h2');
-            await page.waitForTimeout(900);
+            // round 4: a finger swipes the seam both ways (real touch events)
+            const cdp = await page.context().newCDPSession(page);
+            const touch = (type, x) =>
+                cdp.send('Input.dispatchTouchEvent', {
+                    type,
+                    touchPoints:
+                        type === 'touchEnd' ? [] : [{ x, y: h * 0.55 }],
+                });
+            for (const [from, to] of [
+                [0.5, 0.85],
+                [0.85, 0.15],
+                [0.15, 0.7],
+            ]) {
+                await touch('touchStart', w * from);
+                for (let i = 1; i <= 24; i++) {
+                    await touch(
+                        'touchMove',
+                        w * (from + ((to - from) * i) / 24),
+                    );
+                    await page.waitForTimeout(16);
+                }
+                await touch('touchEnd', w * to);
+                await page.waitForTimeout(700);
+            }
         } else {
             const y = h * 0.55;
             for (const x of [0.5, 0.8, 0.86, 0.62, 0.3, 0.16, 0.42, 0.5]) {
@@ -240,20 +268,65 @@ const JOURNEYS = {
             await page.mouse.move(w * 0.5, h * 0.98, { steps: 10 });
         }
         mark('story');
-        for (let i = 0; i < 70; i++) {
-            await page.mouse.wheel(0, h * 0.065);
-            await page.waitForTimeout(110);
+        // round 4: hero → bestsellers rail → story → S4 (the rail added ~2 viewports)
+        const total = await page.evaluate(
+            () => document.documentElement.scrollHeight - innerHeight,
+        );
+        const steps = Math.ceil(total / (h * 0.065));
+        for (let i = 0; i < steps; i++) {
+            if (mobile) {
+                await page.evaluate((dy) => window.scrollBy(0, dy), h * 0.065);
+            } else {
+                await page.mouse.wheel(0, h * 0.065);
+            }
+            await page.waitForTimeout(90);
         }
         await page.waitForTimeout(1200);
         mark('top');
         await page.evaluate(() => window.scrollTo(0, 0));
         await page.waitForTimeout(1500);
         mark('pour');
-        await page.click('[data-gender="men"] a');
+        if (mobile) {
+            await page.tap('[data-gender="men"] a[data-night-cue]');
+        } else {
+            await page.click('[data-gender="men"] a[data-night-cue]');
+        }
         await page.waitForTimeout(3200);
+        // round 4: the back button replays the pour's rise
+        mark('back');
+        await page.goBack();
+        await page.waitForTimeout(2200);
         mark('end');
     },
 };
+
+/** desktop: grow/shrink the real window until the page's content is exactly w × h */
+async function fitWindow(page) {
+    if (mobile || dpr !== 1) {
+        return;
+    }
+    const cdp = await page.context().newCDPSession(page);
+    const { windowId } = await cdp.send('Browser.getWindowForTarget');
+    for (let i = 0; i < 4; i++) {
+        const [iw, ih] = await page.evaluate(() => [innerWidth, innerHeight]);
+        if (iw === w && ih === h) {
+            return;
+        }
+        const { bounds } = await cdp.send('Browser.getWindowBounds', {
+            windowId,
+        });
+        await cdp.send('Browser.setWindowBounds', {
+            windowId,
+            bounds: {
+                width: bounds.width + (w - iw),
+                height: bounds.height + (h - ih),
+            },
+        });
+        await page.waitForTimeout(400);
+    }
+    const [iw, ih] = await page.evaluate(() => [innerWidth, innerHeight]);
+    console.warn(`window content ${iw} × ${ih}, wanted ${w} × ${h}`);
+}
 
 async function video(name, script) {
     const { browser, page } = await open();
@@ -277,6 +350,13 @@ async function video(name, script) {
         },
         flag('codec', 'video/webm;codecs=vp8'),
     );
+    await fitWindow(page);
+    const size = await page.evaluate(() => {
+        const t = window.__rec.stream.getVideoTracks()[0].getSettings();
+
+        return { track: [t.width, t.height], inner: [innerWidth, innerHeight] };
+    });
+    console.log('capture', JSON.stringify(size));
     const t0 = Date.now();
     const marks = {};
     await JOURNEYS[script](page, (name) => {

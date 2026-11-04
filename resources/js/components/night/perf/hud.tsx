@@ -104,6 +104,7 @@ export function PerfHud() {
                         v={`${monitor.dpr.toFixed(2)} / ${window.devicePixelRatio.toFixed(2)}`}
                     />
                     <Row k="GPU" v={monitor.gpu.slice(0, 38)} />
+                    <Row k="display" v={`${Math.round(monitor.hz)} Hz`} />
                     <Row
                         k="frame p50 / p95 / max"
                         v={`${live?.p50 ?? 0} / ${live?.p95 ?? 0} / ${live?.max ?? 0}`}

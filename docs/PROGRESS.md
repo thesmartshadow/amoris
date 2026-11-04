@@ -92,6 +92,8 @@
 - 2026-11-04 — P01c: shared header changed (cart target marker + CSS count tick, no Motion in the shared bundle); shared toast fixed — it called usePage() inside Sonner, outside the page tree, and crashed the page on the first add-to-cart — Claude
 - 2026-11-04 — P01c: intro decided before first paint by an inline script in app.blade.php (lab page only), CSS failsafe at 3 s, timeline seeks to time-since-paint so a slow hydration shortens the intro instead of extending it; 3D mounts only after it — Claude
 - 2026-11-04 — P01c: perf measured on a prod build + SSR; LCP by median of 9 interleaved cold loads (tests/visual/p01c-lcp.spec.ts, CDP 4× CPU) because single traces of the same page varied 175–221 ms — Claude
+- 2026-11-04 — P01c mobile hero: **tap-to-expand** chosen (design-critic r1) — keeps the approved §4/§9 structure (boxes side by side, spine band with «للجنسين», header + cart on screen, products in the first viewport); both compact CTAs visible at rest. Option B (built, kept in the lab as `?mobile=snap`): stacked scroll-snap — needs a spine band between the boxes and scroll-padding-top for the header before it could ship — Claude, critic-reviewed
+- 2026-11-04 — P01c critic r1: intro rebuilt as the box (front face lockup drawn, side face wordmark, spine tuck slots, wine box, boxes slide apart); ombré mid/end stops opaque over paper (alpha stops greyed out); receding side never dims (AA); brand grids use one imagery style (3D stills only for the house line); card backdrop = shoulder band, not a pastel tile — Claude, critic-reviewed
 - 2026-11-03 — `ProfileController` uses `$request->user('web')` — two guards make `user()` Admin|User for Larastan — Claude
 
 
@@ -116,6 +118,7 @@ Why LCP/long tasks fail: first-paint layout of the bigger DOM (63 vs 41 ms layou
 - Initial values for the settings in DOMAIN.md §9 (all have safe defaults; the owner can change them anytime).
 - Extra categories beyond men/women/unisex?
 - **AMORIS house line (P01c, new):** the store sells the AMORIS line plus other brands → proposed `brands.is_house` flag + an "AMORIS Collection" home section (implement in P02/P04). Confirm: is the house line one brand among others in filters, or always shown first? Which products/sizes exist (photos show 50 ml EDP)?
+- House bottle glass hue: the women's photo reads oxblood red (≈0°), our tokens are the packaging wine (magenta, ≈330°); men's photo navy is more saturated than --navy-900. Keep the packaging colours for the bottle, or give the glass its own tint tokens?
 - House bottle details: men's print colour (white/silver vs gold), exact dimensions (LOGO-QUESTIONS #17–18).
 
 ## Later (noticed, belongs to a future phase)

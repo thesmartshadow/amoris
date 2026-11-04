@@ -24,10 +24,14 @@ void main() {
     float a = 0.08 + edge * 0.35;
     if (!gl_FrontFacing) {
         // seen from below (the camera sits under the shoulder) the meniscus is a mirror:
-        // total internal reflection of the studio, so its 6° tilt reads as a bright line
+        // total internal reflection of the studio, so its 6° tilt reads as a bright line.
+        // Round 4: only the band just under the surface mirrors. The far walls and the
+        // floor of the cavity mirrored too, and at distance their thin env streaks broke
+        // into dashed white lines (director r3) and milked the glass.
+        float tir = 1.0 - smoothstep(0.0, 0.12, -height);
         vec3 r = reflect(-normalize(vViewW), normalize(vNormalW));
-        col = mix(uBody, textureCube(uEnv, r).rgb * 1.6, 0.85);
-        a = 0.6;
+        col = mix(uBody, textureCube(uEnv, r).rgb * 1.6, 0.85 * tir);
+        a = mix(0.08, 0.6, tir);
     }
     gl_FragColor = vec4(col, a);
 }

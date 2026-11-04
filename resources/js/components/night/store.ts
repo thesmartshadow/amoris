@@ -14,6 +14,8 @@ export type Pour = {
     dim: number;
     front: number;
     clear: number;
+    /** after the clear end has risen: the overlay hands over to the identical header */
+    fade: number;
 };
 
 export type NightStore = {

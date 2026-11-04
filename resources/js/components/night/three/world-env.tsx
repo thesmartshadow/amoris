@@ -3,9 +3,16 @@
 // files; every light is a token colour.
 import { Lightformer } from '@react-three/drei';
 import { createPortal, useThree } from '@react-three/fiber';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CubeCamera, HalfFloatType, Scene, WebGLCubeRenderTarget } from 'three';
-import type { CubeTexture } from 'three';
+import type {
+    CubeTexture,
+    PMREMGenerator,
+    Texture,
+    WebGLRenderTarget,
+} from 'three';
+import { whenIdle } from '@/lib/client-only';
+import { perfOn } from '../perf/flags';
 import { tokenColor } from '@/components/signature/three/materials';
 import type { BottleGender } from '@/components/signature/three/materials';
 
@@ -106,8 +113,13 @@ const studios: Record<BottleGender, { room: string; lights: Light[] }> = {
     },
 };
 
-export function useWorldEnvironment(gender: BottleGender): {
+export function useWorldEnvironment(
+    gender: BottleGender,
+    pmrem: PMREMGenerator,
+): {
     texture: CubeTexture;
+    /** the same studio pre-filtered for the standard materials (null until ready) */
+    uv: Texture | null;
     portal: React.ReactNode;
 } {
     const gl = useThree((s) => s.gl);
@@ -120,11 +132,28 @@ export function useWorldEnvironment(gender: BottleGender): {
         return { scene, target, camera: new CubeCamera(0.1, 100, target) };
     }, [gender]);
 
+    const [uv, setUv] = useState<Texture | null>(null);
     useEffect(() => {
         // children of the portal are mounted in this commit: capture once
         camera.update(gl, scene);
         invalidate();
-    }, [camera, gl, scene, invalidate]);
+        // round 4: three pre-filters a cube env map (PMREM) synchronously the first time a
+        // standard material draws with it — a shader compile + 6 face renders inside the
+        // startup frame. Done here on an idle task of its own instead.
+        let filtered: WebGLRenderTarget | null = null;
+        if (!perfOn('warm')) {
+            return;
+        }
+        const cancel = whenIdle(() => {
+            filtered = pmrem.fromCubemap(target.texture);
+            setUv(filtered.texture);
+        }, 1500);
+
+        return () => {
+            cancel();
+            filtered?.dispose();
+        };
+    }, [camera, gl, scene, invalidate, pmrem, target]);
 
     useEffect(() => () => target.dispose(), [target]);
 
@@ -145,5 +174,5 @@ export function useWorldEnvironment(gender: BottleGender): {
         scene,
     );
 
-    return { texture: target.texture, portal };
+    return { texture: target.texture, uv, portal };
 }

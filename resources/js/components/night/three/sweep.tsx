@@ -12,9 +12,12 @@ import {
     PlaneGeometry,
     SRGBColorSpace,
 } from 'three';
-import type { SpotLight } from 'three';
+import type { Mesh, SpotLight } from 'three';
 import { cssVar, tokenColor } from '@/components/signature/three/materials';
 import { filmAt } from '../film';
+import { S4, storyStage } from '../story';
+import { BOX } from './box';
+import { PLINTH } from './plinths';
 import type { NightStore } from '../store';
 
 const CARD = { w: 1.7, h: 4.4, z: -3.0, y: 2.0, x: 1.0 } as const;
@@ -74,6 +77,8 @@ export function Sweeps({ store }: { store: NightStore }) {
     const menSide = store.rtl ? 1 : -1;
     const spotMen = useRef<SpotLight>(null);
     const spotWomen = useRef<SpotLight>(null);
+    const cardMen = useRef<Mesh>(null);
+    const cardWomen = useRef<Mesh>(null);
     const parts = useMemo(() => {
         const alpha = softEdges();
         const card = (token: string) =>
@@ -136,13 +141,41 @@ export function Sweeps({ store }: { store: NightStore }) {
         const coll = store.phase === 'collection' || store.phase === 'pour';
         // the cards and the line belong to the S2 studio: they leave as the story starts
         const away = 1 - Math.min(1, store.story / 0.1);
-        const worlds = coll ? 0 : film.worlds * away;
-        const lights = coll ? 0 : film.s2Lights * away;
+        // S4 (round 4): the same lit card stands behind each plinth bottle, so its ombré
+        // reads against light again (against the bare field the navy/wine coating vanished).
+        // The cards jump while invisible (story 0.1 … 0.8) and fade back with the plinths.
+        const plinths = storyStage(store.story).plinths;
+        const inS4 = store.story > 0.5;
+        const shown = Math.max(away, plinths);
+        const worlds = coll ? 0 : film.worlds * shown;
+        const lights = coll ? 0 : film.s2Lights * shown;
         parts.men.opacity = parts.women.opacity = worlds;
-        parts.stripMat.opacity = lights * 0.4;
-        if (spotMen.current && spotWomen.current) {
-            spotMen.current.intensity = spotWomen.current.intensity =
-                38 * lights;
+        parts.stripMat.opacity = coll ? 0 : film.s2Lights * away * 0.4;
+        // S4: the same card-to-bottle relation as S2 (lit field card behind the coated
+        // body, ivory behind the clear base), just behind the plinth so the orbit's
+        // parallax never slides it out from behind the bottle
+        const lift = inS4 ? PLINTH.height : 0;
+        const cardZ = inS4 ? S4.centre.z - PLINTH.depth / 2 - 0.15 : CARD.z;
+        const x = inS4 ? BOX.cell : 0.8;
+        for (const [card, spot, target, side] of [
+            [cardMen.current, spotMen.current, parts.targetMen, menSide],
+            [cardWomen.current, spotWomen.current, parts.targetWomen, -menSide],
+        ] as const) {
+            card?.position.set(
+                side * (inS4 ? BOX.cell : CARD.x),
+                CARD.y + lift,
+                cardZ,
+            );
+            target.position.set(side * x, 0.45 + lift, cardZ);
+            target.updateMatrixWorld();
+            if (spot) {
+                spot.position.set(
+                    side * x,
+                    3.6 + lift,
+                    (inS4 ? S4.centre.z : 0) + 3.0,
+                );
+                spot.intensity = 38 * lights;
+            }
         }
     });
 
@@ -151,11 +184,13 @@ export function Sweeps({ store }: { store: NightStore }) {
             <primitive object={parts.targetMen} />
             <primitive object={parts.targetWomen} />
             <mesh
+                ref={cardMen}
                 geometry={parts.geo}
                 material={parts.men}
                 position={[menSide * CARD.x, CARD.y, CARD.z]}
             />
             <mesh
+                ref={cardWomen}
                 geometry={parts.geo}
                 material={parts.women}
                 position={[-menSide * CARD.x, CARD.y, CARD.z]}

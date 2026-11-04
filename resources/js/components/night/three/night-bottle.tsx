@@ -72,13 +72,24 @@ type Props = {
     gender: BottleGender;
     tier: Exclude<NightTier, 'low'>;
     env: CubeTexture;
+    /** the same studio pre-filtered (PMREM) for the standard materials; null = let three do it */
+    envUv: Texture | null;
     label: CanvasTexture;
     pose: BottlePose;
     /** the shared transmission buffer (night-scene renders it once per frame for both) */
     buffer: Texture | null;
 };
 
-export function NightBottle({ gender, tier, env, label, pose, buffer }: Props) {
+export function NightBottle({
+    gender,
+    tier,
+    env,
+    envUv,
+    label,
+    pose,
+    buffer,
+}: Props) {
+    const lit = envUv ?? env;
     const group = useRef<Group>(null);
     const quat = useMemo(() => new Quaternion(), []);
     const print = useRef<Mesh>(null);
@@ -193,30 +204,32 @@ export function NightBottle({ gender, tier, env, label, pose, buffer }: Props) {
                 metalness: 0,
                 transparent: true,
                 opacity: 0.55,
-                envMap: env,
+                envMap: lit,
             }),
             collar: new CylinderGeometry(collar.r, collar.r, collar.h, 64, 1),
             collarMat: new MeshStandardMaterial({
                 color: tokenColor('--bottle-gold'),
                 metalness: 1,
                 roughness: 0.12,
-                envMap: env,
+                envMap: lit,
                 envMapIntensity: 2.2,
             }),
             cap: new RoundedBoxGeometry(cap.w, cap.h, cap.d, 3, 0.012),
             // the night studio is brighter than P01c's: less emitted grain, so wood stays charcoal
             capMat: Object.assign(capMaterial(gender), {
-                envMap: env,
+                envMap: lit,
                 envMapIntensity: gender === 'men' ? 0.35 : 0.5,
                 emissiveIntensity: gender === 'men' ? 0.08 : 0.2,
                 // men: the grain read as white static; a darker albedo keeps it charcoal wood
                 ...(gender === 'men' ? { color: tokenColor('--ink-600') } : {}),
             }),
             face: new PlaneGeometry(w - 0.01, h - 0.01),
-            print: Object.assign(printMaterial(gender, label), { envMap: env }),
+            print: Object.assign(printMaterial(gender, label), {
+                envMap: lit,
+            }),
             depth: d,
         };
-    }, [gender, env, label]);
+    }, [gender, env, lit, label]);
 
     useEffect(
         () => () => {
@@ -353,7 +366,7 @@ export function NightBottle({ gender, tier, env, label, pose, buffer }: Props) {
                         distortionScale={0.3}
                         temporalDistortion={0}
                         clearcoat={0.1}
-                        envMap={env}
+                        envMap={lit}
                         envMapIntensity={0.7}
                     />
                 )}

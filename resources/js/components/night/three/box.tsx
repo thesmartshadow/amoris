@@ -24,6 +24,7 @@ import {
     Vector3,
 } from 'three';
 import type { Group, Mesh, RectAreaLight } from 'three';
+import { setVisibleKeepLights } from './visibility';
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
 import { monogram } from '@/components/brand/logo-paths';
 import { tokenColor } from '@/components/signature/three/materials';
@@ -258,7 +259,8 @@ export function AmorisBox({ store }: { store: NightStore }) {
         // after the film the box stays: its cradles close the opening flush with the floor
         const visible = store.phase !== 'collection';
         if (root.current) {
-            root.current.visible = visible;
+            // never toggles the lid's lights: that would recompile every lit program
+            setVisibleKeepLights(root.current, visible);
         }
         if (!visible) {
             return;

@@ -149,7 +149,9 @@ async function shot(name, path) {
 /** poster: the S2 rest frame, canvas only (post included), for the SSR <img> (LCP). */
 async function poster(name) {
     const { browser, page } = await open();
-    await page.goto(`${BASE}/${locale}/design-lab/night?tier=high&film=0`);
+    await page.goto(
+        `${BASE}/${locale}/design-lab/night?tier=high&film=0&capture=1`,
+    );
     await waitReady(page);
     await page.mouse.move(-10, -10);
     await page.waitForTimeout(1500);
@@ -170,7 +172,9 @@ async function poster(name) {
 /** stills: canvas-only frames at story positions (vh), for the LOW / reduced tiers. */
 async function stills(prefix, ...positions) {
     const { browser, page } = await open();
-    await page.goto(`${BASE}/${locale}/design-lab/night?tier=high&film=0`);
+    await page.goto(
+        `${BASE}/${locale}/design-lab/night?tier=high&film=0&capture=1`,
+    );
     await waitReady(page);
     await page.mouse.move(-10, -10);
     const dir = join(ROOT, 'storage/app/night-posters');

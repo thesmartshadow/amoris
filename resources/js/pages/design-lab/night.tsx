@@ -533,8 +533,10 @@ function Night() {
     const [pourFrom, setPourFrom] = useState<BottleGender | 'night' | null>(
         null,
     );
-    // the page a pour is bringing in stays under its cover (inert, clipped) until the reveal
+    // the page a pour is bringing in stays under its cover (inert, clipped) until the reveal;
+    // the page it is leaving is hidden at once (a fixed copy of it clips its words out)
     const arriving = pourFrom !== null && pourFrom !== view;
+    const departing = pourFrom !== null && pourFrom === view;
     const main = useRef<HTMLElement>(null);
     const isClient = useIsClient();
     const { allow3d } = useMotionSafe();
@@ -744,18 +746,22 @@ function Night() {
             document.body.append(leaving);
             window.setTimeout(() => leaving.remove(), 700);
         }
-        // commit the clip before the visit can render the arriving page
+        // hide the leaving page (its copy clips out) before the next paint
         flushSync(() => setPourFrom(view));
-        router.visit(href, {
-            preserveState: true,
-            preserveScroll: false,
-            onSuccess: () => arrived(),
-        });
+        // the visit starts under the full cover (prefetched at rest, so it is instant): its
+        // React render never stalls the falling front
+        const visit = () =>
+            router.visit(href, {
+                preserveState: true,
+                preserveScroll: false,
+                onSuccess: () => arrived(),
+            });
         void import('@/components/night/pour-driver').then(({ playPour }) =>
             playPour({
                 store,
                 to,
                 leaving: leaving ?? null,
+                visit,
                 visited,
                 onReveal: () => {
                     setPourFrom(null);
@@ -772,6 +778,25 @@ function Night() {
             }),
         );
     };
+
+    // round 4: prefetch both collections once the hero has settled (touch never hovers,
+    // so a hover-only prefetch left every phone pour waiting on the network)
+    useEffect(() => {
+        if (!live) {
+            return;
+        }
+        const targets = collection
+            ? [`/${locale}/design-lab/night`]
+            : (['men', 'women'] as const).map(
+                  (g) => `/${locale}/design-lab/night/collection/${g}`,
+              );
+
+        return whenIdle(() => {
+            for (const url of targets) {
+                router.prefetch(url, {}, { cacheFor: '5m' });
+            }
+        }, 4000);
+    }, [live, collection, locale]);
 
     // a collection reached without a pour (direct load, LOW, history): the scene shows it at rest
     useEffect(() => {
@@ -877,16 +902,18 @@ function Night() {
             <Cover canvas={canvas} onSkip={() => skipPreload.current()} />
             <main
                 ref={main}
-                inert={arriving}
+                inert={arriving || departing}
                 className={cn(
                     'relative',
-                    // hide at once under the pour; only the reveal animates
+                    departing && 'invisible',
+                    // hide at once under the pour; only the reveal animates. The page RISES
+                    // with the pour's clear end (bottom → top), 150 ms behind it
                     !arriving &&
                         'transition-[clip-path] duration-700 ease-(--ease-out)',
                 )}
                 style={{
                     clipPath: arriving
-                        ? 'inset(0 0 100% 0)'
+                        ? 'inset(100% 0 0 0)'
                         : 'inset(0 0 -100vh 0)',
                 }}
             >

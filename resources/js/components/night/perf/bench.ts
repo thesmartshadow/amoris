@@ -111,6 +111,19 @@ function animate(ms: number, step: (t: number) => void): Promise<void> {
     });
 }
 
+/** a tap: pointerdown/up then the click, as a finger sends them */
+function tap(el: HTMLElement | null): void {
+    if (!el) {
+        return;
+    }
+    const r = el.getBoundingClientRect();
+    const x = r.x + r.width / 2;
+    const y = r.y + r.height / 2;
+    pointer(el, 'pointerdown', x, y, true);
+    pointer(el, 'pointerup', x, y, false);
+    el.click();
+}
+
 function pointer(
     target: Element,
     type: string,
@@ -189,15 +202,21 @@ async function journey(): Promise<SceneStats[]> {
                 `li:has(> article[data-gender="${g}"])`,
             );
             if (li) {
-                li.dispatchEvent(
-                    new PointerEvent('pointerover', { bubbles: true }),
+                const r = li.getBoundingClientRect();
+                // a finger resting on the card: down, a few moves, up (as a real touch sends)
+                pointer(li, 'pointerover', r.x + 20, r.y + 20, false);
+                pointer(li, 'pointerdown', r.x + 20, r.y + 20, true);
+                await animate(1800, (t) =>
+                    pointer(
+                        li,
+                        'pointermove',
+                        r.x + 20 + 10 * t,
+                        r.y + 20,
+                        true,
+                    ),
                 );
-            }
-            await wait(1800);
-            if (li) {
-                li.dispatchEvent(
-                    new PointerEvent('pointerout', { bubbles: true }),
-                );
+                pointer(li, 'pointerup', r.x + 30, r.y + 20, false);
+                pointer(li, 'pointerout', r.x + 30, r.y + 20, false);
             }
         }
         await wait(600);
@@ -208,11 +227,11 @@ async function journey(): Promise<SceneStats[]> {
     await wait(1500);
 
     await scene('pour', async () => {
-        document
-            .querySelector<HTMLAnchorElement>(
+        tap(
+            document.querySelector<HTMLAnchorElement>(
                 '[data-gender="men"] a[data-night-cue]',
-            )
-            ?.click();
+            ),
+        );
         await until(
             () =>
                 location.pathname.includes('/collection/') &&
@@ -224,9 +243,7 @@ async function journey(): Promise<SceneStats[]> {
     end();
 
     await scene('back', async () => {
-        document
-            .querySelector<HTMLAnchorElement>('main header a[href]')
-            ?.click();
+        tap(document.querySelector<HTMLAnchorElement>('main header a[href]'));
         await until(
             () =>
                 !location.pathname.includes('/collection/') &&

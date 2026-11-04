@@ -11,6 +11,7 @@ import {
     Object3D,
 } from 'three';
 import type { Group, SpotLight } from 'three';
+import { setVisibleKeepLights } from './visibility';
 import { tokenColor } from '@/components/signature/three/materials';
 import type { NightStore } from '../store';
 import { S4, storyStage } from '../story';
@@ -91,7 +92,8 @@ export function Plinths({ store }: { store: NightStore }) {
         const shown =
             store.phase === 'worlds' ? storyStage(store.story).plinths : 0;
         if (root.current) {
-            root.current.visible = shown > 0;
+            // the spotlights stay in (intensity 0): toggling them recompiled every lit program
+            setVisibleKeepLights(root.current, shown > 0);
             root.current.position.y = (shown - 1) * PLINTH.height;
         }
         for (const g of ['men', 'women'] as const) {
@@ -111,7 +113,7 @@ export function Plinths({ store }: { store: NightStore }) {
     const top = PLINTH.height / 2;
 
     return (
-        <group ref={root} name="night-plinths" visible={false}>
+        <group ref={root} name="night-plinths">
             <primitive object={parts.targets.men} />
             <primitive object={parts.targets.women} />
             {(

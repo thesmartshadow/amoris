@@ -1,6 +1,10 @@
-// S2.P — the ombré pour's clock and its DOM half (STORYBOARD v3). The visit starts at
-// 0 ms; the timeline waits at "covered" (1 250 ms) for the visit if it is slower, so the
-// new page is never revealed before it exists. Client-only, loaded with import().
+// S2.P — the ombré pour's clock and its DOM half (STORYBOARD v3, round 4). The visit is
+// prefetched at S2 rest; it starts once the front has landed ("covered", 1 000 ms), so the
+// new page's React render happens under a still cover instead of stalling the falling
+// front. The timeline waits there for the visit, so the new page is never revealed before
+// it exists. Then the clear end RISES (the overlay is not dissolved while it rises: that
+// hid the rise) and only afterwards hands over to the identical header underneath.
+// Client-only, loaded with import().
 import { gsap } from 'gsap';
 import type { BottleGender } from '@/components/signature/three/materials';
 import type { NightStore, Pour } from './store';
@@ -10,6 +14,8 @@ export type PourOptions = {
     to: BottleGender | 'night';
     /** the page being left: its words clip out */
     leaving: HTMLElement | null;
+    /** starts the Inertia visit (called under the full cover) */
+    visit: () => void;
     /** resolves when the new page's props are in (Inertia onSuccess) */
     visited: Promise<void>;
     /** the new page is under the cover: reveal it (words, inert off, focus) */
@@ -20,10 +26,11 @@ export function playPour({
     store,
     to,
     leaving,
+    visit,
     visited,
     onReveal,
 }: PourOptions): () => void {
-    const pour: Pour = { to, sweep: 0, dim: 0, front: 0, clear: 0 };
+    const pour: Pour = { to, sweep: 0, dim: 0, front: 0, clear: 0, fade: 0 };
     const fromWorlds = store.phase === 'worlds';
     store.pour = pour;
     store.phase = 'pour';
@@ -66,6 +73,7 @@ export function playPour({
     tl.to(pour, { front: 1.15, duration: 0.55, ease: 'power2.inOut' }, 0.45);
     // covered: wait for the visit if it is still running, then cut the scene underneath
     tl.addPause(1.0, () => {
+        visit();
         void visited.then(() => {
             store.phase = to === 'night' ? 'worlds' : 'collection';
             store.collection = to === 'night' ? null : to;
@@ -75,6 +83,8 @@ export function playPour({
     tl.to(pour, { dim: 0, duration: 0.4, ease: 'power1.inOut' }, 1.0);
     tl.to(pour, { clear: 1, duration: 0.7, ease: 'power3.out' }, 1.0);
     tl.call(onReveal, [], 1.15);
+    // the risen ombré IS the collection header: hand over to the scene's identical one
+    tl.to(pour, { fade: 1, duration: 0.2, ease: 'none' }, 1.7);
 
     return () => {
         tl.kill();

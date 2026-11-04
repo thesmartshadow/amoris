@@ -13,17 +13,19 @@ import {
 } from '@react-three/postprocessing';
 import { BlendFunction, ToneMappingMode } from 'postprocessing';
 import type { NoiseEffect, VignetteEffect } from 'postprocessing';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
     CanvasTexture,
     NoToneMapping,
     Path,
+    PMREMGenerator,
     PlaneGeometry,
     ShaderMaterial,
     Shape,
     ShapeGeometry,
     Vector2,
     Vector3,
+    WebGLRenderTarget,
 } from 'three';
 import type { Mesh, PerspectiveCamera, RectAreaLight } from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
@@ -31,8 +33,9 @@ import { createStudioEnvironment } from '@/components/signature/three/environmen
 import { tokenColor } from '@/components/signature/three/materials';
 import type { BottleGender } from '@/components/signature/three/materials';
 import { useLabel } from '@/components/signature/three/studio';
+import { whenIdle } from '@/lib/client-only';
 import { filmAt } from '../film';
-import { perfConfig } from '../perf/flags';
+import { isPhone, perfConfig, perfOn } from '../perf/flags';
 import { monitor } from '../perf/monitor';
 import fullscreenVert from '../shaders/fullscreen.vert.glsl?raw';
 import worldsFrag from '../shaders/worlds.frag.glsl?raw';
@@ -44,6 +47,7 @@ import { orbit, S4, storyCurves, storyParam, storyStage } from '../story';
 import { Notes, NOTE_ANCHORS } from './notes';
 import { Plinths, PLINTH } from './plinths';
 import { PourOverlay } from './pour';
+import { AdaptiveDpr, FrameScheduler } from './frame-scheduler';
 import { Sweeps } from './sweep';
 import type { BottlePose } from './night-bottle';
 import { useWorldEnvironment } from './world-env';
@@ -57,6 +61,8 @@ declare global {
 RectAreaLightUniformsLib.init();
 
 const SEAM = { rest: 0.5, open: 0.04 } as const;
+/** 'warm' mount stages: 1 box, 2 sweeps + plinths, 3 floor; then the bottles */
+const STAGES = 3;
 const REST_TURN = (18 * Math.PI) / 180;
 const AWAY_TURN = (22 * Math.PI) / 180;
 const FOCUS_TURN = (6 * Math.PI) / 180;
@@ -226,14 +232,37 @@ function SceneStudio() {
 function Night({
     store,
     tier,
+    onWarm,
 }: {
     store: NightStore;
     tier: Exclude<NightTier, 'low'>;
+    /** the scene's programs are linked: the frame loop may start */
+    onWarm: () => void;
 }) {
     const backdrop = useWorldsBackdrop(store);
-    const men = useWorldEnvironment('men');
-    const women = useWorldEnvironment('women');
-    const label = useLabel();
+    const gl0 = useThree((s) => s.gl);
+    // one PMREM generator for both worlds: its cubemap shader compiles once
+    const pmrem = useMemo(() => new PMREMGenerator(gl0), [gl0]);
+    useEffect(() => () => pmrem.dispose(), [pmrem]);
+    const men = useWorldEnvironment('men', pmrem);
+    const women = useWorldEnvironment('women', pmrem);
+    // 'half': phones get the print at 512 × 1024 (textures ≤ 1024)
+    const rawLabel = useLabel(perfOn('half') && isPhone() ? 0.5 : 1);
+    // 'warm': the scene mounts in stages, one idle task each (one React commit of the whole
+    // tree was a 300 ms task on a 4× CPU phone profile); nothing draws until all of it is
+    // compiled. The bottles come last, once their studios are pre-filtered too.
+    const [stage, setStage] = useState(perfOn('warm') ? 0 : STAGES);
+    useEffect(() => {
+        if (stage >= STAGES) {
+            return;
+        }
+
+        return whenIdle(() => setStage(stage + 1), 400);
+    }, [stage]);
+    const label =
+        !perfOn('warm') || (men.uv && women.uv && stage >= STAGES)
+            ? rawLabel
+            : null;
     const size = useThree((s) => s.size);
     const camera = useThree((s) => s.camera) as PerspectiveCamera;
     const invalidate = useThree((s) => s.invalidate);
@@ -263,10 +292,11 @@ function Night({
         cam: new Vector3(),
         look: new Vector3(),
     });
+    const frameloop = useThree((s) => s.frameloop);
     useEffect(() => {
         motion.current.warm = 6;
         invalidate();
-    }, [label, invalidate]);
+    }, [label, invalidate, frameloop]);
     const floorMesh = useRef<Mesh>(null);
     const menSide = store.rtl ? 1 : -1;
     const right: BottleGender = store.rtl ? 'men' : 'women';
@@ -319,11 +349,88 @@ function Night({
         }
     }, 0.75);
 
-    // compile the late scenes' programs up front (notes, plinths, pour appear only mid-scroll
-    // or on a click): a first appearance must never stall a frame
+    // Round 4 'warm': every program is compiled behind the SSR poster, before the canvas
+    // reports ready, in the variant the frames really use. The composer, the transmission
+    // buffer and the reflector all draw into render targets (linear output); compileAsync's
+    // default is the screen variant, so the late programs were compiled for nothing and
+    // re-linked on first use. The bottles stay hidden until their programs are linked
+    // (KHR_parallel_shader_compile: off the main thread where the GPU driver allows it).
     const scene = useThree((s) => s.scene);
+    const warmOn = perfOn('warm');
+    const [warmed, setWarmed] = useState(!warmOn);
     useEffect(() => {
-        if (!label) {
+        if (!label || !warmOn || warmed) {
+            return;
+        }
+        let alive = true;
+        const target = new WebGLRenderTarget(1, 1);
+        const shown: { visible: boolean }[] = [];
+        scene.traverse((o) => {
+            if (!o.visible) {
+                shown.push(o);
+                o.visible = true;
+            }
+        });
+        const previous = gl.getRenderTarget();
+        gl.setRenderTarget(target);
+        const compiled = gl.compileAsync(scene, camera).catch(() => undefined);
+        gl.setRenderTarget(previous);
+        for (const o of shown) {
+            o.visible = false;
+        }
+        void compiled.then(() => {
+            target.dispose();
+            if (alive) {
+                setWarmed(true);
+                onWarm();
+            }
+        });
+
+        return () => {
+            alive = false;
+        };
+    }, [label, warmOn, warmed, scene, gl, camera, onWarm]);
+    // the notes (1 800 particles, precomputed paths) are needed only mid-story: their setup
+    // runs on an idle frame after the first frame, never in the startup task. They hold no
+    // light (mounting a light later would recompile every lit program).
+    const [late, setLate] = useState(!warmOn);
+    useEffect(() => {
+        if (!warmed || late) {
+            return;
+        }
+
+        return whenIdle(() => setLate(true), 2500);
+    }, [warmed, late]);
+    useEffect(() => {
+        if (!late || !warmOn) {
+            return;
+        }
+        const id = requestAnimationFrame(() => {
+            const root = scene.getObjectByName('night-notes');
+            if (!root) {
+                return;
+            }
+            const target = new WebGLRenderTarget(1, 1);
+            const was = root.visible;
+            root.visible = true;
+            root.traverse((o) => {
+                o.visible = true;
+            });
+            const previous = gl.getRenderTarget();
+            gl.setRenderTarget(target);
+            void gl
+                .compileAsync(root, camera, scene)
+                .catch(() => undefined)
+                .finally(() => target.dispose());
+            gl.setRenderTarget(previous);
+            root.visible = was;
+        });
+
+        return () => cancelAnimationFrame(id);
+    }, [late, warmOn, scene, gl, camera]);
+    // without 'warm' (A/B baseline): the P01d behaviour, late roots only, screen variant
+    useEffect(() => {
+        if (!label || warmOn) {
             return;
         }
         let alive = true;
@@ -352,7 +459,7 @@ function Night({
         return () => {
             alive = false;
         };
-    }, [label, scene, gl, camera]);
+    }, [label, warmOn, scene, gl, camera]);
 
     useEffect(() => {
         // lab inspection hook (design lab only)
@@ -633,7 +740,7 @@ function Night({
         }
         if (window.__night) {
             window.__night.frames += 1;
-            if (label !== null && !window.__night.ready) {
+            if (label !== null && warmed && !window.__night.ready) {
                 window.__night.ready = true;
                 // the frame with the bottles is drawn after this callback: report after it
                 requestAnimationFrame(() => {
@@ -668,17 +775,20 @@ function Night({
                 height={3.2}
                 position={[0, 1.3, 3.2]}
             />
-            <AmorisBox store={store} />
-            <Sweeps store={store} />
+            {stage >= 1 && <AmorisBox store={store} />}
+            {stage >= 2 && <Sweeps store={store} />}
             <PourOverlay store={store} />
-            <Notes store={store} count={tier === 'high' ? 1800 : 450} />
-            <Plinths store={store} />
+            {late && (
+                <Notes store={store} count={tier === 'high' ? 1800 : 450} />
+            )}
+            {stage >= 2 && <Plinths store={store} />}
             {label && (
-                <>
+                <group visible={warmed}>
                     <NightBottle
                         gender="men"
                         tier={tier}
                         env={men.texture}
+                        envUv={men.uv}
                         label={label}
                         pose={poses.men}
                         buffer={tier === 'high' ? transmission.texture : null}
@@ -687,44 +797,47 @@ function Night({
                         gender="women"
                         tier={tier}
                         env={women.texture}
+                        envUv={women.uv}
                         label={label}
                         pose={poses.women}
                         buffer={tier === 'high' ? transmission.texture : null}
                     />
-                </>
+                </group>
             )}
-            <mesh
-                ref={floorMesh}
-                geometry={floor}
-                rotation={[-Math.PI / 2, 0, 0]}
-            >
-                {tier === 'high' ? (
-                    <MeshReflectorMaterial
-                        resolution={1024}
-                        blur={[400, 120]}
-                        mixBlur={0.8}
-                        mixStrength={4}
-                        mirror={0.85}
-                        roughness={0.7}
-                        depthScale={0}
-                        // the reflection is multiplied by this colour and the ambient fill:
-                        // a near-black floor cannot show it
-                        color={tokenColor('--ivory-50').multiplyScalar(0.2)}
-                        metalness={0}
-                        transparent
-                        alphaMap={floorAlpha}
-                    />
-                ) : (
-                    <meshStandardMaterial
-                        color={tokenColor('--navy-950')}
-                        roughness={0.35}
-                        metalness={0.3}
-                        envMap={men.texture}
-                        transparent
-                        alphaMap={floorAlpha}
-                    />
-                )}
-            </mesh>
+            {stage >= 3 && (
+                <mesh
+                    ref={floorMesh}
+                    geometry={floor}
+                    rotation={[-Math.PI / 2, 0, 0]}
+                >
+                    {tier === 'high' ? (
+                        <MeshReflectorMaterial
+                            resolution={1024}
+                            blur={[400, 120]}
+                            mixBlur={0.8}
+                            mixStrength={4}
+                            mirror={0.85}
+                            roughness={0.7}
+                            depthScale={0}
+                            // the reflection is multiplied by this colour and the ambient fill:
+                            // a near-black floor cannot show it
+                            color={tokenColor('--ivory-50').multiplyScalar(0.2)}
+                            metalness={0}
+                            transparent
+                            alphaMap={floorAlpha}
+                        />
+                    ) : (
+                        <meshStandardMaterial
+                            color={tokenColor('--navy-950')}
+                            roughness={0.35}
+                            metalness={0.3}
+                            envMap={men.uv ?? men.texture}
+                            transparent
+                            alphaMap={floorAlpha}
+                        />
+                    )}
+                </mesh>
+            )}
         </>
     );
 }
@@ -781,23 +894,39 @@ type Props = { store: NightStore; tier: Exclude<NightTier, 'low'> };
 
 export default function NightScene({ store, tier }: Props) {
     const high = tier === 'high';
+    // 'warm': nothing renders until every program is linked (behind the SSR poster / S0
+    // cover); the first frame then only links the post-processing passes
+    const [warmed, setWarmed] = useState(!perfOn('warm'));
+    // 'cap': phones and MID run on the capped scheduler (frameloop "never" + advance)
+    const capped = perfOn('cap') && (isPhone() || !high);
+    // 'dpr': 1.5 at most on phones (1.75 on HIGH desktops), adaptive below that
+    const dprMax = Math.min(
+        window.devicePixelRatio,
+        high && !isPhone() ? 1.75 : 1.5,
+    );
+    // 'pdb': only the poster/still capture reads the canvas back (?capture=1)
+    const capture = new URLSearchParams(location.search).has('capture');
 
     return (
         <Canvas
-            frameloop="demand"
-            dpr={high ? [1, 1.75] : [1, 1.5]}
+            frameloop={capped || !warmed ? 'never' : 'demand'}
+            dpr={perfOn('dpr') ? dprMax : high ? [1, 1.75] : [1, 1.5]}
             gl={{
                 antialias: false,
                 alpha: false,
                 powerPreference: 'high-performance',
                 toneMapping: NoToneMapping,
-                preserveDrawingBuffer: true,
+                preserveDrawingBuffer: !perfOn('pdb') || capture,
             }}
-            camera={{ fov: 26, near: 0.05, far: 80, position: [0, 1.55, 9.5] }}
+            // near 0.25 (was 0.05): depth precision at S4 distance; the closest shot (S1
+            // top-down over the stamp) stays ≥ 2.3 units away
+            camera={{ fov: 26, near: 0.25, far: 80, position: [0, 1.55, 9.5] }}
             aria-hidden
         >
-            <Night store={store} tier={tier} />
+            <Night store={store} tier={tier} onWarm={() => setWarmed(true)} />
             <Post store={store} high={high} />
+            {capped && warmed && <FrameScheduler />}
+            {perfOn('dpr') && <AdaptiveDpr max={dprMax} />}
             {perfConfig().debug && <PerfProbe />}
         </Canvas>
     );

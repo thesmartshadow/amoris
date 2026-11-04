@@ -62,9 +62,10 @@ export function PourOverlay({ store }: { store: NightStore }) {
             return;
         }
         const u = material.uniforms;
-        // once the collection is cut in underneath (the same ombré), the overlay dissolves with
-        // the rising clear end, so the bottle fades in instead of popping
-        u.uFadeAll.value = store.phase === 'collection' ? pour.clear : 0;
+        // round 4: the clear end rises in full view; only after it has landed does the overlay
+        // hand over (200 ms) to the identical header underneath. Dissolving it during the
+        // rise (as before) hid the rise: the director saw "unchanged navy, then the page".
+        u.uFadeAll.value = pour.fade;
         u.uResolution.value.set(size.width, size.height);
         u.uFront.value = pour.front;
         u.uClear.value = pour.clear;

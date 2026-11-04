@@ -1,5 +1,29 @@
 [
   {
+    "time": "2026-11-04 03:33",
+    "caption": "Milestone 6 — mobile: stacked scroll-snap variant (390, right) next to the tap-to-expand variant (milestone 2). Static AVIF stills only; no canvas on mobile. Fixed: the dieline svg's 1000px intrinsic width caused horizontal overflow at 390.",
+    "images": [
+      "20261104-033359-0-m6-mobile-390.png",
+      "20261104-033359-1-mobile-strip.png"
+    ]
+  },
+  {
+    "time": "2026-11-04 03:33",
+    "caption": "Milestone 5 — cards: ombré backdrop by gender, foil sheen at 27°, image lift 1.03, quick add revealed on hover/focus (always on touch); add to cart flies the bottle to the bag and ticks the count; the title opens the product through a View Transition (Inertia v3 viewTransition).",
+    "images": [
+      "20261104-033359-0-m5-cards-1440.png",
+      "20261104-033359-1-m5-cards-390.png"
+    ]
+  },
+  {
+    "time": "2026-11-04 03:33",
+    "caption": "Milestone 4 — scroll story: the spine line grows with page progress (start gutter), openers draw their dieline ├──┤ + index, rows stagger in, and the ombré pours into the AMORIS collection (clip-path, scrubbed; no pins).",
+    "images": [
+      "20261104-033359-0-m4-story-1440.png",
+      "20261104-033359-1-m4-story-390.png"
+    ]
+  },
+  {
     "time": "2026-11-04 03:18",
     "caption": "Milestone 3 — the unboxing intro (≤1.8 s, once per session, any input skips): monogram drawn in foil (GSAP DrawSVG) → the box opens along the spine → the halves part → the bottles rise. Frames at 0.55 / 1.0 / 1.35 s (EN 1440) and 1.0 s (AR 390). The cover is set before first paint; the hero copy paints underneath.",
     "images": [

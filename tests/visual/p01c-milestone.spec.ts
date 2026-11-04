@@ -13,6 +13,14 @@ for (const { w, h, url } of shots) {
     test(`${name} ${w}`, async ({ page }) => {
         test.setTimeout(120_000);
         await page.setViewportSize({ width: w, height: h });
+        page.on('pageerror', (e) =>
+            console.log(`[${w}] pageerror: ${e.message}`),
+        );
+        page.on('console', (m) => {
+            if (m.type() === 'error') {
+                console.log(`[${w}] console: ${m.text()}`);
+            }
+        });
         await page.goto(url);
         await page.evaluate(() => document.fonts.ready);
         if (process.env.WAIT_BOTTLE) {
@@ -25,6 +33,22 @@ for (const { w, h, url } of shots) {
             );
         }
         await page.waitForTimeout(Number(process.env.SETTLE ?? 2500));
+        // optional: scroll a heading to the given viewport fraction (scroll story frames)
+        const scrollTo = process.env.SCROLL_TO;
+        if (scrollTo) {
+            await page
+                .getByRole('heading', { name: scrollTo })
+                .first()
+                .evaluate(
+                    (el, at) => {
+                        const top =
+                            el.getBoundingClientRect().top + window.scrollY;
+                        window.scrollTo({ top: top - window.innerHeight * at });
+                    },
+                    Number(process.env.SCROLL_AT ?? 0.15),
+                );
+            await page.waitForTimeout(1500);
+        }
         // optional interaction before the shot: HOVER / TAP = accessible name of a heading / button
         const hover = w > 1000 ? process.env.HOVER : undefined;
         if (hover) {
@@ -35,6 +59,22 @@ for (const { w, h, url } of shots) {
         if (tap) {
             await page.getByRole('button', { name: tap }).first().click();
             await page.waitForTimeout(900);
+        }
+        if (process.env.DEBUG_SHOT) {
+            console.log(
+                await page.evaluate(() =>
+                    JSON.stringify({
+                        y: window.scrollY,
+                        h: document.documentElement.scrollHeight,
+                        w: window.innerWidth,
+                        intro: document.documentElement.dataset.intro,
+                        at: document
+                            .elementFromPoint(195, 400)
+                            ?.outerHTML.slice(0, 160),
+                        text: document.body.innerText.length,
+                    }),
+                ),
+            );
         }
         await page.screenshot({
             path: `storage/playwright/milestones/${name}-${w}.png`,

@@ -109,12 +109,16 @@ export function SectionOpener({
                     {index}
                 </span>
             </span>
-            <span aria-hidden="true" className={cn('flex items-center', ink)}>
+            <span
+                aria-hidden="true"
+                className={cn('flex min-w-0 items-center', ink)}
+            >
                 <Tick />
                 <svg
                     viewBox="0 0 1000 12"
                     preserveAspectRatio="none"
-                    className="h-3 min-w-0 flex-1"
+                    // without w-full the viewBox gives the svg a 1000px intrinsic width (overflow at 390)
+                    className="h-3 w-full min-w-0 flex-1"
                 >
                     <path
                         data-dieline=""

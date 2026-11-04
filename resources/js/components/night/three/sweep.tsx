@@ -2,7 +2,7 @@
 // card, lit by one spotlight per world, so the clear base and the ombré read against lit
 // card. Its edges dissolve into the backdrop through an alpha map; it fades in with the
 // worlds at the end of the unboxing.
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import {
     CanvasTexture,
@@ -74,6 +74,8 @@ function softEdges(): CanvasTexture {
 }
 
 export function Sweeps({ store }: { store: NightStore }) {
+    const size = useThree((st) => st.size);
+    const phone = size.width / size.height < 0.8;
     const menSide = store.rtl ? 1 : -1;
     const spotMen = useRef<SpotLight>(null);
     const spotWomen = useRef<SpotLight>(null);
@@ -166,6 +168,12 @@ export function Sweeps({ store }: { store: NightStore }) {
                 CARD.y + lift,
                 cardZ,
             );
+            // phones (critic r4 D4): on MID the glass is nearly clear, so the card's lit
+            // band showed through and beside the base as a beige smear; the coating reads
+            // without it there, so S2 on phones has no card (S4 keeps it)
+            if (card) {
+                card.visible = !(phone && !inS4);
+            }
             target.position.set(side * x, 0.45 + lift, cardZ);
             target.updateMatrixWorld();
             if (spot) {
@@ -175,6 +183,9 @@ export function Sweeps({ store }: { store: NightStore }) {
                     (inS4 ? S4.centre.z : 0) + 3.0,
                 );
                 spot.intensity = 38 * lights;
+                // S4 (director r4): a harder edge, so the lit card reads as a card, not as a
+                // soft glow blob either side of the bottle
+                spot.penumbra = inS4 ? 0.35 : 1;
             }
         }
     });

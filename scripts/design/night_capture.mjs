@@ -309,9 +309,13 @@ async function screencast(name, script) {
         const file = join(dir, `${String(frames.length).padStart(5, '0')}.jpg`);
         writeFileSync(file, Buffer.from(f.data, 'base64'));
         frames.push({ file, t: f.metadata.timestamp });
-        await cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => undefined);
+        await cdp
+            .send('Page.screencastFrameAck', { sessionId: f.sessionId })
+            .catch(() => undefined);
     });
-    await page.goto(`${BASE}/${locale}/design-lab/night?tier=${tier}&film=1`);
+    await page.goto(
+        `${BASE}/${locale}/design-lab/night?tier=${tier}&film=1&clean=1`,
+    );
     await cdp.send('Page.startScreencast', {
         format: 'jpeg',
         quality: 88,
@@ -336,8 +340,28 @@ async function screencast(name, script) {
     writeFileSync(listFile, list);
     const file = join(OUT, `${name}.webm`);
     const { execFileSync } = await import('node:child_process');
-    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', listFile, '-vf', 'fps=60', '-c:v', 'libvpx', '-b:v', '6M', file]);
-    writeFileSync(join(OUT, `${name}.marks.json`), JSON.stringify(marks, null, 2));
+    execFileSync('ffmpeg', [
+        '-loglevel',
+        'error',
+        '-y',
+        '-f',
+        'concat',
+        '-safe',
+        '0',
+        '-i',
+        listFile,
+        '-vf',
+        'fps=60',
+        '-c:v',
+        'libvpx',
+        '-b:v',
+        '6M',
+        file,
+    ]);
+    writeFileSync(
+        join(OUT, `${name}.marks.json`),
+        JSON.stringify(marks, null, 2),
+    );
     console.log(file, frames.length, 'frames', JSON.stringify(marks));
     await browser.close();
 }
@@ -402,7 +426,9 @@ async function tabCapture(name, script) {
     await browser.close();
 }
 
-const run = { gpu, frames, shot, video, tabCapture, story, poster, stills }[mode];
+const run = { gpu, frames, shot, video, tabCapture, story, poster, stills }[
+    mode
+];
 if (!run) {
     console.error(
         'usage: gpu | frames <name> <from> <to> | shot <name> <path> | video <name> <journey>',

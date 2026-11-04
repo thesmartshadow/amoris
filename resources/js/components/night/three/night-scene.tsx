@@ -12,7 +12,7 @@ import {
     Vignette,
 } from '@react-three/postprocessing';
 import { BlendFunction, ToneMappingMode } from 'postprocessing';
-import type { NoiseEffect, VignetteEffect } from 'postprocessing';
+import type { BloomEffect, NoiseEffect, VignetteEffect } from 'postprocessing';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
     CanvasTexture,
@@ -39,7 +39,7 @@ import { isPhone, perfConfig, perfOn } from '../perf/flags';
 import { monitor } from '../perf/monitor';
 import fullscreenVert from '../shaders/fullscreen.vert.glsl?raw';
 import worldsFrag from '../shaders/worlds.frag.glsl?raw';
-import { COLLECTION_HEADER } from '../store';
+import { COLLECTION_HEADER, collectionHeader } from '../store';
 import type { NightStore, NightTier } from '../store';
 import { AmorisBox, BOX, BOX_WIDTH } from './box';
 import { NightBottle, restPose } from './night-bottle';
@@ -49,6 +49,7 @@ import { Plinths, PLINTH } from './plinths';
 import { PourOverlay } from './pour';
 import { AdaptiveDpr, FrameScheduler } from './frame-scheduler';
 import { Sweeps } from './sweep';
+import { inverseNeutral } from './tone';
 import type { BottlePose } from './night-bottle';
 import { useWorldEnvironment } from './world-env';
 
@@ -161,8 +162,13 @@ function restFraming(width: number, height: number, rtl: boolean): Rest {
         width: 2 * dist * t * aspect,
         collPos: new Vector3(0, 0.9, collDist),
         collTarget: new Vector3(0, 0.6, 0),
-        // phones: the header is too narrow for bottle + title; the bottle stays out of frame
-        collX: phone ? 99 : (rtl ? -1 : 1) * collDist * t * aspect * 0.42,
+        // phones (round 4, critic r4 D7): the bottle stays in the 55 svh header, at the end
+        // side beside the title (the pour's shared object survives the page change)
+        collX:
+            (rtl ? -1 : 1) *
+            (phone
+                ? collDist * t * aspect - 0.7
+                : collDist * t * aspect * 0.42),
     };
 }
 
@@ -187,7 +193,10 @@ function useWorldsBackdrop(store: NightStore) {
                     uCollection: { value: 0 },
                     uCollectionMen: { value: 0 },
                     uHeader: { value: COLLECTION_HEADER },
-                    uIvory50: { value: tokenColor('--ivory-50') },
+                    // the paper under a collection header: tone-mapped back onto the token
+                    uIvory50: {
+                        value: inverseNeutral(tokenColor('--ivory-50')),
+                    },
                     uNavy950: { value: tokenColor('--navy-950') },
                     uNavy900: { value: tokenColor('--navy-900') },
                     uNavy600: { value: tokenColor('--navy-600') },
@@ -495,6 +504,7 @@ function Night({
             store.phase === 'worlds' && (store.story > 0.001 || store.s4 > 0);
         const stage = storyStage(store.story);
         u.uResolution.value.set(size.width, size.height);
+        u.uHeader.value = collectionHeader(size.width);
 
         // camera: crane off the stamp → dolly into the rest framing (S1), then rest (S2)
         if (filming) {
@@ -542,15 +552,27 @@ function Night({
             camera.updateProjectionMatrix();
             camera.lookAt(m.look);
         } else {
-            // the collection shot is cut to under the pour's cover (never seen moving)
+            // round 4: during a pour the camera travels to the collection shot (the chosen
+            // bottle now stays visible above the cover, so a cut would show); at rest it holds
             const coll = store.phase === 'collection';
+            const toPos = coll ? rest.collPos : rest.pos;
+            const toLook = coll ? rest.collTarget : rest.target;
+            if (store.pour) {
+                const k = 1 - Math.exp(-dt / 0.28);
+                m.cam.lerp(toPos, k);
+                m.look.lerp(toLook, k);
+                if (m.cam.distanceTo(toPos) > 1e-3) {
+                    invalidate();
+                }
+            } else {
+                m.cam.copy(toPos);
+                m.look.copy(toLook);
+            }
             camera.up.set(0, 1, 0);
-            camera.position.copy(coll ? rest.collPos : rest.pos);
+            camera.position.copy(m.cam);
             camera.fov = rest.fov;
             camera.updateProjectionMatrix();
-            camera.lookAt(coll ? rest.collTarget : rest.target);
-            m.cam.copy(camera.position);
-            m.look.copy(coll ? rest.collTarget : rest.target);
+            camera.lookAt(m.look);
         }
         u.uCollection.value = store.phase === 'collection' ? 1 : 0;
         u.uCollectionMen.value = store.collection === 'men' ? 1 : 0;
@@ -634,7 +656,9 @@ function Night({
             }
             if (store.phase === 'collection') {
                 const chosen = store.collection === g;
-                pose.immediate = true;
+                // arriving by a pour, the chosen bottle travels (damped) from the centre to its
+                // header place; a direct load or the other bottle just stands there
+                pose.immediate = !(store.pour && chosen);
                 pose.x = chosen ? rest.collX : side * 6;
                 pose.y = 0;
                 pose.z = 0;
@@ -851,8 +875,13 @@ function Night({
 function Post({ store, high }: { store: NightStore; high: boolean }) {
     const vignette = useRef<VignetteEffect>(null);
     const noise = useRef<NoiseEffect>(null);
+    const bloom = useRef<BloomEffect>(null);
     useFrame(() => {
         const paper = store.phase === 'collection' ? 0 : 1;
+        // round 4: no bloom on paper (its tone-mapped-back ivory sits above 1.0)
+        if (bloom.current) {
+            bloom.current.intensity = (high ? 0.45 : 0.35) * paper;
+        }
         if (vignette.current) {
             vignette.current.darkness = 0.55 * paper;
         }
@@ -867,6 +896,7 @@ function Post({ store, high }: { store: NightStore; high: boolean }) {
             resolutionScale={high ? 1 : 0.5}
         >
             <Bloom
+                ref={bloom}
                 mipmapBlur
                 luminanceThreshold={1}
                 intensity={high ? 0.45 : 0.35}
@@ -927,6 +957,8 @@ export default function NightScene({ store, tier }: Props) {
             // top-down over the stamp) stays ≥ 2.3 units away
             camera={{ fov: 26, near: 0.25, far: 80, position: [0, 1.55, 9.5] }}
             aria-hidden
+            // round 4 (critic r4 N3): any pixel nothing draws is the night, not black
+            onCreated={({ gl }) => gl.setClearColor(tokenColor('--navy-950'))}
         >
             <Night store={store} tier={tier} onWarm={() => setWarmed(true)} />
             <Post store={store} high={high} />

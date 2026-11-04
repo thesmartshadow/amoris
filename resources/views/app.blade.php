@@ -80,6 +80,13 @@
                 }
 
 
+                /* round 4 (critic r4 N6): focus and anchors never land under the fixed header or
+                   the phone thumb bar */
+                html {
+                    scroll-padding-top: 6rem;
+                    scroll-padding-bottom: 5rem;
+                }
+
                 /* the canvas cross-fades in over the SSR poster once its first complete frame is drawn */
                 [data-night-canvas] {
                     opacity: 0;

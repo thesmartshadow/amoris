@@ -68,7 +68,9 @@ export function storyCurves(
         [new Vector3(1.4 * mirror, 2.3, 2.2), new Vector3(0, 2.1, 0)],
         [new Vector3(-0.2 * mirror, 1.6, 3.6), new Vector3(0, 1.2, 0)],
         [new Vector3(-1.6 * mirror, 0.5, 1.9), new Vector3(0, 0.3, 0)],
-        [new Vector3(0, 2.5, 7.2), new Vector3(0, 2.45, 0)],
+        // round 4: further back and higher, so the monogram's apex frame clears the fixed
+        // store header (it was cut under it)
+        [new Vector3(0, 2.6, 8.4), new Vector3(0, 2.55, 0)],
         [s4Start, S4.centre.clone()],
     ];
     // phone: every story key further out and wider (fov 32), labels below the bottle

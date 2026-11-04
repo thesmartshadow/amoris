@@ -9,6 +9,7 @@ uniform float uClear;
 uniform float uDim;
 uniform float uHeader;     // header height as a fraction of the viewport
 uniform float uFadeAll;    // collection cut in underneath (same ombré): the overlay dissolves
+uniform float uAlphaMul;   // round 4: the objects pass fades off the chosen bottle (1 − show)
 uniform vec3 uTop;         // gender-950
 uniform vec3 uMid;         // gender-900
 uniform vec3 uFoil;
@@ -31,9 +32,10 @@ void main() {
 
     vec3 field = mix(uTop, uMid, smoothstep(0.0, 0.3 * uHeader, yt));
     // the clear end rising: opaque above a, clear below b
-    float a = mix(1.2, 0.62 * uHeader, uClear);
-    float m = mix(1.25, 0.73 * uHeader, uClear);
-    float b = mix(1.3, 0.86 * uHeader, uClear);
+    // round 4: the stops start just below the screen edge, so the whole rise is on screen
+    float a = mix(1.0, 0.62 * uHeader, uClear);
+    float m = mix(1.04, 0.73 * uHeader, uClear);
+    float b = mix(1.08, 0.86 * uHeader, uClear);
     float alpha = yt < m ? 1.0 - 0.55 * smoothstep(a, m, yt) : 0.45 * (1.0 - smoothstep(m, b, yt));
     alpha *= inside;
 
@@ -44,8 +46,8 @@ void main() {
 
     // outside the pour, the world dims
     if (inside > 0.5 || line > 0.01) {
-        gl_FragColor = vec4(col, alpha * (1.0 - uFadeAll));
+        gl_FragColor = vec4(col, alpha * (1.0 - uFadeAll) * uAlphaMul);
     } else {
-        gl_FragColor = vec4(0.0, 0.0, 0.0, uDim);
+        gl_FragColor = vec4(0.0, 0.0, 0.0, uDim * uAlphaMul);
     }
 }

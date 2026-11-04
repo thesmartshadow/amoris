@@ -30,7 +30,15 @@ export function playPour({
     visited,
     onReveal,
 }: PourOptions): () => void {
-    const pour: Pour = { to, sweep: 0, dim: 0, front: 0, clear: 0, fade: 0 };
+    const pour: Pour = {
+        to,
+        sweep: 0,
+        dim: 0,
+        front: 0,
+        clear: 0,
+        fade: 0,
+        show: 0,
+    };
     const fromWorlds = store.phase === 'worlds';
     store.pour = pour;
     store.phase = 'pour';
@@ -45,24 +53,20 @@ export function playPour({
         },
     });
     if (leaving) {
+        // round 4: words leave whole (lift + fade), never clipped mid-glyph: a moving clip
+        // showed dots without their letters (director r4)
         const words = leaving.querySelectorAll(
             '[data-night-word], [data-night-cue]',
         );
         tl.to(
             words,
             {
-                clipPath: 'inset(-0.4em -0.1em calc(100% + 0.4em) -0.1em)',
-
+                y: '-0.3em',
+                opacity: 0,
                 duration: 0.22,
                 ease: 'power2.in',
                 stagger: 0.04,
             },
-            0,
-        );
-        // the fade finishes at 60 % of the clip: dots and marks never outlive their letters
-        tl.to(
-            words,
-            { opacity: 0, duration: 0.13, ease: 'power1.in', stagger: 0.04 },
             0,
         );
     }
@@ -71,9 +75,12 @@ export function playPour({
     }
     tl.to(pour, { dim: 0.45, duration: 0.4, ease: 'power1.inOut' }, 0.25);
     tl.to(pour, { front: 1.15, duration: 0.55, ease: 'power2.inOut' }, 0.45);
-    // covered: wait for the visit if it is still running, then cut the scene underneath
+    // round 4 (director r4): the visit starts as the front starts to fall (the leaving page
+    // is hidden, the arriving one clipped), so it is in by the time the front lands and the
+    // clear end rises on that very frame — no dead navy hold
+    tl.call(visit, [], 0.45);
+    // covered: wait for the visit only if it is still running, then cut the scene underneath
     tl.addPause(1.0, () => {
-        visit();
         void visited.then(() => {
             store.phase = to === 'night' ? 'worlds' : 'collection';
             store.collection = to === 'night' ? null : to;
@@ -82,6 +89,9 @@ export function playPour({
     });
     tl.to(pour, { dim: 0, duration: 0.4, ease: 'power1.inOut' }, 1.0);
     tl.to(pour, { clear: 1, duration: 0.7, ease: 'power3.out' }, 1.0);
+    // the chosen bottle emerges above the cover as the clear end rises (it travels to its
+    // header place meanwhile, damped) — the shared object never vanishes into a late fade
+    tl.to(pour, { show: 1, duration: 0.35, ease: 'power2.out' }, 1.0);
     tl.call(onReveal, [], 1.15);
     // the risen ombré IS the collection header: hand over to the scene's identical one
     tl.to(pour, { fade: 1, duration: 0.2, ease: 'none' }, 1.7);
@@ -92,8 +102,9 @@ export function playPour({
     };
 }
 
-/** Round 4 — back/forward (history) visits: the page is already there, so only the pour's
- *  second half plays: covered → the clear end rises → hand-over to the identical header. */
+/** Round 4 — back/forward (history) arrivals: the restored page is already there, so only
+ *  the pour's second half plays on the surviving canvas: covered → the clear end rises (the
+ *  chosen bottle emerging) → hand-over to the identical header. */
 export function playArrival(
     store: NightStore,
     to: BottleGender | 'night',
@@ -105,6 +116,7 @@ export function playArrival(
         front: 1.15,
         clear: 0,
         fade: 0,
+        show: 0,
     };
     store.pour = pour;
     store.phase = to === 'night' ? 'worlds' : 'collection';
@@ -119,6 +131,7 @@ export function playArrival(
     });
     tl.to(pour, { dim: 0, duration: 0.4, ease: 'power1.inOut' }, 0);
     tl.to(pour, { clear: 1, duration: 0.7, ease: 'power3.out' }, 0);
+    tl.to(pour, { show: 1, duration: 0.35, ease: 'power2.out' }, 0);
     tl.to(pour, { fade: 1, duration: 0.2, ease: 'none' }, 0.7);
 
     return () => {

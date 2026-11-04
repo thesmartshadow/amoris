@@ -190,7 +190,9 @@ export function NightBottle({
                 vertexShader: glassMidVert,
                 fragmentShader: glassMidFrag,
                 transparent: true,
-                depthWrite: false,
+                // round 4: the body writes depth (drawn after the inner parts, renderOrder 1),
+                // so the pour's objects pass can let the bottle emerge above the cover on MID
+                depthWrite: true,
                 uniforms: {
                     uEnv: { value: env },
                     uIor: { value: 1.5 },

@@ -38,6 +38,13 @@ function rand(i: number, k: number) {
     return a - Math.floor(a);
 }
 
+/** the heart group's colour per story bottle (gender-600, lifted) */
+function heartColour(gender: 'men' | 'women') {
+    return tokenColor(
+        gender === 'men' ? '--navy-600' : '--wine-600',
+    ).multiplyScalar(1.8);
+}
+
 function build(count: number, gender: 'men' | 'women') {
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     path.setAttribute('d', monogram.d);
@@ -46,9 +53,7 @@ function build(count: number, gender: 'men' | 'women') {
     const scale = MONO.height / vbH;
     const colours = {
         top: tokenColor('--foil-300'),
-        heart: tokenColor(
-            gender === 'men' ? '--navy-600' : '--wine-600',
-        ).multiplyScalar(1.8),
+        heart: heartColour(gender),
         base: tokenColor('--foil-600'),
     };
     const pos = new Float32Array(count * 3);
@@ -56,6 +61,7 @@ function build(count: number, gender: 'men' | 'women') {
     const ctrl = new Float32Array(count * 3);
     const delay = new Float32Array(count);
     const colour = new Float32Array(count * 3);
+    const hearts: number[] = [];
     for (let i = 0; i < count; i++) {
         const pt = path.getPointAtLength((i / count) * total);
         const x = (pt.x - vbW / 2) * scale;
@@ -85,6 +91,9 @@ function build(count: number, gender: 'men' | 'women') {
             i * 3,
         );
         delay[i] = { base: 0, heart: 0.1, top: 0.2 }[group] + rand(i, 7) * 0.15;
+        if (group === 'heart') {
+            hearts.push(i);
+        }
         const c = colours[group];
         colour.set([c.r, c.g, c.b], i * 3);
     }
@@ -103,20 +112,21 @@ function build(count: number, gender: 'men' | 'women') {
         new Vector3(-w, MONO.bottom + MONO.height + 0.07, MONO.z),
     ]);
 
-    return { geo, frame };
+    return { geo, frame, hearts };
 }
 
 export function Notes({ store, count }: { store: NightStore; count: number }) {
     const gl = useThree((s) => s.gl);
     const points = useRef<Points>(null);
     const frameLine = useRef<LineLoop>(null);
-    const gender = store.storyGender;
     const parts = useMemo(() => {
-        const { geo, frame } = build(count, gender);
+        const { geo, frame, hearts } = build(count, 'men');
 
         return {
             geo,
             frame,
+            hearts,
+            built: 'men' as 'men' | 'women',
             frameMat: new LineBasicMaterial({
                 color: tokenColor('--foil-500'),
                 transparent: true,
@@ -135,7 +145,7 @@ export function Notes({ store, count }: { store: NightStore; count: number }) {
                 },
             }),
         };
-    }, [count, gender]);
+    }, [count]);
     useEffect(
         () => () => {
             parts.geo.dispose();
@@ -148,6 +158,17 @@ export function Notes({ store, count }: { store: NightStore; count: number }) {
 
     useFrame(() => {
         const n = store.phase === 'worlds' ? storyStage(store.story).notes : 0;
+        // round 4 (director r4): the heart notes follow the story bottle (they were built once
+        // from a stale gender: navy notes over the wine bottle)
+        if (parts.built !== store.storyGender) {
+            parts.built = store.storyGender;
+            const c = heartColour(parts.built);
+            const attr = parts.geo.getAttribute('aColor');
+            for (const i of parts.hearts) {
+                attr.setXYZ(i, c.r, c.g, c.b);
+            }
+            attr.needsUpdate = true;
+        }
         parts.mat.uniforms.uP.value = n;
         parts.mat.uniforms.uPixelRatio.value = gl.getPixelRatio();
         parts.frameMat.opacity = Math.max(0, (n - 0.85) / 0.15) * 0.8;

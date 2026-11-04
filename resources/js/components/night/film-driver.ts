@@ -51,8 +51,16 @@ export function playFilm(
         ? Array.from(root.querySelectorAll<HTMLElement>('[data-night-cue]'))
         : [];
     lockWidths(words, 560);
-    gsap.set([...words, ...cues], { clipPath: HIDDEN });
-    gsap.set(words, { y: '0.35em', fontWeight: 300, opacity: 0 });
+    // round 4 (director r4): the words' mask stays fixed and generous (marks never shaved);
+    // each word rises and fades in WHOLE, so no frame shows dots without their letters (a
+    // moving clip opened from the top: «رجالية» showed its dots alone at 4.2 s)
+    gsap.set(words, {
+        clipPath: SHOWN,
+        y: '0.6em',
+        fontWeight: 300,
+        opacity: 0,
+    });
+    gsap.set(cues, { clipPath: HIDDEN });
     gsap.set(cues, { y: 8 });
     // the inline styles hold the masks now: the CSS pre-paint state and its failsafe can go
     document.documentElement.dataset.night = 'playing';
@@ -90,16 +98,9 @@ export function playFilm(
         },
         at(FILM_CUES.headline),
     );
-    // the mask opens faster than the word rises (0.6 of it): dots and tails are never mid-cut
     tl.to(
         words,
-        { clipPath: SHOWN, duration: 0.42, ease: 'power2.out', stagger: 0.11 },
-        at(FILM_CUES.headline),
-    );
-    // marks (shadda, dots) sit above the letter bodies: fade in so they never show alone
-    tl.to(
-        words,
-        { opacity: 1, duration: 0.18, ease: 'none', stagger: 0.11 },
+        { opacity: 1, duration: 0.28, ease: 'power1.out', stagger: 0.11 },
         at(FILM_CUES.headline),
     );
     tl.to(

@@ -45,12 +45,17 @@ export function playPour({
             words,
             {
                 clipPath: 'inset(-0.4em -0.1em calc(100% + 0.4em) -0.1em)',
-                // fade with the clip: dots and marks never outlive their letters
-                opacity: 0,
+
                 duration: 0.22,
                 ease: 'power2.in',
                 stagger: 0.04,
             },
+            0,
+        );
+        // the fade finishes at 60 % of the clip: dots and marks never outlive their letters
+        tl.to(
+            words,
+            { opacity: 0, duration: 0.13, ease: 'power1.in', stagger: 0.04 },
             0,
         );
     }

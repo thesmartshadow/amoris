@@ -266,6 +266,9 @@ function Collection({
     );
 }
 
+const BRAND_LABEL =
+    'font-label text-[0.6875rem] tracking-[0.24em] text-foil-500 uppercase'; // design-ok: latin-only brand label
+
 /** S4 card on the field: the plinth is the picture; text on navy (SignatureCard is for paper). */
 function NightCard({ product }: { product: (typeof houseProducts)[number] }) {
     const t = useT();
@@ -285,12 +288,11 @@ function NightCard({ product }: { product: (typeof houseProducts)[number] }) {
             <p className="text-xs text-ivory-50/80">
                 ·{t(`store.collections.${product.gender}`)}·
             </p>
-            <p
-                lang="en"
-                dir="ltr"
-                className="font-label text-[0.6875rem] tracking-[0.24em] text-foil-500 uppercase" // design-ok: latin-only brand label
-            >
-                {product.brand}
+            {/* the Latin brand keeps its direction but aligns with the card's (RTL) start */}
+            <p className={BRAND_LABEL}>
+                <bdi lang="en" dir="ltr">
+                    {product.brand}
+                </bdi>
             </p>
             <h3 className="font-display text-lg leading-[1.4]">
                 <a
@@ -332,8 +334,11 @@ function Story({
     const t = useT();
     const { locale } = usePage().props;
     const lang = locale === 'ar' ? 'ar' : 'en';
+    // the notes follow the story bottle; without a canvas the stills show the men's bottle,
+    // so the notes must too (they are product facts, never mixed)
+    const noteGender: BottleGender = live ? storyGender : 'men';
     const house =
-        houseProducts.find((p) => p.gender === storyGender) ?? houseProducts[0];
+        houseProducts.find((p) => p.gender === noteGender) ?? houseProducts[0];
     const size = formatNumber(50, locale);
     // phones: the chapter text sits on a solid navy band across the width, never on the
     // bottle's print (the 3D fills the narrow frame)

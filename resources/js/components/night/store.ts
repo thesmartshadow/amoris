@@ -1,0 +1,37 @@
+// Shared, mutable state between the DOM and the night canvas. The DOM writes (pointer,
+// focus, phase), the scene reads every frame; nothing here re-renders React.
+import type { BottleGender } from '@/components/signature/three/materials';
+
+export type NightTier = 'high' | 'mid' | 'low';
+export type NightPhase = 'preload' | 'unbox' | 'worlds' | 'pour' | 'collection';
+
+export type NightStore = {
+    /** pointer in 0..1 (x from the left, y from the bottom); null when outside */
+    pointer: { x: number; y: number; vx: number; t: number } | null;
+    /** the world the person is pointing at or has focused */
+    focus: BottleGender | null;
+    phase: NightPhase;
+    /** S1 film time in seconds (driven by a GSAP timeline) */
+    film: number;
+    /** pour progress 0..1 and its gender */
+    pour: { progress: number; gender: BottleGender } | null;
+    /** scroll story progress 0..1 */
+    story: number;
+    /** start side is on the right (Arabic) */
+    rtl: boolean;
+    /** wakes the demand frame loop */
+    wake: () => void;
+};
+
+export function createNightStore(rtl: boolean): NightStore {
+    return {
+        pointer: null,
+        focus: null,
+        phase: 'worlds',
+        film: 0,
+        pour: null,
+        story: 0,
+        rtl,
+        wake: () => {},
+    };
+}

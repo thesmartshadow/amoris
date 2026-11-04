@@ -113,5 +113,9 @@
     "lab.dev.tier_low": "Light",
     "lab.dev.replay": "Replay the intro",
     "store.section.houses": "From world houses",
-    "lab.night.title": "AMORIS Night"
+    "lab.night.title": "AMORIS Night",
+    "lab.night.men.title": "Men's perfume in night navy.",
+    "lab.night.women.title": "Women's, in wine.",
+    "lab.night.men.cta": "Shop men's",
+    "lab.night.women.cta": "Shop women's"
 }

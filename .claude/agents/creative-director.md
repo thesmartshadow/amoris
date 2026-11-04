@@ -2,7 +2,7 @@
 name: creative-director
 description: Use on the P01d storyboard and on every cinematic build round (frame strips, video key frames, storyboard timings). Scores the experience 1–10 on seven axes for "wow" and brand uniqueness, names the 3 weakest moments with concrete fixes. Read-only. design-critic still checks defects separately.
 tools: Read, Glob, Grep, Bash
-model: fable
+model: opus
 effort: high
 color: orange
 ---

@@ -113,5 +113,9 @@
     "lab.dev.tier_low": "خفيفة",
     "lab.dev.replay": "أعد المقدمة",
     "store.section.houses": "من الدور العالمية",
-    "lab.night.title": "ليل أموريس"
+    "lab.night.title": "ليل أموريس",
+    "lab.night.men.title": "عطور رجالية بلون الليل،",
+    "lab.night.women.title": "ونسائية بلون العنّاب",
+    "lab.night.men.cta": "تسوّق الرجالي",
+    "lab.night.women.cta": "تسوّق النسائي"
 }

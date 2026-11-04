@@ -210,7 +210,7 @@ Rich choreography is allowed and **expected** on brand surfaces (home, collectio
 5. **Type moves like print.** Arabic headlines reveal **word by word** behind a mask (never split Arabic letters — joining must survive every frame); Latin may reveal per character. Variable-font weight may settle (e.g. 300 → 500) during the reveal. Text is real DOM, selectable, painted from the first frame for SSR/LCP and only *revealed* by masks.
 6. **Interruptible and skippable.** Any input skips the intro to its end state; scroll is never blocked; Escape/Tab always work. The page is fully usable before the film ends.
 7. **Liquid, not slime.** Wobble/seam/pour shaders are viscous and damped (high damping, low frequency); they come to rest within ~1.2 s.
-8. **Only compositor work in the DOM:** `transform`, `opacity`, `clip-path`, masks. Heavy work lives in WebGL.
+8. **Only compositor work in the DOM:** `transform`, `opacity`, `clip-path`, masks. Heavy work lives in WebGL. One exception: the hero headline's variable-font weight settle during its reveal (brief), with every word's width locked so it never shifts layout.
 
 **Tiers** (detected with `detect-gpu` + device signals, overridable by `?tier=`, dropped automatically on slow frames or context loss)
 | Tier | Who | What |

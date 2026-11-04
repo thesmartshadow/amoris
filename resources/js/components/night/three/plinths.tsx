@@ -35,9 +35,9 @@ export function Plinths({ store }: { store: NightStore }) {
             new MeshPhysicalMaterial({
                 color: tokenColor(token),
                 // the stripe at plinth scale and distance only shimmered (moiré): plain card
-                roughness: 0.55,
-                clearcoat: 0.6,
-                clearcoatRoughness: 0.12,
+                // matte card: the spot and the studio should not wash navy/ink/wine to greige
+                roughness: 0.6,
+                envMapIntensity: 0.4,
             });
         const targets = { men: new Object3D(), women: new Object3D() };
         targets.men.position.set(

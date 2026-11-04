@@ -8,6 +8,7 @@ uniform float uFront;
 uniform float uClear;
 uniform float uDim;
 uniform float uHeader;     // header height as a fraction of the viewport
+uniform float uFadeAll;    // collection cut in underneath (same ombré): the overlay dissolves
 uniform vec3 uTop;         // gender-950
 uniform vec3 uMid;         // gender-900
 uniform vec3 uFoil;
@@ -43,7 +44,7 @@ void main() {
 
     // outside the pour, the world dims
     if (inside > 0.5 || line > 0.01) {
-        gl_FragColor = vec4(col, alpha);
+        gl_FragColor = vec4(col, alpha * (1.0 - uFadeAll));
     } else {
         gl_FragColor = vec4(0.0, 0.0, 0.0, uDim);
     }

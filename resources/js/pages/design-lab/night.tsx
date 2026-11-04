@@ -179,6 +179,13 @@ function World({
                 data-night-cue=""
                 href={`/${locale}/design-lab/night/collection/${gender}`}
                 onClick={(e) => go(e, gender)}
+                onPointerEnter={(e) =>
+                    router.prefetch(
+                        e.currentTarget.href,
+                        {},
+                        { cacheFor: '30s' },
+                    )
+                }
                 onFocus={() => {
                     store.focus = gender;
                     store.wake();
@@ -197,7 +204,16 @@ function World({
 
 /** The collection a pour lands on: its ombré header is drawn by the canvas (the pour
  *  becomes it); paper below. Shop surface: calm motion only. */
-function Collection({ gender, go }: { gender: BottleGender; go: Go }) {
+function Collection({
+    gender,
+    go,
+    live,
+}: {
+    gender: BottleGender;
+    go: Go;
+    /** without a canvas (LOW / reduced) the header draws its own ombré over paper */
+    live: boolean;
+}) {
     const t = useT();
     const { locale } = usePage().props;
     const list = [
@@ -206,8 +222,22 @@ function Collection({ gender, go }: { gender: BottleGender; go: Go }) {
     ];
 
     return (
-        <div data-gender={gender}>
-            <header className="flex h-[78svh] flex-col justify-end gap-4 px-4 pb-[30svh] lg:px-12">
+        <div data-gender={gender} className={cn(!live && 'bg-ivory-50')}>
+            <header
+                className={cn(
+                    'flex h-[78svh] flex-col justify-end gap-4 px-4 pb-[30svh] lg:px-12',
+                    !live && 'relative ombre',
+                )}
+            >
+                {!live && (
+                    <img
+                        src={`/images/amoris/bottle-${gender}-front-640.avif`}
+                        alt=""
+                        width={640}
+                        height={1280}
+                        className="pointer-events-none absolute end-[8vw] bottom-[24svh] h-[46svh] w-auto max-lg:hidden"
+                    />
+                )}
                 <a
                     href={`/${locale}/design-lab/night`}
                     onClick={(e) => go(e, 'night')}
@@ -245,8 +275,16 @@ function NightCard({ product }: { product: (typeof houseProducts)[number] }) {
     return (
         <article
             data-gender={product.gender}
-            className="relative grid gap-1 border border-line-on-field bg-navy-950 p-4 text-ivory-50"
+            // §7 gender coding: the card takes its world's field, a --g-line top hairline and a
+            // text chip (colour is never the only signal)
+            className={cn(
+                'relative grid gap-1 border border-t-2 border-line-on-field border-t-(--g-line) p-4 text-ivory-50',
+                product.gender === 'women' ? 'bg-wine-950' : 'bg-navy-950',
+            )}
         >
+            <p className="text-xs text-ivory-50/80">
+                ·{t(`store.collections.${product.gender}`)}·
+            </p>
             <p
                 lang="en"
                 dir="ltr"
@@ -305,8 +343,12 @@ function Story({
         live &&
         typeof window !== 'undefined' &&
         window.matchMedia('(min-width: 1024px)').matches;
-    const block =
-        'absolute max-w-[min(26rem,80vw)] px-4 lg:px-12 max-lg:inset-x-0 max-lg:max-w-none max-lg:border-y max-lg:border-line-on-field max-lg:bg-navy-950 max-lg:py-5';
+    const block = cn(
+        'absolute max-w-[min(26rem,80vw)] px-4 max-lg:inset-x-0 max-lg:max-w-none max-lg:border-y max-lg:border-line-on-field max-lg:bg-navy-950 max-lg:py-5 lg:px-12',
+        // LOW / reduced: a navy band with the chapter's still at a readable size
+        !live &&
+            'lg:max-w-[min(36rem,45vw)] lg:border lg:border-line-on-field lg:bg-navy-950 lg:p-6',
+    );
     // LOW / reduced: no canvas — each chapter shows its still (rendered from the same camera keys)
     const still = (key: 'a' | 'b' | 'c' | 's4') =>
         live ? null : (
@@ -349,7 +391,13 @@ function Story({
                         ·{t('lab.night.story.b.meta', { size })}·
                     </p>
                 </div>
-                <div className={cn(block, 'start-0 top-[160vh]')}>
+                <div
+                    className={cn(
+                        block,
+                        // phones: below the monogram the notes build, never over it
+                        'start-0 top-[160vh] max-lg:top-[215vh]',
+                    )}
+                >
                     {still('c')}
                     <h2 className={heading}>{t('lab.night.story.c.title')}</h2>
                     <p className="text-base leading-[1.8] text-ivory-50/90">
@@ -419,12 +467,14 @@ function Story({
             >
                 <div className="absolute inset-x-0 top-[70vh] px-4 max-lg:border-y max-lg:border-line-on-field max-lg:bg-navy-950 max-lg:py-5 lg:px-12">
                     <div className="lg:mx-auto lg:max-w-4xl">{still('s4')}</div>
-                    <h2 id="night-collection" className={heading}>
-                        {t('lab.night.collection.title')}
-                    </h2>
-                    <p className="mb-8 text-base text-ivory-50/90">
-                        {t('lab.night.collection.body', { size })}
-                    </p>
+                    <div className="lg:ms-auto lg:max-w-[26ch]">
+                        <h2 id="night-collection" className={heading}>
+                            {t('lab.night.collection.title')}
+                        </h2>
+                        <p className="mb-8 text-base text-ivory-50/90">
+                            {t('lab.night.collection.body', { size })}
+                        </p>
+                    </div>
                     <ul className="grid grid-cols-2 gap-4 lg:mx-auto lg:max-w-4xl lg:gap-[24vw]">
                         {houseProducts.map((p) => (
                             <li
@@ -773,7 +823,14 @@ function Night() {
         <div className="min-h-screen bg-navy-950 text-ivory-50">
             {/* LCP: the S2 rest frame rendered from this scene (SSR, AVIF); the canvas fades in over it */}
             {!collection && (
-                <picture className="pointer-events-none fixed inset-0">
+                <picture
+                    className={cn(
+                        'pointer-events-none inset-0',
+                        // under a live canvas it is the LCP behind the fade; without one it is
+                        // the hero's picture and scrolls away with it
+                        live ? 'fixed' : 'absolute h-svh',
+                    )}
+                >
                     <source
                         media="(max-width: 767px)"
                         srcSet={`/images/amoris/night/poster-${locale === 'ar' ? 'ar' : 'en'}-phone.avif`}
@@ -814,7 +871,7 @@ function Night() {
                 }}
             >
                 {collection ? (
-                    <Collection gender={collection} go={go} />
+                    <Collection gender={collection} go={go} live={live} />
                 ) : (
                     <section
                         ref={hero}

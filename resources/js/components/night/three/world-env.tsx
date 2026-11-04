@@ -73,9 +73,10 @@ const studios: Record<BottleGender, { room: string; lights: Light[] }> = {
             },
             {
                 token: '--foil-300',
-                intensity: 2.6,
+                // 55° off the camera axis at half strength: its reflection leaves the front face
+                intensity: 1.3,
                 scale: [0.4, 9],
-                position: [3.6, 1, 4.6],
+                position: [5.2, 1, 3.6],
             },
             {
                 token: '--ivory-50',

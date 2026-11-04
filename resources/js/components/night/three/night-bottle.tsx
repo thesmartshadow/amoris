@@ -124,6 +124,10 @@ export function NightBottle({ gender, tier, env, label, pose, buffer }: Props) {
                 fragmentShader: coatingFrag,
                 transparent: true,
                 depthWrite: false,
+                // the coating shares the cavity's surface with the perfume: no dashed z-fight
+                polygonOffset: true,
+                polygonOffsetFactor: -1,
+                polygonOffsetUnits: -1,
                 side: DoubleSide,
                 uniforms: {
                     uOffset: { value: new Vector3(0, LIQUID_Y, 0) },
@@ -341,9 +345,9 @@ export function NightBottle({ gender, tier, env, label, pose, buffer }: Props) {
                         resolution={1024}
                         buffer={buffer ?? undefined}
                         thickness={0.35}
-                        roughness={0.02}
+                        roughness={0.06}
                         ior={1.5}
-                        chromaticAberration={0.04}
+                        chromaticAberration={0.03}
                         anisotropicBlur={0.1}
                         distortion={0.08}
                         distortionScale={0.3}

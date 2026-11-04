@@ -28,6 +28,7 @@ export function PourOverlay({ store }: { store: NightStore }) {
                     uClear: { value: 0 },
                     uDim: { value: 0 },
                     uHeader: { value: COLLECTION_HEADER },
+                    uFadeAll: { value: 0 },
                     uTop: { value: tokenColor('--navy-950') },
                     uMid: { value: tokenColor('--navy-900') },
                     uFoil: { value: tokenColor('--foil-500') },
@@ -60,10 +61,10 @@ export function PourOverlay({ store }: { store: NightStore }) {
         if (!pour) {
             return;
         }
-        // until the cover is complete the pour hides everything; once the collection is cut in
-        // underneath (same ombré), the bottle shows through it (the quad sits at the far plane)
-        material.depthTest = store.phase === 'collection';
         const u = material.uniforms;
+        // once the collection is cut in underneath (the same ombré), the overlay dissolves with
+        // the rising clear end, so the bottle fades in instead of popping
+        u.uFadeAll.value = store.phase === 'collection' ? pour.clear : 0;
         u.uResolution.value.set(size.width, size.height);
         u.uFront.value = pour.front;
         u.uClear.value = pour.clear;

@@ -7,7 +7,7 @@ import { FILM_CUES, FILM_SECONDS } from './film';
 import type { NightStore } from './store';
 
 const HIDDEN = 'inset(-0.4em -0.1em calc(100% + 0.45em) -0.1em)';
-const SHOWN = 'inset(-0.4em -0.1em -0.45em -0.1em)';
+const SHOWN = 'inset(-0.4em -0.1em -0.6em -0.1em)';
 const SKIP_SECONDS = 0.4;
 
 export type Film = {

@@ -133,7 +133,7 @@ export function Sweeps({ store }: { store: NightStore }) {
     useFrame(() => {
         const filming = store.phase === 'preload' || store.phase === 'unbox';
         const film = filmAt(filming ? store.film : 99);
-        const coll = store.phase === 'collection';
+        const coll = store.phase === 'collection' || store.phase === 'pour';
         // the cards and the line belong to the S2 studio: they leave as the story starts
         const away = 1 - Math.min(1, store.story / 0.1);
         const worlds = coll ? 0 : film.worlds * away;

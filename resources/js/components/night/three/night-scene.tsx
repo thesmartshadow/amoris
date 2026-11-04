@@ -56,7 +56,7 @@ RectAreaLightUniformsLib.init();
 
 const SEAM = { rest: 0.5, open: 0.04 } as const;
 const REST_TURN = (18 * Math.PI) / 180;
-const AWAY_TURN = (28 * Math.PI) / 180;
+const AWAY_TURN = (22 * Math.PI) / 180;
 const FOCUS_TURN = (6 * Math.PI) / 180;
 const BOTTLE_X = 0.8;
 const STAMP_HEIGHT = 0.31;

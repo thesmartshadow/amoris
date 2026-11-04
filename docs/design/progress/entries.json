@@ -1,5 +1,15 @@
 [
   {
+    "time": "2026-11-04 13:37",
+    "caption": "P01d M4 — full journeys on the real GPU (prod build): desktop AR/EN, mobile 390 MID, LOW, reduced motion — S0 → unboxing → seam → shoulder / base / notes as the double Λ → 13:3:13 plinths → pour → collection. Fixed: the shared transmission buffer was never cleared (EffectComposer autoClear off) and kept the closed lid, which read as lacquer glass. 1 s contact sheets.",
+    "images": [
+      "20261104-133744-0-desktop-1440-ar-1s.png",
+      "20261104-133744-1-mobile-390-ar-mid-1s.png",
+      "20261104-133744-2-low-1440-ar-1s.png",
+      "20261104-133744-3-reduced-1440-ar-1s.png"
+    ]
+  },
+  {
     "time": "2026-11-04 12:54",
     "caption": "P01d M3 — S2 rest after creative-director r3 (7/5/7/6/7/7/7): ombré now reads coating → clear, thick base bends a light line against a lit card, print no longer doubled by the transmission pass, words fade in with their masks (no orphan marks), Latin label added, parallel headline lines; pour + collection page wired.",
     "images": [

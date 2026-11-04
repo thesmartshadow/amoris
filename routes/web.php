@@ -32,6 +32,11 @@ Route::prefix('{locale}')
         }
     });
 
+// Dev-only tooling (phone telemetry for the night lab): never registered outside local.
+if (app()->isLocal()) {
+    require __DIR__.'/dev.php';
+}
+
 Route::middleware(['auth'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
 });

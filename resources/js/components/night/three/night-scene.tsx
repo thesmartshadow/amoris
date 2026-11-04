@@ -32,6 +32,8 @@ import { tokenColor } from '@/components/signature/three/materials';
 import type { BottleGender } from '@/components/signature/three/materials';
 import { useLabel } from '@/components/signature/three/studio';
 import { filmAt } from '../film';
+import { perfConfig } from '../perf/flags';
+import { monitor } from '../perf/monitor';
 import fullscreenVert from '../shaders/fullscreen.vert.glsl?raw';
 import worldsFrag from '../shaders/worlds.frag.glsl?raw';
 import { COLLECTION_HEADER } from '../store';
@@ -638,6 +640,7 @@ function Night({
                     gl.domElement
                         .closest<HTMLElement>('[data-night-canvas]')
                         ?.setAttribute('data-ready', '');
+                    monitor.ready();
                     store.onReady();
                 });
             }
@@ -762,6 +765,18 @@ function Post({ store, high }: { store: NightStore; high: boolean }) {
     );
 }
 
+/** ?debug=1: brackets each rendered frame (first and last useFrame) for the HUD */
+function PerfProbe() {
+    const gl = useThree((s) => s.gl);
+    useFrame(() => monitor.frameStart(), -1000);
+    useFrame(() => {
+        monitor.dpr = gl.getPixelRatio();
+        monitor.frameEnd();
+    }, 1000);
+
+    return null;
+}
+
 type Props = { store: NightStore; tier: Exclude<NightTier, 'low'> };
 
 export default function NightScene({ store, tier }: Props) {
@@ -783,6 +798,7 @@ export default function NightScene({ store, tier }: Props) {
         >
             <Night store={store} tier={tier} />
             <Post store={store} high={high} />
+            {perfConfig().debug && <PerfProbe />}
         </Canvas>
     );
 }

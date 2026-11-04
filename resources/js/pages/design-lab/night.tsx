@@ -17,6 +17,8 @@ import {
 import { monogram } from '@/components/brand/logo-paths';
 import { createNightStore } from '@/components/night/store';
 import type { NightStore, NightTier } from '@/components/night/store';
+import { perfConfig } from '@/components/night/perf/flags';
+import { monitor } from '@/components/night/perf/monitor';
 import { detectNightTier } from '@/components/night/tier';
 import { useIsClient, whenIdle } from '@/lib/client-only';
 import { houseProducts } from '@/lib/house-fixtures';
@@ -51,6 +53,14 @@ function loadScene() {
     return scenePromise;
 }
 const NightScene = lazy(loadScene);
+/** ?debug=1 (lab): the phone HUD + telemetry, never in the SSR bundle */
+const PerfHud = lazy<ComponentType>(() =>
+    import.meta.env.SSR
+        ? Promise.resolve({ default: () => null })
+        : import('@/components/night/perf/hud').then((m) => ({
+              default: m.PerfHud,
+          })),
+);
 
 function useQuery(): URLSearchParams {
     const { url } = usePage();
@@ -545,6 +555,11 @@ function Night() {
         }
     })();
     const tier = useTier(forcedTier);
+    useEffect(() => {
+        if (tier !== null) {
+            monitor.tier = tier;
+        }
+    }, [tier]);
     const freezeAt = query.has('t') ? Number(query.get('t')) : null;
     const [store] = useState(() => {
         const s = createNightStore(locale === 'ar');
@@ -916,6 +931,11 @@ function Night() {
                 )}
             </main>
             <DevPanel onReplayIntro={() => undefined} />
+            {isClient && perfConfig().debug && (
+                <Suspense fallback={null}>
+                    <PerfHud />
+                </Suspense>
+            )}
         </div>
     );
 }

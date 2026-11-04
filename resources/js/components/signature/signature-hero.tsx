@@ -4,12 +4,7 @@
 // steps forward, one light sweep crosses the glass, the other side recedes.
 // Mobile: tap-to-expand or stacked scroll-snap (lab toggle), static stills only.
 import { usePage } from '@inertiajs/react';
-import {
-    animate,
-    motion,
-    useMotionValue,
-    useTransform,
-} from 'motion/react';
+import { animate, motion, useMotionValue, useTransform } from 'motion/react';
 import type { MotionValue } from 'motion/react';
 import {
     lazy,

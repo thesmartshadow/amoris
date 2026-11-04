@@ -190,7 +190,8 @@ function PanelCopy({ side, receding }: { side: Side; receding: boolean }) {
     return (
         <div
             className={cn(
-                'grid content-start gap-4 text-ivory-50',
+                // clicks pass through the copy to the box's overlay link; only the CTA takes them
+                'pointer-events-none grid content-start gap-4 text-ivory-50',
                 // mirrored: each block hugs its box's outer edge, so the rest state is symmetric
                 side === 'men'
                     ? 'justify-items-start text-start'
@@ -217,10 +218,7 @@ function PanelCopy({ side, receding }: { side: Side; receding: boolean }) {
                     receding && 'border-foil-500',
                 )}
             >
-                <a
-                    href={`/${locale}#${side}`}
-                    className="after:absolute after:inset-0 after:content-[''] focus-visible:after:outline focus-visible:after:outline-1 focus-visible:after:-outline-offset-8 focus-visible:after:outline-foil-500"
-                >
+                <a href={`/${locale}#${side}`} className="pointer-events-auto">
                     {t(copy[side].cta)}
                 </a>
             </Button>
@@ -475,6 +473,7 @@ function DesktopHero({
     rise?: (state: HeroState) => void;
 }) {
     const t = useT();
+    const { locale } = usePage().props;
     const motionSafe = useMotionSafe();
     const [ref, size] = useElementSize<HTMLElement>();
     const gate = use3dGate(motionSafe.allow3d);
@@ -574,6 +573,14 @@ function DesktopHero({
                 }
             }}
         >
+            {/* the whole box is one link (a stretched ::after collided with the CTA's foil
+                sheen, which also lives on ::after): a pointer-only twin of the CTA */}
+            <a
+                href={`/${locale}#${side}`}
+                tabIndex={-1}
+                aria-hidden="true"
+                className="absolute inset-0"
+            />
             {children}
         </motion.div>
     );
@@ -641,14 +648,14 @@ function DesktopHero({
             {/* 3 · copy + links, clipped like the fields so each box is one target */}
             {layer(
                 'men',
-                <div className="absolute inset-y-0 start-0 w-[min(26rem,calc(38cqw-var(--spine)/2-3rem))] p-12 pe-0">
+                <div className="pointer-events-none absolute inset-y-0 start-0 w-[min(26rem,calc(38cqw-var(--spine)/2-3rem))] p-12 pe-0">
                     <PanelCopy side="men" receding={open === 'women'} />
                 </div>,
                 menClip,
             )}
             {layer(
                 'women',
-                <div className="absolute inset-y-0 end-0 w-[min(26rem,calc(38cqw-var(--spine)/2-3rem))] p-12 ps-0">
+                <div className="pointer-events-none absolute inset-y-0 end-0 w-[min(26rem,calc(38cqw-var(--spine)/2-3rem))] p-12 ps-0">
                     <PanelCopy side="women" receding={open === 'men'} />
                 </div>,
                 womenClip,

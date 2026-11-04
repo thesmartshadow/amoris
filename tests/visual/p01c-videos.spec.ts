@@ -59,6 +59,16 @@ async function context(browser: Browser, run: Run) {
     return browser.newContext(options);
 }
 
+/** Hover by pointer position: the box's overlay link (correctly) covers its copy. */
+async function hoverAt(page: Page, name: string) {
+    const box = await page.getByRole('heading', { name }).first().boundingBox();
+    if (box) {
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
+            steps: 8,
+        });
+    }
+}
+
 async function scrollBy(page: Page, total: number, step = 160) {
     for (let y = 0; y < total; y += step) {
         await page.mouse.wheel(0, step);
@@ -96,10 +106,10 @@ for (const run of runs) {
         await frame('hero');
 
         if (!run.mobile) {
-            await page.getByRole('heading', { name: c.men }).first().hover();
+            await hoverAt(page, c.men);
             await page.waitForTimeout(1300);
             await frame('hover-men');
-            await page.getByRole('heading', { name: c.women }).first().hover();
+            await hoverAt(page, c.women);
             await page.waitForTimeout(1300);
             await frame('hover-women');
             await page.mouse.move(720, 880);

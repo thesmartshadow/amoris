@@ -52,7 +52,17 @@ for (const { w, h, url } of shots) {
         // optional interaction before the shot: HOVER / TAP = accessible name of a heading / button
         const hover = w > 1000 ? process.env.HOVER : undefined;
         if (hover) {
-            await page.getByRole('heading', { name: hover }).first().hover();
+            const box = await page
+                .getByRole('heading', { name: hover })
+                .first()
+                .boundingBox();
+            if (box) {
+                await page.mouse.move(
+                    box.x + box.width / 2,
+                    box.y + box.height / 2,
+                    { steps: 8 },
+                );
+            }
             await page.waitForTimeout(1200);
         }
         const tap = w < 1000 ? process.env.TAP : undefined;

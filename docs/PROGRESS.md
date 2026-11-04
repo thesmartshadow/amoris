@@ -19,6 +19,7 @@
 | spatie translatable / medialibrary / permission / settings / backup | 6.15.0 / 11.23.11 / 8.3.2 / 3.10.0 / 10.3.3 |
 | nginx / Mailpit / Node (image) / Composer | 1.30.6 / 1.33.0 / 24.22.2 / 2.10.3 |
 | Motion / GSAP / @gsap/react / three / @react-three/fiber / drei / @types/three | 14.9.0 / 3.15.0 / 2.1.2 / 0.187.0 / 9.8.2 / 10.7.9 / 0.187.0 (installed P01c, exact) |
+| postprocessing / @react-three/postprocessing / lenis / detect-gpu | 6.39.6 / 3.2.2 / 1.3.27 / 5.0.70 (installed P01d, exact; drei 10.7.9 already present; three-custom-shader-material not installed — not needed so far) |
 | Agent skills (P01c) | greensock/gsap-skills @ `aed9cfd` (8 skills, `skills-lock.json`); Motion AI Kit 14.2.0 content (skill `motion`, agent `motion-reviewer`, MCP `motion` https://mcp.motion.dev) |
 
 ## Phase status
@@ -28,6 +29,7 @@
 | P01a Brand foundation | ✅ done | phase/01a-brand → main, tag p01a-done | Opus 5.5 | design-critic APPROVE (round 3). Logo = **reconstruction — pending client vector** (LOGO-QUESTIONS.md). Fonts: Alexandria / Readex Pro / Josefin Sans caps / Alexandria tnum prices. |
 | P01b Design directions ★ | ✅ approved 2026-11-03 | phase/01b-design → main, tag p01b-done | Opus 5.5 | **The Two Boxes** approved by Ali; tokens + fonts frozen in DESIGN.md §2/§5; rejected directions' code removed (screenshots kept). |
 | P01c Signature experience ★ | ⏸ at the ★ gate (awaiting Ali) | phase/01c-signature (not merged) | Opus 5.5 | design-critic APPROVE (round 3, after 2 blocker fixes); budgets: LCP regression and mobile long tasks fail (see below); gate doc docs/design/P01C-GATE.md |
+| P01d AMORIS Night ★ | 🔄 in progress | phase/01d-night (from phase/01c-signature) | Opus 5.5 | cinematic WebGL lab `/{ar|en}/design-lab/night`; prompt prompts/P01d-night.md |
 | P02 Domain & settings | ⬜ | | | |
 | P03 Admin | ⬜ | | | |
 | P04 Store shell | ⬜ | | | |
@@ -94,6 +96,12 @@
 - 2026-11-04 — P01c: perf measured on a prod build + SSR; LCP by median of 9 interleaved cold loads (tests/visual/p01c-lcp.spec.ts, CDP 4× CPU) because single traces of the same page varied 175–221 ms — Claude
 - 2026-11-04 — P01c mobile hero: **tap-to-expand** chosen (design-critic r1) — keeps the approved §4/§9 structure (boxes side by side, spine band with «للجنسين», header + cart on screen, products in the first viewport); both compact CTAs visible at rest. Option B (built, kept in the lab as `?mobile=snap`): stacked scroll-snap — needs a spine band between the boxes and scroll-padding-top for the header before it could ship — Claude, critic-reviewed
 - 2026-11-04 — P01c critic r1: intro rebuilt as the box (front face lockup drawn, side face wordmark, spine tuck slots, wine box, boxes slide apart); ombré mid/end stops opaque over paper (alpha stops greyed out); receding side never dims (AA); brand grids use one imagery style (3D stills only for the house line); card backdrop = shoulder band, not a pastel tile — Claude, critic-reviewed
+- 2026-11-04 — P01d: DESIGN.md §6 and §10 rewritten as "Cinematic rules" (rich authored choreography on brand surfaces, performance via HIGH/MID/LOW tiers); thesis "restraint" → "craft"; §3 bans all kept, with a paragraph on how they read for the cinematic layer (formed/labelled particles only, bloom only on 3D emissive light, no idle loops, Lenis = smoothing not scroll-jacking); §11 chunk budget 300 → 450 KB gz for 3D + post — Claude (brief)
+- 2026-11-04 — P01d: the brief's S4 "slow orbit" is scroll-driven (+ damped pointer), never an idle loop — resolves it against the §3 idle-rotation ban — Claude
+- 2026-11-04 — P01d: S0 preloader is a tiny raw-WebGL2 chunk (no three) so it can draw while the 3D chunk loads; its bloom is overlapping additive sprite halos, not a post pass — Claude
+- 2026-11-04 — P01d: detect-gpu benchmarks self-hosted in public/detect-gpu (copied from the package; `benchmarksURL: '/detect-gpu'`), so tier detection makes no third-party request — Claude
+- 2026-11-04 — P01d: agent `creative-director` (read-only, 7 axes 1–10, gate ≥ 8, names 3 weakest moments); design-critic keeps checking defects — Claude (brief)
+- 2026-11-04 — P01d: the lab page is `/{locale}/design-lab/night` with `/night/collection/{men|women}` for the pour transition (same Inertia page component, so the canvas persists) — Claude
 - 2026-11-03 — `ProfileController` uses `$request->user('web')` — two guards make `user()` Admin|User for Larastan — Claude
 
 
@@ -120,6 +128,8 @@ Why LCP/long tasks fail: first-paint layout of the bigger DOM (63 vs 41 ms layou
 - **AMORIS house line (P01c, new):** the store sells the AMORIS line plus other brands → proposed `brands.is_house` flag + an "AMORIS Collection" home section (implement in P02/P04). Confirm: is the house line one brand among others in filters, or always shown first? Which products/sizes exist (photos show 50 ml EDP)?
 - House bottle glass hue: the women's photo reads oxblood red (≈0°), our tokens are the packaging wine (magenta, ≈330°); men's photo navy is more saturated than --navy-900. Keep the packaging colours for the bottle, or give the glass its own tint tokens?
 - House bottle details: men's print colour (white/silver vs gold), exact dimensions (LOGO-QUESTIONS #17–18).
+
+- **AMORIS notes per scent (P01d, new):** the night lab shows top / heart / base notes for the two house bottles — the values are **lab placeholders** (no data sheet). Which notes does each AMORIS scent have?
 
 ## Later (noticed, belongs to a future phase)
 - Ali: install the TOOLING.md §2 plugins from inside Claude Code (`/plugin install ...`); run `claude-code-setup` once after P00 for suggestions.

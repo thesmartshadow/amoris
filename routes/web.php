@@ -25,6 +25,10 @@ Route::prefix('{locale}')
             Route::get('design-lab/signature/product/{product}', fn (string $product) => Inertia::render('design-lab/signature-product', ['productId' => $product]))
                 ->whereAlphaNumeric('product')
                 ->name('design-lab.signature-product');
+            Route::inertia('design-lab/night', 'design-lab/night')->name('design-lab.night');
+            Route::get('design-lab/night/collection/{gender}', fn (string $gender) => Inertia::render('design-lab/night', ['collection' => $gender]))
+                ->whereIn('gender', ['men', 'women'])
+                ->name('design-lab.night-collection');
         }
     });
 

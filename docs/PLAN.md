@@ -4,6 +4,7 @@ One phase = one Claude Code session (or a few), one branch `phase/NN-name`, merg
 
 ```
 P00 Bootstrap+tooling ─▶ P01a Brand foundation ─▶ P01b Design directions ★ ─▶ P01c Signature experience ★
+ ─▶ P01d AMORIS Night (cinematic WebGL) ★
  ─▶ P02 Domain+settings
  ─▶ P03 Admin ─▶ P04 Store shell+home ─▶ P05 Catalog+product ─▶ P06 Accounts ─▶ P07 Cart+checkout ★
  ─▶ P08 Integrate+harden P01c ─▶ P09 Hardening ─▶ P10 E2E+launch
@@ -37,6 +38,15 @@ P00 Bootstrap+tooling ─▶ P01a Brand foundation ─▶ P01b Design directions
 - Budgets (DevTools, 4× CPU): LCP never the canvas and ≤ +10% vs the P01b lab baseline, CLS < 0.05, INP < 200ms, 60fps hero on desktop, 3D chunk ≤ 300KB gz and absent from SSR, motion libs code-split.
 - Evidence: progress gallery `docs/design/progress/`, Playwright videos `docs/design/videos/`, `design-critic` loop (≤ 3 rounds).
 **DoD:** critic APPROVE, budget table, owner approval at the ★ gate. Lab only — the storefront integration is P08.
+
+## P01d — "AMORIS Night": cinematic WebGL experience ★
+- Branch from `phase/01c-signature` (P01c stays unmerged); reuse its bottle measurements, logo, tokens, tiers and dev toggles.
+- DESIGN.md §6/§10 → "Cinematic rules" (rich choreography, §3 bans kept, performance via tiers). New read-only agent `creative-director` (7 scores 1–10, gate ≥ 8, names the 3 weakest moments).
+- `docs/design/REFERENCES.md` (teardown of 6–8 award-level WebGL sites) and `docs/design/STORYBOARD.md` (shot list S0–S4 with ms, easing, camera, light, DOM text, reduced/mid/low) — creative-director ≥ 8 before code.
+- `/{ar|en}/design-lab/night`: S0 monogram filament preloader, S1 3D unboxing, S2 Two Worlds seam + pour, S3 Lenis/ScrollTrigger camera story + notes clouds, S4 AMORIS Collection plinths. drei transmission glass, Lightformer studio, tier-gated post. Tiers HIGH / MID / LOW via detect-gpu; reduced motion; SSR AVIF poster as LCP.
+- Budgets: LCP no worse than P01c, CLS < 0.05, INP < 200 ms, HIGH ≥ 60 fps desktop, MID ≥ 45 fps mid-phone profile, no long task > 50 ms during interaction, 3D+post ≤ 450 KB gz after LCP — DevTools traces on a real GPU.
+- Evidence: real-GPU videos `docs/design/videos/p01d/` (desktop AR + EN, mobile MID, LOW, reduced), 100 ms frame strips of unboxing / seam / pour, progress gallery; creative-director + design-critic loop (≤ 3 rounds).
+**DoD:** all creative-director scores ≥ 8, design-critic no defects, budget table per tier, chrome://gpu summary, owner approval at the ★ gate. Lab only.
 
 ## P02 — Domain, data and settings
 - Migrations/models/enums/policies per DOMAIN.md §1–§3; `pg_trgm` + normalizer; order state machine; PostgreSQL order-number sequence.

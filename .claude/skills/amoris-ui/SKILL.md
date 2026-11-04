@@ -13,7 +13,7 @@ Before writing UI code, read `docs/DESIGN.md` (sections relevant to the task) an
 3. **Shape.** Corners 0 (inputs 2px). Structure with 1px hairlines, not shadows. The frame motif for images and focus. Dieline marks only where measurements are shown (sizes).
 4. **Spine.** Home hero, section openers and product header use the 13:3:13 spine grid on desktop; band on mobile. Catalog/checkout use the plain 12-col grid.
 5. **Type.** Fonts from DESIGN.md §5 (frozen). Never letter-space Arabic. Middot labels `·EDP·`. Tabular figures for prices; respect the `display.arabic_digits` setting via the shared `formatPrice()`.
-6. **Motion.** Only the four signature moments + small fades/translates. `useMotionSafe()` always. Respect the `experience.motion_level` setting and `prefers-reduced-motion`. Animate transform/opacity/clip-path only.
+6. **Motion.** Brand surfaces follow DESIGN.md §10 "Cinematic rules" (authored choreography from `docs/design/STORYBOARD.md`, tiers HIGH/MID/LOW, no overshoot, no idle loops); shop surfaces stay calm (fades/translates ≤ 12px). `useMotionSafe()` always. Respect `experience.motion_level` and `prefers-reduced-motion`. DOM animates transform/opacity/clip-path/masks only; heavy work in WebGL. Shader colours = uniforms from tokens.
 7. **Copy.** Short, concrete MSA; no banned phrases (DESIGN.md §3). Every string through the translation layer — no hard-coded Arabic or English in components.
 8. **Accessibility.** Semantic elements, visible focus (foil frame), labels, alt text from product name + brand + size, 44px targets, color never the only signal.
 9. **shadcn.** Use shadcn primitives for behavior (dialog, sheet, select, popover) but restyle completely with tokens; a component must not look like default shadcn.

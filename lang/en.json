@@ -88,5 +88,6 @@
     "store.header.switch_language_short": "ع",
     "store.section.index": "02",
     "store.hero.open_men": "Open the men's box",
-    "store.hero.open_women": "Open the women's box"
+    "store.hero.open_women": "Open the women's box",
+    "store.intro.skip": "Skip"
 }

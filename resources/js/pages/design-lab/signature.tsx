@@ -2,12 +2,14 @@
 // with the AMORIS bottles, scroll story, product card motion. `?studio=<gender>`
 // shows one bottle on its own (stills capture, comparison with the photos).
 import { Head, usePage } from '@inertiajs/react';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import type { ComponentType } from 'react';
 import type {
     BottleGender,
     GlassTier,
 } from '@/components/signature/three/materials';
+import type { HeroState } from '@/components/signature/hero-state';
+import { Intro } from '@/components/signature/intro';
 import { SignatureHero } from '@/components/signature/signature-hero';
 import type { MobileVariant } from '@/components/signature/signature-hero';
 import { AnnouncementBar } from '@/components/store/announcement-bar';
@@ -52,12 +54,20 @@ function Studio({ query }: { query: URLSearchParams }) {
 }
 
 function Lab({ mobile }: { mobile: MobileVariant }) {
+    const { locale } = usePage().props;
+    const [hero, setHero] = useState<HeroState | null>(null);
+
     return (
         <div className="min-h-screen bg-ivory-50 text-ink-900">
+            <Intro
+                rise={hero?.rise}
+                rtl={locale === 'ar'}
+                ready={hero !== null}
+            />
             <AnnouncementBar />
             <SiteHeader cartCount={2} />
             <main>
-                <SignatureHero mobile={mobile} />
+                <SignatureHero mobile={mobile} onState={setHero} />
                 <div className="h-[120vh]" />
             </main>
         </div>

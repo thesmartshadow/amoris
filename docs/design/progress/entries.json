@@ -1,5 +1,13 @@
 [
   {
+    "time": "2026-11-04 03:18",
+    "caption": "Milestone 3 — the unboxing intro (≤1.8 s, once per session, any input skips): monogram drawn in foil (GSAP DrawSVG) → the box opens along the spine → the halves part → the bottles rise. Frames at 0.55 / 1.0 / 1.35 s (EN 1440) and 1.0 s (AR 390). The cover is set before first paint; the hero copy paints underneath.",
+    "images": [
+      "20261104-031828-0-m3-intro-strip.png",
+      "20261104-031828-1-m3-intro-390.png"
+    ]
+  },
+  {
     "time": "2026-11-04 03:13",
     "caption": "Milestone 2 — Two Boxes hero: ombré fields; hover/focus widens a box to 62% (clip-path + transformed spine, zero layout shift), its bottle turns to face you and steps forward, the other recedes. 1440: men open, transmission tier. 390: tap-to-expand variant, men tapped.",
     "images": [

@@ -1,0 +1,116 @@
+// The unboxing intro: first visit, once per session, ≤ 1.8 s, skippable by any input.
+// The cover is server-rendered and shown before first paint by the inline script in
+// app.blade.php (html[data-intro=pending]); the hero's copy is painted underneath
+// from the first frame, so LCP never waits for the intro.
+import type { MotionValue } from 'motion/react';
+import { useEffect, useRef } from 'react';
+import { monogramLines } from '@/components/brand/logo-paths';
+import { useT } from '@/lib/i18n';
+import { useMotionSafe } from '@/lib/motion/experience';
+
+export const INTRO_SEEN_KEY = 'amoris.intro.seen';
+
+function markSeen() {
+    try {
+        window.sessionStorage.setItem(INTRO_SEEN_KEY, '1');
+    } catch {
+        // storage blocked: the intro may play again next visit, which is harmless
+    }
+}
+
+export function Intro({
+    rise,
+    rtl,
+    ready,
+    replay = 0,
+}: {
+    rise?: MotionValue<number>;
+    rtl: boolean;
+    /** the hero has mounted (its bottles can rise); the cover stays up until then */
+    ready: boolean;
+    /** bump to play again (lab dev panel) */
+    replay?: number;
+}) {
+    const t = useT();
+    const ref = useRef<HTMLDivElement>(null);
+    const riseRef = useRef(rise);
+    riseRef.current = rise;
+    const { allowIntro, hydrated } = useMotionSafe();
+
+    useEffect(() => {
+        const html = document.documentElement;
+        if (replay > 0 && allowIntro) {
+            html.dataset.intro = 'pending';
+        }
+        if (!hydrated || !ready) {
+            return;
+        }
+        if (html.dataset.intro !== 'pending' || !allowIntro || !ref.current) {
+            delete html.dataset.intro;
+
+            return;
+        }
+        const root = ref.current;
+        let stop: (() => void) | null = null;
+        let cancelled = false;
+        markSeen();
+        const done = () => {
+            delete html.dataset.intro;
+        };
+        void import('./intro-timeline').then(({ playIntro }) => {
+            if (!cancelled) {
+                stop = playIntro(root, {
+                    rtl,
+                    rise: riseRef.current,
+                    onDone: done,
+                });
+            }
+        });
+
+        return () => {
+            cancelled = true;
+            stop?.();
+        };
+    }, [allowIntro, hydrated, ready, replay, rtl]);
+
+    return (
+        <div
+            ref={ref}
+            aria-hidden="true"
+            className="fixed inset-0 z-50 hidden overflow-hidden [perspective:1600px] [html[data-intro=pending]_&]:block"
+        >
+            <div
+                data-intro-half="start"
+                className="absolute inset-y-0 start-0 w-1/2 [transform-origin:var(--hinge)] field-navy [--hinge:left_center] rtl:[--hinge:right_center]"
+            />
+            <div
+                data-intro-half="end"
+                className="absolute inset-y-0 end-0 w-1/2 [transform-origin:var(--hinge)] field-navy [--hinge:right_center] rtl:[--hinge:left_center]"
+            />
+            {/* the box's fold, then the monogram drawn in foil */}
+            <span
+                data-intro-frame=""
+                className="absolute inset-y-0 start-1/2 w-px bg-foil-500/60"
+            />
+            <svg
+                data-intro-mono=""
+                viewBox={monogramLines.viewBox}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={monogramLines.strokeWidth}
+                className="absolute inset-0 m-auto h-28 w-auto overflow-visible text-foil-500 lg:h-36"
+            >
+                {monogramLines.paths.map((d) => (
+                    <path key={d} d={d} data-intro-line="" />
+                ))}
+            </svg>
+            <button
+                type="button"
+                tabIndex={-1}
+                className="absolute end-4 bottom-4 min-h-11 px-4 text-sm text-ivory-100 underline-offset-4 hover:underline"
+            >
+                {t('store.intro.skip')}
+            </button>
+        </div>
+    );
+}

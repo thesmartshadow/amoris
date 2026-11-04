@@ -19,6 +19,25 @@
             })();
         </script>
 
+        @if (($page['component'] ?? '') === 'design-lab/signature')
+            {{-- P01c intro: decide before first paint, so the hero never flashes under the cover.
+                 Once per session; off for reduced motion and the lab's experience settings. --}}
+            <script>
+                (function () {
+                    try {
+                        var q = new URLSearchParams(location.search);
+                        if (q.has('studio')) return;
+                        if (q.get('intro') === '1') sessionStorage.removeItem('amoris.intro.seen');
+                        if (sessionStorage.getItem('amoris.intro.seen')) return;
+                        var s = JSON.parse(localStorage.getItem('amoris.lab.experience') || '{}');
+                        if (s.enableIntroAnimation === false || s.motionLevel === 'reduced' || s.forceReducedMotion) return;
+                        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                        document.documentElement.dataset.intro = 'pending';
+                    } catch (e) {}
+                })();
+            </script>
+        @endif
+
         {{-- Inline style to set the HTML background color based on our theme in app.css --}}
         <style>
             html {

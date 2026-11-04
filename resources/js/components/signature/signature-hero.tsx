@@ -776,7 +776,7 @@ function SpineBand() {
             data-gender="unisex"
             className="flex snap-start items-center justify-between gap-3 border-y border-foil-500/60 bg-ink-900 px-4 py-2 text-foil-500"
         >
-            <Monogram title="" className="h-8 w-auto" />
+            <Monogram title="" data-spine-monogram="" className="h-8 w-auto" />
             <Button
                 asChild
                 tone="field"

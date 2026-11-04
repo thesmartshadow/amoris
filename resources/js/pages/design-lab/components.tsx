@@ -8,7 +8,7 @@ import { AnnouncementBar } from '@/components/store/announcement-bar';
 import {
     AddedToast,
     EmptyCart,
-    showAddedToast,
+    useShowAddedToast,
 } from '@/components/store/cart-feedback';
 import { PriceBlock } from '@/components/store/price-block';
 import { ProductCard } from '@/components/store/product-card';
@@ -60,6 +60,7 @@ function Block({
 export default function ComponentsLab() {
     const t = useT();
     const { locale } = usePage().props;
+    const showAddedToast = useShowAddedToast();
     const [phone, setPhone] = useState('0770123');
     const dior = products[0];
 

@@ -9,12 +9,23 @@ import type {
     GlassTier,
 } from '@/components/signature/three/materials';
 import type { HeroState } from '@/components/signature/hero-state';
+import { CartProvider, useCart } from '@/components/signature/cart-flight';
+import { DevPanel } from '@/components/signature/dev-panel';
+import { HouseStage } from '@/components/signature/house-stage';
 import { Intro } from '@/components/signature/intro';
+import {
+    ScrollStory,
+    SectionOpener,
+} from '@/components/signature/scroll-story';
+import { SignatureCard } from '@/components/signature/signature-card';
 import { SignatureHero } from '@/components/signature/signature-hero';
 import type { MobileVariant } from '@/components/signature/signature-hero';
 import { AnnouncementBar } from '@/components/store/announcement-bar';
 import { SiteHeader } from '@/components/store/site-header';
 import { useIsClient } from '@/lib/client-only';
+import { houseProducts } from '@/lib/house-fixtures';
+import { useT } from '@/lib/i18n';
+import { products } from '@/lib/store-fixtures';
 import { ExperienceProvider } from '@/lib/motion/experience';
 
 type StudioProps = { gender: BottleGender; tier?: GlassTier; angle?: number };
@@ -53,24 +64,106 @@ function Studio({ query }: { query: URLSearchParams }) {
     );
 }
 
+function LabHeader() {
+    const { count } = useCart();
+
+    return <SiteHeader cartCount={count} />;
+}
+
 function Lab({ mobile }: { mobile: MobileVariant }) {
+    const t = useT();
     const { locale } = usePage().props;
     const [hero, setHero] = useState<HeroState | null>(null);
+    const [replay, setReplay] = useState(0);
 
     return (
-        <div className="min-h-screen bg-ivory-50 text-ink-900">
-            <Intro
-                rise={hero?.rise}
-                rtl={locale === 'ar'}
-                ready={hero !== null}
-            />
-            <AnnouncementBar />
-            <SiteHeader cartCount={2} />
-            <main>
-                <SignatureHero mobile={mobile} onState={setHero} />
-                <div className="h-[120vh]" />
-            </main>
-        </div>
+        <CartProvider initial={2}>
+            <div className="min-h-screen bg-ivory-50 text-ink-900">
+                <Intro
+                    rise={hero?.rise}
+                    rtl={locale === 'ar'}
+                    ready={hero !== null}
+                    replay={replay}
+                />
+                <AnnouncementBar />
+                <LabHeader />
+                <ScrollStory>
+                    <main>
+                        <SignatureHero mobile={mobile} onState={setHero} />
+
+                        <section className="mx-auto grid max-w-[1360px] gap-8 px-4 py-14 lg:px-8 lg:py-20">
+                            <SectionOpener
+                                index={t('store.section.index')}
+                                action={
+                                    <a
+                                        href={`/${locale}#new`}
+                                        className="inline-flex min-h-11 items-center text-sm underline-offset-4 outline-none hover:underline hover:decoration-foil-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-foil-500"
+                                    >
+                                        {t('store.section.view_all')}
+                                    </a>
+                                }
+                            />
+                            <h2 className="-mt-4 font-display text-3xl">
+                                {t('store.section.new')}
+                            </h2>
+                            <div
+                                data-reveal-row=""
+                                className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4 lg:gap-x-6"
+                            >
+                                <div className="col-span-2 grid lg:row-span-2">
+                                    <SignatureCard
+                                        product={houseProducts[1]}
+                                        featured
+                                    />
+                                </div>
+                                {[
+                                    products[0],
+                                    products[1],
+                                    products[2],
+                                    products[4],
+                                ].map((p) => (
+                                    <SignatureCard key={p.id} product={p} />
+                                ))}
+                            </div>
+                        </section>
+
+                        <section className="grid gap-8 pb-20">
+                            <div className="mx-auto grid w-full max-w-[1360px] gap-4 px-4 lg:px-8">
+                                <SectionOpener index={t('store.house.index')} />
+                                <h2 className="font-display text-3xl">
+                                    {t('store.house.title')}
+                                </h2>
+                                <p className="max-w-xl text-base text-ink-600">
+                                    {t('store.house.body')}
+                                </p>
+                            </div>
+                            <HouseStage products={houseProducts} />
+                        </section>
+
+                        <section className="mx-auto grid max-w-[1360px] gap-8 px-4 pb-24 lg:px-8">
+                            <SectionOpener index="04" />
+                            <div
+                                data-reveal-row=""
+                                className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4 lg:gap-x-6"
+                            >
+                                {[
+                                    houseProducts[0],
+                                    products[3],
+                                    products[5] ?? products[0],
+                                    products[2],
+                                ].map((p, i) => (
+                                    <SignatureCard
+                                        key={`${p.id}-${i}`}
+                                        product={p}
+                                    />
+                                ))}
+                            </div>
+                        </section>
+                    </main>
+                </ScrollStory>
+                <DevPanel onReplayIntro={() => setReplay((r) => r + 1)} />
+            </div>
+        </CartProvider>
     );
 }
 

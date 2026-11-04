@@ -8,9 +8,11 @@ import {
     ShoppingBagIcon,
     UserIcon,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import type { ReactNode } from 'react';
 import { Monogram, Wordmark } from '@/components/brand/logo';
 import { useT } from '@/lib/i18n';
+import { tween } from '@/lib/motion/tokens';
 import { cn } from '@/lib/utils';
 
 const focus =
@@ -20,15 +22,19 @@ function IconAction({
     label,
     href,
     children,
+    cartTarget = false,
 }: {
     label: string;
     href: string;
     children: ReactNode;
+    /** the add-to-cart flight lands here (P01c) */
+    cartTarget?: boolean;
 }) {
     return (
         <Link
             href={href}
             aria-label={label}
+            data-cart-target={cartTarget ? '' : undefined}
             className={cn(
                 'relative grid min-h-11 min-w-11 place-items-center px-1 text-ivory-50 hover:text-foil-500',
                 focus,
@@ -159,16 +165,31 @@ export function SiteHeader({
                 <IconAction
                     label={t('store.header.cart_count', { count: cartCount })}
                     href={`${home}#cart`}
+                    cartTarget
                 >
-                    {/* the count sits beside the bag, never on it */}
+                    {/* the count sits beside the bag, never on it; it ticks up when it changes */}
                     <span className="flex items-center gap-1">
                         <ShoppingBagIcon className="size-5" />
                         {cartCount > 0 && (
                             <span
                                 aria-hidden="true"
-                                className="price text-xs text-foil-500"
+                                className="relative inline-grid h-4 overflow-hidden"
                             >
-                                {cartCount}
+                                <AnimatePresence
+                                    initial={false}
+                                    mode="popLayout"
+                                >
+                                    <motion.span
+                                        key={cartCount}
+                                        initial={{ y: '100%', opacity: 0 }}
+                                        animate={{ y: 0, opacity: 1 }}
+                                        exit={{ y: '-100%', opacity: 0 }}
+                                        transition={tween.base}
+                                        className="price text-xs leading-4 text-foil-500"
+                                    >
+                                        {cartCount}
+                                    </motion.span>
+                                </AnimatePresence>
                             </span>
                         )}
                     </span>

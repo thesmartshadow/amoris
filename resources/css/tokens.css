@@ -86,18 +86,39 @@
 }
 [data-gender='men'] {
     --g-ombre: var(--ombre-men);
+    /* card backdrop (P01c): the same pour, softened so a dark bottle still reads on it */
+    --g-ombre-soft: linear-gradient(
+        180deg,
+        color-mix(in oklch, var(--g-field) 34%, var(--g-tint)) 0%,
+        color-mix(in oklch, var(--g-field) 12%, var(--g-tint)) 42%,
+        var(--g-tint) 78%
+    );
     --g-field: var(--navy-900);
     --g-line: var(--navy-600);
     --g-tint: color-mix(in oklch, var(--navy-600) 12%, var(--ivory-50));
 }
 [data-gender='women'] {
     --g-ombre: var(--ombre-women);
+    /* card backdrop (P01c): the same pour, softened so a dark bottle still reads on it */
+    --g-ombre-soft: linear-gradient(
+        180deg,
+        color-mix(in oklch, var(--g-field) 34%, var(--g-tint)) 0%,
+        color-mix(in oklch, var(--g-field) 12%, var(--g-tint)) 42%,
+        var(--g-tint) 78%
+    );
     --g-field: var(--wine-900);
     --g-line: var(--wine-600);
     --g-tint: color-mix(in oklch, var(--wine-900) 10%, var(--ivory-50));
 }
 [data-gender='unisex'] {
     --g-ombre: var(--ombre-unisex);
+    /* card backdrop (P01c): the same pour, softened so a dark bottle still reads on it */
+    --g-ombre-soft: linear-gradient(
+        180deg,
+        color-mix(in oklch, var(--g-field) 34%, var(--g-tint)) 0%,
+        color-mix(in oklch, var(--g-field) 12%, var(--g-tint)) 42%,
+        var(--g-tint) 78%
+    );
     --g-field: var(--ink-900);
     --g-line: var(--foil-ink);
     --g-tint: color-mix(in oklch, var(--foil-500) 29%, var(--ivory-50));
@@ -161,6 +182,9 @@
 /* The ombré field (DESIGN §1b): the gender colour poured from the top, clear at the bottom. */
 @utility ombre {
     background-image: var(--g-ombre);
+}
+@utility ombre-soft {
+    background-image: var(--g-ombre-soft);
 }
 /* Foil material for rules, frames, monogram, CTA fills — never body text, never on light for small text. */
 @utility foil {
@@ -247,4 +271,25 @@
     --text-3xl--line-height: 1.45;
     --text-4xl--line-height: 1.4;
     --text-5xl--line-height: 1.35;
+}
+
+/* P01c: card → product View Transitions (Inertia `viewTransition`): the named bottle
+   travels, the page crossfades. Reduced motion: no transition animation at all. */
+::view-transition-group(*) {
+    animation-duration: var(--dur-3);
+    animation-timing-function: var(--ease-inout);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: var(--dur-2);
+}
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none;
+    }
+}
+[data-motion='reduced'] .foil-sheen::after {
+    display: none;
 }

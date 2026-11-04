@@ -216,6 +216,8 @@ Rich choreography is allowed and **expected** on brand surfaces (home, collectio
 | Tier | Who | What |
 |---|---|---|
 | HIGH | desktop dGPU/strong iGPU, ≥ 60 fps target | full transmission glass with backside pass, particles at full count, bloom + DOF + grain + vignette, contact shadows/reflective floor |
+
+_P01d as built (lab): no backside pass (one shared transmission buffer), no DOF, no drei Caustics — see docs/design/P01D-GATE.md §6b before building P08 from this table._
 | MID | good phones, weaker iGPU, ≥ 45 fps target | no transmission (env-map refraction), half-res post (bloom + vignette only), ¼ particles, baked shadow, DPR ≤ 1.5 |
 | LOW | weak devices, no WebGL2, Save-Data | no canvas: SSR AVIF stills from the same scene + CSS ombré + DOM motion (masks, fades) |
 | Reduced motion | OS setting or `experience.motion_level = reduced` | no camera moves, no scroll scrub, no intro; stills + text in their final state, fades ≤ `--dur-1` |

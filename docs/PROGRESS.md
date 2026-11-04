@@ -167,6 +167,12 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 - P08: THREE.Clock deprecation warning comes from @react-three/fiber 9.8.2 (upstream); re-check on the next R3F release.
 - P10: composer `setup`/`dev` scripts from the kit assume sqlite/host PHP; replace with Docker-based commands.
 
+- P08 (from P01d): remove or gate the lab hooks `window.__nightStore` / `window.__nightThree` / `window.__night` before the night scene reaches the storefront.
+- P08 (from P01d): split the 647 ms first scene/shader compile at startup (compileAsync the bottles before the first frame, smaller first-frame scene).
+- P08 (from P01d): verify MID on a real mid phone GPU (only a host-GPU phone profile so far); trace the full pour (no frame > 33 ms).
+- P08 (from P01d): evidence capture crops the bottom ~9 % (tab capture 1424×816) — enlarge the capture window or use x11grab/pipewire.
+- P08 (from P01d): caustics, DOF, backside pass and the LOW "world open" stills are specified (DESIGN §10, storyboard) but not built.
+
 ## Deviations from spec (must be approved)
 - P01b / Two Boxes — **approved by Ali 2026-11-03** (recorded in DESIGN.md §4/§9):
   - DESIGN §9 says a panel *widens* on hover/focus → built as a whole-panel link whose bottles lift (layout-stable, transform-only motion).

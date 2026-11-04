@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const OUT = join(ROOT, 'docs/design/videos/p01d');
+const OUT = join(ROOT, process.env.NIGHT_OUT ?? 'docs/design/videos/p01d-r4');
 const BASE = process.env.NIGHT_BASE ?? 'http://localhost:8080';
 
 const [mode, ...rest] = process.argv.slice(2);
@@ -46,18 +46,12 @@ async function open() {
             '--disable-backgrounding-occluded-windows',
             '--disable-renderer-backgrounding',
             '--disable-features=CalculateNativeWinOcclusion',
-            // desktop: a real window whose content is exactly w × h (fitWindow corrects
-            // it once the tab-sharing bar is up); the emulated viewport used before was
-            // larger than the window, and the tab capture records the real surface
-            // (1424 × 816 of 1440 × 900: the bottom ~9 % was cropped)
-            `--window-size=${w + 24},${h + 168}`,
+            `--window-size=${w + 40},${h + 160}`,
         ],
     });
     const context = await browser.newContext({
-        // a real window on desktop at DPR 1 (see --window-size); emulated otherwise
-        ...(!mobile && dpr === 1
-            ? { viewport: null }
-            : { viewport: { width: w, height: h }, deviceScaleFactor: dpr }),
+        viewport: { width: w, height: h },
+        deviceScaleFactor: dpr,
         isMobile: mobile,
         hasTouch: mobile,
         reducedMotion:
@@ -300,35 +294,60 @@ const JOURNEYS = {
     },
 };
 
-/** desktop: grow/shrink the real window until the page's content is exactly w × h */
-async function fitWindow(page) {
-    if (mobile || dpr !== 1) {
-        return;
-    }
+/** Round 4: every video is a CDP screencast of the page's own compositor frames
+ *  (timestamped, assembled with ffmpeg at a 60 fps timeline). The tab capture recorded the
+ *  real window surface, which on this Wayland host never matched the emulated viewport
+ *  (1424 × 816 of 1440 × 900 — the bottom ~9 % was cropped; a 390 × 844 phone does not fit a
+ *  1080 px screen with the browser chrome). ~50 fps of distinct frames on the host. */
+async function screencast(name, script) {
+    const { browser, page } = await open();
     const cdp = await page.context().newCDPSession(page);
-    const { windowId } = await cdp.send('Browser.getWindowForTarget');
-    for (let i = 0; i < 4; i++) {
-        const [iw, ih] = await page.evaluate(() => [innerWidth, innerHeight]);
-        if (iw === w && ih === h) {
-            return;
-        }
-        const { bounds } = await cdp.send('Browser.getWindowBounds', {
-            windowId,
-        });
-        await cdp.send('Browser.setWindowBounds', {
-            windowId,
-            bounds: {
-                width: bounds.width + (w - iw),
-                height: bounds.height + (h - ih),
-            },
-        });
-        await page.waitForTimeout(400);
-    }
-    const [iw, ih] = await page.evaluate(() => [innerWidth, innerHeight]);
-    console.warn(`window content ${iw} × ${ih}, wanted ${w} × ${h}`);
+    const dir = join(OUT, 'frames-tmp', name);
+    mkdirSync(dir, { recursive: true });
+    const frames = [];
+    cdp.on('Page.screencastFrame', async (f) => {
+        const file = join(dir, `${String(frames.length).padStart(5, '0')}.jpg`);
+        writeFileSync(file, Buffer.from(f.data, 'base64'));
+        frames.push({ file, t: f.metadata.timestamp });
+        await cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => undefined);
+    });
+    await page.goto(`${BASE}/${locale}/design-lab/night?tier=${tier}&film=1`);
+    await cdp.send('Page.startScreencast', {
+        format: 'jpeg',
+        quality: 88,
+        maxWidth: w * dpr,
+        maxHeight: h * dpr,
+        everyNthFrame: 1,
+    });
+    const t0 = Date.now();
+    const marks = {};
+    await JOURNEYS[script](page, (n) => {
+        marks[n] = (Date.now() - t0) / 1000;
+    });
+    await cdp.send('Page.stopScreencast');
+    const list = frames
+        .map((f, i) => {
+            const next = frames[i + 1]?.t ?? f.t + 1 / 30;
+
+            return `file '${f.file}'\nduration ${Math.max(0.001, next - f.t).toFixed(4)}`;
+        })
+        .join('\n');
+    const listFile = join(dir, 'list.txt');
+    writeFileSync(listFile, list);
+    const file = join(OUT, `${name}.webm`);
+    const { execFileSync } = await import('node:child_process');
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', listFile, '-vf', 'fps=60', '-c:v', 'libvpx', '-b:v', '6M', file]);
+    writeFileSync(join(OUT, `${name}.marks.json`), JSON.stringify(marks, null, 2));
+    console.log(file, frames.length, 'frames', JSON.stringify(marks));
+    await browser.close();
 }
 
 async function video(name, script) {
+    return screencast(name, script);
+}
+
+/** the P01d tab capture (kept for reference; crops on this host, see screencast) */
+async function tabCapture(name, script) {
     const { browser, page } = await open();
     await page.goto(`${BASE}/${locale}/design-lab/night?tier=${tier}&film=1`);
     // start recording the tab as early as possible (auto-accepted capture of this tab)
@@ -350,13 +369,7 @@ async function video(name, script) {
         },
         flag('codec', 'video/webm;codecs=vp8'),
     );
-    await fitWindow(page);
-    const size = await page.evaluate(() => {
-        const t = window.__rec.stream.getVideoTracks()[0].getSettings();
 
-        return { track: [t.width, t.height], inner: [innerWidth, innerHeight] };
-    });
-    console.log('capture', JSON.stringify(size));
     const t0 = Date.now();
     const marks = {};
     await JOURNEYS[script](page, (name) => {
@@ -389,7 +402,7 @@ async function video(name, script) {
     await browser.close();
 }
 
-const run = { gpu, frames, shot, video, story, poster, stills }[mode];
+const run = { gpu, frames, shot, video, tabCapture, story, poster, stills }[mode];
 if (!run) {
     console.error(
         'usage: gpu | frames <name> <from> <to> | shot <name> <path> | video <name> <journey>',

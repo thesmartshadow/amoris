@@ -29,7 +29,7 @@
 | P01a Brand foundation | ✅ done | phase/01a-brand → main, tag p01a-done | Opus 5.5 | design-critic APPROVE (round 3). Logo = **reconstruction — pending client vector** (LOGO-QUESTIONS.md). Fonts: Alexandria / Readex Pro / Josefin Sans caps / Alexandria tnum prices. |
 | P01b Design directions ★ | ✅ approved 2026-11-03 | phase/01b-design → main, tag p01b-done | Opus 5.5 | **The Two Boxes** approved by Ali; tokens + fonts frozen in DESIGN.md §2/§5; rejected directions' code removed (screenshots kept). |
 | P01c Signature experience ★ | ⏸ at the ★ gate (awaiting Ali) | phase/01c-signature (not merged) | Opus 5.5 | design-critic APPROVE (round 3, after 2 blocker fixes); budgets: LCP regression and mobile long tasks fail (see below); gate doc docs/design/P01C-GATE.md |
-| P01d AMORIS Night ★ | 🔄 in progress | phase/01d-night (from phase/01c-signature) | Opus 5.5 | cinematic WebGL lab `/{ar|en}/design-lab/night`; prompt prompts/P01d-night.md |
+| P01d AMORIS Night ★ | 🔄 review loop (build round 2) | phase/01d-night (from phase/01c-signature, not merged) | Opus 5.5 | cinematic WebGL lab `/{ar|en}/design-lab/night`; gate doc docs/design/P01D-GATE.md; budgets pass (LCP 120 ms vs P01c 180–192, INP 68, CLS 0, 397.6 KB gz) |
 | P02 Domain & settings | ⬜ | | | |
 | P03 Admin | ⬜ | | | |
 | P04 Store shell | ⬜ | | | |

@@ -5,7 +5,7 @@ Live (local): `/{ar|en}/design-lab/night` · `/night/collection/{men|women}` (th
 Docs: `prompts/P01d-night.md` · `docs/design/REFERENCES.md` · `docs/design/STORYBOARD.md` (v3) · DESIGN.md §6/§10 "Cinematic rules" · `.claude/agents/creative-director.md`.
 
 ## 1. Videos and frame strips (real GPU, production build)
-All captures: headed Google Chrome 156 on the host, **AMD Radeon 780M, hardware WebGL2** (never SwiftShader), 60 fps-capable tab capture (`scripts/design/night_capture.mjs`). Tab capture skips unchanged frames, so LOW/reduced videos have few frames by design; the fps proof is §3, not the videos.
+All captures: headed Google Chrome 156 on the host, **AMD Radeon 780M, hardware WebGL2** (never SwiftShader), 60 fps-capable tab capture (`scripts/design/night_capture.mjs`). Tab capture skips unchanged frames, so LOW/reduced videos have few frames by design; the fps proof is §3, not the videos. Captured frames are 1424 × 816: the bottom ~9 % of the 1440 × 900 viewport (where the S2 CTAs sit) is cropped by the tab capture.
 
 | What | Path |
 |---|---|
@@ -28,14 +28,14 @@ Feature status: Canvas, Compositing, Rasterization (all pages), **WebGL**, WebGP
 ## 3. Budgets per tier
 | Budget | Result | Status |
 |---|---|---|
-| LCP no worse than P01c (median of 9 cold loads, prod + SSR, 4× CPU, `tests/visual/p01d-lcp.spec.ts`) | first visit: mobile **140 ms**, desktop **136 ms** · repeat visit 136 / 140 ms · P01c same run: 188 / 196 ms | ✅ −26 to −31 % |
+| LCP no worse than P01c (median of 9 cold loads, prod + SSR, 4× CPU, `tests/visual/p01d-lcp.spec.ts`, final build) | first visit: mobile **120 ms**, desktop **120 ms** · repeat visit 116 / 116 ms · P01c same run: 180 / 192 ms | ✅ −33 to −38 % |
 | LCP element | the headline text (painted on the first frame under the S0 cover); Chrome ignores the full-viewport AVIF poster as background-like | note |
 | CLS < 0.05 | 0.00 (load, seam play, pour + visit; DevTools trace) | ✅ |
 | INP < 200 ms | 68 ms (CTA click → pour + Inertia visit, real GPU) | ✅ |
-| HIGH ≥ 60 fps desktop (1440 × 900, DPR 1, 180 Hz display) | S2 seam play avg **144 fps**, p95 16.7 ms, max 32 ms · S3 + S4 scroll avg **145 fps**, p95 16.7 ms, max 39 ms · S1 film: worst second 112 frames, max 28 ms · DPR 1.75 (2520 × 1575 canvas, earlier slice): avg ~100 fps, p95 16.7 ms | ✅ |
-| MID ≥ 45 fps, mid phone profile | 390 × 844, DPR 2, touch, **4× CPU**, MID tier: S2 avg **162 fps** (p95 11 ms), scroll avg **151 fps** (p95 16.6 ms, one 122 ms frame) — ⚠ the GPU is the host's 780M: a real phone GPU is slower and was **not** measured on a device | ✅ (profile) |
+| HIGH ≥ 60 fps desktop (1440 × 900, DPR 1, 180 Hz display, final build) | S2 seam play avg **172 fps**, p95 5.7 ms, max 33 ms · S3 + S4 scroll avg **166 fps**, p95 11 ms, one 61 ms frame · S1 film: worst second 112 frames, max 28 ms · DPR 1.75 (2520 × 1575, earlier slice): avg ~100 fps, p95 16.7 ms | ✅ |
+| MID ≥ 45 fps, mid phone profile | 390 × 844, DPR 2, touch, **4× CPU**, MID tier (final build): S2 avg **161 fps** (p95 11 ms), scroll avg **135 fps** (p95 16.6 ms, one 83 ms frame) — ⚠ the GPU is the host's 780M: a real phone GPU is slower and was **not** measured on a device | ✅ (profile) |
 | No long task > 50 ms during interaction | none during the seam play / pour click (trace) · **at startup**: 647 ms (first scene + shader compile), 111 ms, 55 ms — before any input | ✅ interaction / ⚠ startup |
-| 3D + post ≤ 450 KB gz, after LCP | **397 KB gz** closure (three/R3F/drei shared chunk 241.7 + night scene incl. postprocessing 155.1 + film 0.5), imported after idle; S0 preloader 2.2 KB, detect-gpu 3.1 KB, scroll (Lenis + ScrollTrigger) 23 KB separate | ✅ |
+| 3D + post ≤ 450 KB gz, after LCP | **397.6 KB gz** closure (three/R3F/drei shared chunk 241.7 + night scene incl. postprocessing 155.4 + film 0.5), imported after idle; S0 preloader 2.2 KB, detect-gpu 3.1 KB, scroll (Lenis + ScrollTrigger) 23 KB separate | ✅ |
 | Not in the SSR bundle | no three / postprocessing / WebGLRenderer in `bootstrap/ssr` | ✅ |
 | LOW / reduced | no canvas: SSR AVIF poster (20–31 KB) + DOM; reduced = no film, no Lenis, no masks | ✅ (see videos) |
 
@@ -47,8 +47,10 @@ Feature status: Canvas, Compositing, Rasterization (all pages), **WebGL**, WebGP
 | 2 (v2) | 7 | 7 | 7 | 8 | 8 | 8 | 7 | REVISE (§3 blocker: screen-space backdrop pool) |
 | 3 (v3 + first S1 footage) | 7 | 5 | 7 | 6 | 7 | 7 | 7 | REVISE — light & materials judged on frames that showed the stale-buffer bug |
 
-### Build (creative-director + design-critic)
-_filled in below_
+### Build (creative-director + design-critic, real-GPU captures)
+| Round | creative-director (Choreo / Light / Camera / Type / Brand / Arabic / Perf) | design-critic (§14 rubric) | Main fixes after it |
+|---|---|---|---|
+| 1 | 6 / 6 / 6 / 6 / 7 / 7 / 6 — REVISE | REVISE, 4/10 pass | pour flash + clip-out + clock; milky focused glass (thin cursor strip, softer studio keys, clearcoat, 6° focus turn); moiré (mipmaps); A→A′ control point; mask timing; S0 stamp brightness; phone text bands + in-flow notes; notes order term · value; S4 field cards; LOW/reduced chapter stills; LOW tier persisted; collection state on direct load |
 
 ## 5. Decisions made alone (reversible; reasoning in PROGRESS.md decisions log)
 - DESIGN §6/§10 rewritten as Cinematic rules; §3 bans kept with an explicit reading for particles (formed/labelled only), bloom (3D emissive/specular only), idle loops (none), Lenis (smoothing, not scroll-jacking).

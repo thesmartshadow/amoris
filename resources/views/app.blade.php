@@ -2,7 +2,8 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ in_array(app()->getLocale(), config('app.rtl_locales'), true) ? 'rtl' : 'ltr' }}" @class(['dark' => ($appearance ?? 'system') == 'dark'])>
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+        {{-- the night lab draws under the notch / home indicator and pads with the safe-area insets --}}
+        <meta name="viewport" content="width=device-width, initial-scale=1{{ ($page['component'] ?? '') === 'design-lab/night' ? ', viewport-fit=cover' : '' }}">
 
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>
@@ -46,11 +47,13 @@
                     try {
                         var q = new URLSearchParams(location.search);
                         if (q.get('tier') === 'low' || q.has('t') || q.get('film') === '0') return;
-                        if (q.get('film') === '1') sessionStorage.removeItem('amoris.night.seen');
+                        if (q.get('film') === '1') { sessionStorage.removeItem('amoris.night.seen'); localStorage.removeItem('amoris.night.seen'); }
                         var s = JSON.parse(localStorage.getItem('amoris.lab.experience') || '{}');
                         if (s.enableIntroAnimation === false || s.motionLevel === 'reduced' || s.forceReducedMotion) return;
                         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-                        document.documentElement.dataset.night = sessionStorage.getItem('amoris.night.seen') ? 'film' : 'preload';
+                        // a returning visitor (this session or an earlier one) gets the short film
+                        var seen = sessionStorage.getItem('amoris.night.seen') || localStorage.getItem('amoris.night.seen');
+                        document.documentElement.dataset.night = seen ? 'film' : 'preload';
                     } catch (e) {}
                 })();
             </script>

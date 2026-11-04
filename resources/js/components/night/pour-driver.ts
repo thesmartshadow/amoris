@@ -91,3 +91,38 @@ export function playPour({
         store.pour = null;
     };
 }
+
+/** Round 4 — back/forward (history) visits: the page is already there, so only the pour's
+ *  second half plays: covered → the clear end rises → hand-over to the identical header. */
+export function playArrival(
+    store: NightStore,
+    to: BottleGender | 'night',
+): () => void {
+    const pour: Pour = {
+        to,
+        sweep: 1,
+        dim: 0.45,
+        front: 1.15,
+        clear: 0,
+        fade: 0,
+    };
+    store.pour = pour;
+    store.phase = to === 'night' ? 'worlds' : 'collection';
+    store.collection = to === 'night' ? null : to;
+    store.wake();
+    const tl = gsap.timeline({
+        onUpdate: () => store.wake(),
+        onComplete: () => {
+            store.pour = null;
+            store.wake();
+        },
+    });
+    tl.to(pour, { dim: 0, duration: 0.4, ease: 'power1.inOut' }, 0);
+    tl.to(pour, { clear: 1, duration: 0.7, ease: 'power3.out' }, 0);
+    tl.to(pour, { fade: 1, duration: 0.2, ease: 'none' }, 0.7);
+
+    return () => {
+        tl.kill();
+        store.pour = null;
+    };
+}

@@ -11,8 +11,12 @@ export function startScroll(
     store: NightStore,
     story: HTMLElement,
     collection: HTMLElement,
+    hero: HTMLElement | null = null,
 ): () => void {
     gsap.registerPlugin(ScrollTrigger);
+    // round 4: the address bar showing/hiding must not refresh every trigger (a jump + a
+    // layout pass mid-swipe); widths still refresh on rotation
+    ScrollTrigger.config({ ignoreMobileResize: true });
     const touch = matchMedia('(pointer: coarse)').matches;
     const lenis = touch ? null : new Lenis({ lerp: 0.1, smoothWheel: true });
     const tick = (time: number) => lenis?.raf(time * 1000);
@@ -38,11 +42,27 @@ export function startScroll(
     const b = track(collection, (p) => {
         store.s4 = p;
     });
+    // round 4: the bestsellers rail sits between the hero and the story, so the hero's words
+    // fade with the hero's own scroll (they used to fade with the story's first 10 %)
+    const c = hero
+        ? ScrollTrigger.create({
+              trigger: hero,
+              start: 'top top',
+              end: 'bottom top',
+              onUpdate: (self) =>
+                  document.documentElement.style.setProperty(
+                      '--night-hero',
+                      String(self.progress),
+                  ),
+          })
+        : null;
 
     return () => {
         a.kill();
         b.kill();
+        c?.kill();
         document.documentElement.style.removeProperty('--night-story');
+        document.documentElement.style.removeProperty('--night-hero');
         if (lenis) {
             gsap.ticker.remove(tick);
             lenis.destroy();

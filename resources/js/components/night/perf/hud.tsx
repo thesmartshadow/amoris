@@ -80,7 +80,7 @@ export function PerfHud() {
             lang="en"
             role="complementary"
             aria-label="debug HUD"
-            className="fixed start-2 top-2 z-[60] max-w-[min(22rem,calc(100vw-1rem))] border border-foil-500 bg-navy-950 p-2 font-label text-[11px] leading-[1.35] text-ivory-50 tabular-nums"
+            className="fixed start-2 top-[max(0.5rem,env(safe-area-inset-top))] z-[60] max-w-[min(22rem,calc(100vw-1rem))] border border-foil-500 bg-navy-950 p-2 font-label text-[11px] leading-[1.35] text-ivory-50 tabular-nums"
         >
             <button
                 type="button"

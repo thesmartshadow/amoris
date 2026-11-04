@@ -4,17 +4,27 @@
 // Lab switches: ?tier=high|mid|low · ?film=1 (replay S0 + S1) · ?film=0 · ?t=<s> (freeze
 // the film at that time, for frame strips).
 import { Head, router, usePage } from '@inertiajs/react';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import {
+    lazy,
+    Suspense,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from 'react';
 import { flushSync } from 'react-dom';
 import type { ComponentType, MouseEvent, PointerEvent } from 'react';
 import type { BottleGender } from '@/components/signature/three/materials';
-import { CartProvider } from '@/components/signature/cart-flight';
+import { CartProvider, useCart } from '@/components/signature/cart-flight';
 import { DevPanel } from '@/components/signature/dev-panel';
+import { SectionOpener } from '@/components/signature/scroll-story';
 import {
     productHref,
     SignatureCard,
 } from '@/components/signature/signature-card';
 import { monogram } from '@/components/brand/logo-paths';
+import { SiteHeader } from '@/components/store/site-header';
+import { ShoppingBagIcon } from 'lucide-react';
 import { createNightStore } from '@/components/night/store';
 import type { NightStore, NightTier } from '@/components/night/store';
 import { perfConfig } from '@/components/night/perf/flags';
@@ -142,7 +152,9 @@ function Cover({
             <button
                 type="button"
                 onClick={onSkip}
-                className="absolute end-4 bottom-4 min-h-11 px-4 text-sm text-ivory-50 opacity-0 outline-none focus-visible:opacity-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-foil-500"
+                // round 4: always visible (phones never focus it), in the thumb zone, clear of
+                // the home indicator
+                className="absolute end-4 bottom-[max(1rem,env(safe-area-inset-bottom))] min-h-11 px-4 text-sm text-ivory-50/80 underline-offset-4 outline-none hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-foil-500"
             >
                 {t('lab.night.skip')}
             </button>
@@ -251,7 +263,7 @@ function Collection({
                 <a
                     href={`/${locale}/design-lab/night`}
                     onClick={(e) => go(e, 'night')}
-                    className="w-max text-sm text-ivory-50 underline-offset-4 outline-none hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-foil-500"
+                    className="inline-flex min-h-11 w-max items-center text-sm text-ivory-50 underline-offset-4 outline-none hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-foil-500"
                 >
                     {t('lab.night.back')}
                 </a>
@@ -321,6 +333,91 @@ function NightCard({ product }: { product: (typeof houseProducts)[number] }) {
             </p>
             <p className="price text-base">{formatPrice(size.price, locale)}</p>
         </article>
+    );
+}
+
+/** Round 4 (spec §3, store-readiness): the shop's first section sits right after the hero,
+ *  one swipe away. A paper page that slides over the night; the canvas (fixed behind it)
+ *  picks the story up again below. P03: a `bestsellers` home section. */
+function Rail() {
+    const t = useT();
+    const { locale } = usePage().props;
+    const [featured, ...rest] = [...houseProducts, ...products];
+
+    return (
+        <section
+            aria-labelledby="night-rail"
+            className="relative grid gap-8 bg-ivory-50 px-4 pt-14 pb-16 text-ink-900 lg:px-12 lg:py-20"
+        >
+            <div className="mx-auto grid w-full max-w-[1360px] gap-8">
+                <SectionOpener
+                    index={t('store.section.index')}
+                    action={
+                        <a
+                            href={`/${locale}/design-lab/night/collection/men`}
+                            className="inline-flex min-h-11 items-center text-sm underline-offset-4 outline-none hover:underline hover:decoration-foil-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-foil-500"
+                        >
+                            {t('store.section.view_all')}
+                        </a>
+                    }
+                />
+                <h2 id="night-rail" className="-mt-4 font-display text-3xl">
+                    {t('lab.night.rail.title')}
+                </h2>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4 lg:gap-x-6">
+                    <div className="col-span-2 grid lg:row-span-2">
+                        <SignatureCard product={featured} featured />
+                    </div>
+                    {rest.slice(0, 4).map((p) => (
+                        <SignatureCard key={p.id} product={p} />
+                    ))}
+                </div>
+            </div>
+        </section>
+    );
+}
+
+/** Round 4: phones — once the hero has scrolled away, the two shop entries and the cart sit
+ *  in the thumb zone (above the home indicator). Never covers the hero's own CTAs. */
+function ThumbBar({ show, go }: { show: boolean; go: Go }) {
+    const t = useT();
+    const { locale } = usePage().props;
+    const { count } = useCart();
+    const link =
+        'inline-flex min-h-11 flex-1 items-center justify-center border border-foil-500 px-3 text-sm text-ivory-50 outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-foil-500';
+
+    return (
+        <nav
+            aria-label={t('lab.night.bar.label')}
+            inert={!show}
+            className={cn(
+                'fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-line-on-field bg-navy-950 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] transition-transform duration-300 ease-(--ease-out) lg:hidden',
+                show ? 'translate-y-0' : 'translate-y-full',
+            )}
+        >
+            {(['men', 'women'] as const).map((g) => (
+                <a
+                    key={g}
+                    href={`/${locale}/design-lab/night/collection/${g}`}
+                    onClick={(e) => go(e, g)}
+                    className={link}
+                >
+                    {t(`lab.night.${g}.cta`)}
+                </a>
+            ))}
+            <a
+                href={`/${locale}/cart`}
+                aria-label={t('lab.night.bar.cart', {
+                    count: formatNumber(count, locale),
+                })}
+                className="relative grid min-h-11 min-w-11 place-items-center text-ivory-50 outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-foil-500"
+            >
+                <ShoppingBagIcon aria-hidden className="size-5" />
+                <span className="absolute -end-1 top-0 text-xs text-foil-500">
+                    {formatNumber(count, locale)}
+                </span>
+            </a>
+        </nav>
     );
 }
 
@@ -641,7 +738,12 @@ function Night() {
                 void liftCover(900);
             }
             delete root.dataset.night;
-            store.phase = 'worlds';
+            // round 4: this effect re-runs when the tier resolves; on a collection it must
+            // not reset the scene to the two worlds (a direct load showed the S2 rest)
+            if (!store.pour) {
+                store.phase = collection ? 'collection' : 'worlds';
+                store.collection = collection ?? null;
+            }
             store.wake();
 
             return;
@@ -664,7 +766,9 @@ function Night() {
                         text: startAt === 0,
                         onDone: () => {
                             try {
+                                // returning visitors (any later session) get the short film
                                 sessionStorage.setItem(SEEN_KEY, '1');
+                                localStorage.setItem(SEEN_KEY, '1');
                             } catch {
                                 // storage blocked: the film plays again next time
                             }
@@ -720,7 +824,7 @@ function Night() {
             film?.kill();
             preloader?.destroy();
         };
-    }, [tier, live, freezeAt, store]);
+    }, [tier, live, freezeAt, store, collection]);
 
     const go: Go = (e, to) => {
         const href = e.currentTarget.href;
@@ -730,6 +834,7 @@ function Night() {
 
             return;
         }
+        viaPour.current = true;
         let arrived = () => {};
         const visited = new Promise<void>((resolve) => {
             arrived = resolve;
@@ -764,6 +869,7 @@ function Night() {
                 visit,
                 visited,
                 onReveal: () => {
+                    viaPour.current = false;
                     setPourFrom(null);
                     requestAnimationFrame(() =>
                         document
@@ -778,6 +884,24 @@ function Night() {
             }),
         );
     };
+
+    // round 4: the phone thumb bar appears once the hero (and its own CTAs) has scrolled away
+    const [heroGone, setHeroGone] = useState(false);
+    useEffect(() => {
+        const el = hero.current;
+        if (!el || collection) {
+            setHeroGone(false);
+
+            return;
+        }
+        const io = new IntersectionObserver(
+            ([entry]) => setHeroGone(entry.intersectionRatio < 0.15),
+            { threshold: [0, 0.15, 0.5] },
+        );
+        io.observe(el);
+
+        return () => io.disconnect();
+    }, [collection]);
 
     // round 4: prefetch both collections once the hero has settled (touch never hovers,
     // so a hover-only prefetch left every phone pour waiting on the network)
@@ -797,6 +921,50 @@ function Night() {
             }
         }, 4000);
     }, [live, collection, locale]);
+
+    // round 4: back / forward between the night and a collection replays the pour's rise
+    // (canvas) and the page rises in with it, instead of a hard cut. The driver is loaded
+    // ahead, so the cover is up on the very frame the history page appears.
+    const viaPour = useRef(false);
+    const arrival = useRef<
+        typeof import('@/components/night/pour-driver') | null
+    >(null);
+    useEffect(() => {
+        if (!live) {
+            return;
+        }
+
+        return whenIdle(() => {
+            void import('@/components/night/pour-driver').then((m) => {
+                arrival.current = m;
+            });
+        }, 5000);
+    }, [live]);
+    const shown = useRef(collection ?? 'night');
+    useLayoutEffect(() => {
+        const now = collection ?? 'night';
+        if (shown.current === now) {
+            return;
+        }
+        shown.current = now;
+        if (viaPour.current || !live || !arrival.current) {
+            return;
+        }
+        arrival.current.playArrival(store, now);
+        main.current?.animate(
+            [
+                { clipPath: 'inset(100% 0 0 0)' },
+                { clipPath: 'inset(0 0 -100vh 0)' },
+            ],
+            {
+                duration: 700,
+                delay: 150,
+                // --ease-out (tokens.css)
+                easing: 'cubic-bezier(0.2, 0.7, 0.1, 1)',
+                fill: 'backwards',
+            },
+        );
+    }, [collection, live, store]);
 
     // a collection reached without a pour (direct load, LOW, history): the scene shows it at rest
     useEffect(() => {
@@ -830,7 +998,7 @@ function Night() {
         void import('@/components/night/scroll-driver').then(
             ({ startScroll }) => {
                 if (alive) {
-                    stop = startScroll(store, story, coll);
+                    stop = startScroll(store, story, coll, hero.current);
                 }
             },
         );
@@ -850,6 +1018,15 @@ function Night() {
         if (pointed !== storyGender) {
             setStoryGender(pointed);
             store.storyGender = pointed;
+            // round 4: a finger dragging the seam across feels the worlds change (Android;
+            // iOS has no Vibration API, it degrades to nothing)
+            if (e.pointerType === 'touch') {
+                try {
+                    navigator.vibrate?.(8);
+                } catch {
+                    // not allowed: no haptic
+                }
+            }
         }
         const now = performance.now();
         const dt = Math.max(1, now - last.current.t) / 1000;
@@ -891,7 +1068,9 @@ function Night() {
             )}
             {live && (
                 <div
-                    className="pointer-events-none fixed inset-0"
+                    // lvh, not inset-0: the address bar moving must never resize the canvas
+                    // (every composer buffer would be reallocated mid-scroll)
+                    className="pointer-events-none fixed inset-x-0 top-0 h-lvh"
                     data-night-canvas=""
                 >
                     <Suspense fallback={null}>
@@ -899,6 +1078,10 @@ function Night() {
                     </Suspense>
                 </div>
             )}
+            {/* round 4: the store header is usable from the first frame, above the S0 cover */}
+            <div className="fixed inset-x-0 top-0 z-50 bg-navy-950 pt-[env(safe-area-inset-top)]">
+                <NightHeader />
+            </div>
             <Cover canvas={canvas} onSkip={() => skipPreload.current()} />
             <main
                 ref={main}
@@ -928,12 +1111,26 @@ function Night() {
                             store.pointer = null;
                             store.wake();
                         }}
+                        // round 4: a finger swipes between the worlds. Horizontal drags reach us
+                        // (pan-y keeps vertical scrolling native); on release the seam stays
+                        // open toward the world the finger chose
+                        onPointerUp={(e) => {
+                            if (e.pointerType === 'touch') {
+                                store.focus = storyGender;
+                                store.pointer = null;
+                                store.wake();
+                            }
+                        }}
+                        onPointerCancel={() => {
+                            store.pointer = null;
+                            store.wake();
+                        }}
                         // the hero's words leave as the story bottle takes the centre (first 10 %)
                         style={{
                             opacity:
-                                'clamp(0, calc(1 - var(--night-story, 0) * 10), 1)',
+                                'clamp(0, calc(1 - var(--night-story, 0) * 10 - var(--night-hero, 0) * 3), 1)',
                         }}
-                        className="relative grid h-svh grid-cols-2"
+                        className="relative grid h-svh touch-pan-y grid-cols-2"
                     >
                         <World gender="men" store={store} go={go} />
                         <World gender="women" store={store} go={go} />
@@ -941,12 +1138,13 @@ function Night() {
                             data-night-cue=""
                             lang="en"
                             dir="ltr"
-                            className="pointer-events-none absolute inset-x-0 bottom-10 text-center font-label text-[0.6875rem] tracking-[0.24em] text-ivory-50/80 uppercase max-lg:top-20 max-lg:bottom-auto lg:bottom-16" // design-ok: latin-only label
+                            className="pointer-events-none absolute inset-x-0 bottom-10 text-center font-label text-[0.6875rem] tracking-[0.24em] text-ivory-50/80 uppercase lg:bottom-16 max-lg:[@media(min-height:31rem)]:top-20 max-lg:[@media(min-height:31rem)]:bottom-auto" // design-ok: latin-only label
                         >
                             {t('lab.night.label')}
                         </p>
                     </section>
                 )}
+                {!collection && <Rail />}
                 {!collection && (
                     <Story
                         store={store}
@@ -957,6 +1155,7 @@ function Night() {
                     />
                 )}
             </main>
+            {!collection && <ThumbBar show={heroGone} go={go} />}
             <DevPanel onReplayIntro={() => undefined} />
             {isClient && perfConfig().debug && (
                 <Suspense fallback={null}>
@@ -965,6 +1164,12 @@ function Night() {
             )}
         </div>
     );
+}
+
+function NightHeader() {
+    const { count } = useCart();
+
+    return <SiteHeader cartCount={count} />;
 }
 
 export default function NightLab() {

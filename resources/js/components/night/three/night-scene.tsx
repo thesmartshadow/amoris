@@ -317,6 +317,14 @@ function Night({
         [menSide],
     );
 
+    // the floor's visibility is written after drei's reflector frame (priority 0), which
+    // re-shows its own mesh after its mirror pass; before the transmission pass (0.75)
+    useFrame(() => {
+        if (floorMesh.current) {
+            floorMesh.current.visible = store.phase !== 'collection';
+        }
+    }, 0.5);
+
     // ONE transmission buffer for both bottles (no backside pass), rendered after every
     // state update of the frame: priority 0.75, after the scene's and the box's frame logic,
     // before post at 1.
@@ -546,9 +554,6 @@ function Night({
         }
         u.uCollection.value = store.phase === 'collection' ? 1 : 0;
         u.uCollectionMen.value = store.collection === 'men' ? 1 : 0;
-        if (floorMesh.current) {
-            floorMesh.current.visible = store.phase !== 'collection';
-        }
         u.uWorlds.value = f.worlds;
         u.uSeamGrow.value = f.seamLines;
 

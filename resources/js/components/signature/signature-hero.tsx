@@ -8,7 +8,6 @@ import {
     animate,
     motion,
     useMotionValue,
-    useMotionValueEvent,
     useTransform,
 } from 'motion/react';
 import type { MotionValue } from 'motion/react';

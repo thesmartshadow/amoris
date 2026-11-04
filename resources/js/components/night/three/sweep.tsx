@@ -138,7 +138,8 @@ export function Sweeps({ store }: { store: NightStore }) {
         parts.men.opacity = parts.women.opacity = worlds;
         parts.stripMat.opacity = lights;
         if (spotMen.current && spotWomen.current) {
-            spotMen.current.intensity = spotWomen.current.intensity = 38 * lights;
+            spotMen.current.intensity = spotWomen.current.intensity =
+                38 * lights;
         }
     });
 

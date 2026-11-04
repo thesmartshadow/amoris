@@ -154,7 +154,11 @@ export function NightBottle({ gender, tier, env, label, pose }: Props) {
                     uUp: { value: new Vector3(0, 1, 0) },
                     uCentre: { value: new Vector3(0, LIQUID_Y, 0) },
                     uHalf: {
-                        value: new Vector3(CAVITY.w / 2, CAVITY.h / 2, CAVITY.d / 2),
+                        value: new Vector3(
+                            CAVITY.w / 2,
+                            CAVITY.h / 2,
+                            CAVITY.d / 2,
+                        ),
                     },
                     uFill: { value: 0.8 },
                     uEnv: { value: env },

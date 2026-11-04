@@ -46,7 +46,7 @@ export const BOX_WIDTH = 2 * BOX.flap + BOX.spine;
  * The pinstripe as a surface: grooves rising at 27° (an integer frequency, so the
  * tile repeats seamlessly), period ≈ 15 px of 512; normal in RGB, roughness in G.
  */
-function pinstripeMaps(): { normal: DataTexture; rough: DataTexture } {
+export function pinstripeMaps(): { normal: DataTexture; rough: DataTexture } {
     const n = 512;
     const normal = new Uint8Array(n * n * 4);
     const rough = new Uint8Array(n * n * 4);

@@ -17,6 +17,7 @@ import type { NightStore, NightTier } from '@/components/night/store';
 import { detectNightTier } from '@/components/night/tier';
 import { useIsClient, whenIdle } from '@/lib/client-only';
 import { houseProducts } from '@/lib/house-fixtures';
+import { formatNumber } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
 import { products } from '@/lib/store-fixtures';
 import { cn } from '@/lib/utils';
@@ -136,7 +137,10 @@ function Cover({
     );
 }
 
-type Go = (e: MouseEvent<HTMLAnchorElement>, to: BottleGender | 'night') => void;
+type Go = (
+    e: MouseEvent<HTMLAnchorElement>,
+    to: BottleGender | 'night',
+) => void;
 
 function World({
     gender,
@@ -223,12 +227,168 @@ function Collection({ gender, go }: { gender: BottleGender; go: Go }) {
     );
 }
 
+/** S3 + S4 (STORYBOARD v3): transparent text over the fixed canvas; nothing pinned. Each
+ *  chapter's text sits where its camera hold is (story progress → scroll). The notes are a
+ *  real <dl>; on a live canvas the scene anchors each group to the monogram's feet / legs /
+ *  apex, otherwise it stays in flow. */
+function Story({
+    store,
+    live,
+    storyGender,
+    storyRef,
+    collectionRef,
+}: {
+    store: NightStore;
+    live: boolean;
+    storyGender: BottleGender;
+    storyRef: React.Ref<HTMLElement>;
+    collectionRef: React.Ref<HTMLElement>;
+}) {
+    const t = useT();
+    const { locale } = usePage().props;
+    const lang = locale === 'ar' ? 'ar' : 'en';
+    const house =
+        houseProducts.find((p) => p.gender === storyGender) ?? houseProducts[0];
+    const size = formatNumber(50, locale);
+    const block = 'absolute max-w-[min(26rem,80vw)] px-4 lg:px-12';
+    const heading =
+        'mb-3 font-display text-[clamp(1.5rem,3vw,2.5rem)] leading-[1.3] font-medium';
+
+    return (
+        <>
+            <section
+                ref={storyRef}
+                className="relative h-[320vh]"
+                aria-labelledby="night-story-a"
+            >
+                <div className={cn(block, 'end-0 top-[16vh]')}>
+                    <h2 id="night-story-a" className={heading}>
+                        {t('lab.night.story.a.title')}
+                    </h2>
+                    <p className="text-base leading-[1.8] text-ivory-50/90">
+                        {t('lab.night.story.a.body')}
+                    </p>
+                </div>
+                <div className={cn(block, 'start-0 top-[80vh]')}>
+                    <h2 className={heading}>{t('lab.night.story.b.title')}</h2>
+                    <p className="text-base leading-[1.8] text-ivory-50/90">
+                        {t('lab.night.story.b.body')}
+                    </p>
+                    <p className="mt-2 text-sm text-foil-500">
+                        ·{t('lab.night.story.b.meta', { size })}·
+                    </p>
+                </div>
+                <div className={cn(block, 'start-0 top-[160vh]')}>
+                    <h2 className={heading}>{t('lab.night.story.c.title')}</h2>
+                    <p className="text-base leading-[1.8] text-ivory-50/90">
+                        {t('lab.night.story.c.body')}
+                    </p>
+                    <dl
+                        className={cn(
+                            'mt-4 grid gap-2 text-sm',
+                            live &&
+                                'pointer-events-none fixed inset-0 z-10 m-0 block',
+                        )}
+                    >
+                        {(['top', 'heart', 'base'] as const).map((key) => (
+                            <div
+                                key={key}
+                                ref={(el) => {
+                                    store.labels[key] = live ? el : null;
+                                }}
+                                // the scene writes physical px: the anchored label is laid out
+                                // physically, extending away from the monogram (right in Arabic,
+                                // where the anchors mirror to the start side; left in English)
+                                dir={live ? 'ltr' : undefined}
+                                style={
+                                    live
+                                        ? {
+                                              position: 'absolute',
+                                              top: 0,
+                                              left: 0,
+                                          }
+                                        : undefined
+                                }
+                                className={cn(
+                                    'flex items-baseline gap-2',
+                                    live && 'opacity-0 will-change-transform',
+                                    live &&
+                                        locale !== 'ar' &&
+                                        '-translate-x-full flex-row-reverse',
+                                )}
+                            >
+                                {live && (
+                                    <span
+                                        aria-hidden
+                                        className="h-px w-6 self-center bg-foil-500"
+                                    />
+                                )}
+                                <dt dir="auto" className="text-foil-500">
+                                    {t(`lab.night.notes.${key}`)}
+                                </dt>
+                                <dd dir="auto" className="text-ivory-50">
+                                    {house.houseNotes[lang][key].join('، ')}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                </div>
+            </section>
+            <section
+                ref={collectionRef}
+                className="relative h-[150vh]"
+                aria-labelledby="night-collection"
+            >
+                <div className="absolute inset-x-0 top-[70vh] px-4 lg:px-12">
+                    <h2 id="night-collection" className={heading}>
+                        {t('lab.night.collection.title')}
+                    </h2>
+                    <p className="mb-8 text-base text-ivory-50/90">
+                        {t('lab.night.collection.body', { size })}
+                    </p>
+                    <ul className="grid grid-cols-2 gap-4 lg:mx-auto lg:max-w-4xl lg:gap-[24vw]">
+                        {houseProducts.map((p) => (
+                            <li
+                                key={p.id}
+                                onPointerEnter={() => {
+                                    store.plinth = p.gender;
+                                    store.wake();
+                                }}
+                                onPointerLeave={() => {
+                                    store.plinth = null;
+                                    store.wake();
+                                }}
+                                onFocus={() => {
+                                    store.plinth = p.gender;
+                                    store.wake();
+                                }}
+                                onBlur={() => {
+                                    store.plinth = null;
+                                    store.wake();
+                                }}
+                                className={cn(
+                                    p.gender === 'women' && 'col-start-2',
+                                )}
+                            >
+                                <SignatureCard product={p} />
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            </section>
+        </>
+    );
+}
+
 function Night() {
-    const { locale, collection } = usePage<{ collection?: BottleGender }>().props;
+    const { locale, collection } = usePage<{ collection?: BottleGender }>()
+        .props;
     const t = useT();
     const query = useQuery();
     const view: BottleGender | 'night' = collection ?? 'night';
-    const [pourFrom, setPourFrom] = useState<BottleGender | 'night' | null>(null);
+    const [pourFrom, setPourFrom] = useState<BottleGender | 'night' | null>(
+        null,
+    );
     // the page a pour is bringing in stays under its cover (inert, clipped) until the reveal
     const arriving = pourFrom !== null && pourFrom !== view;
     const main = useRef<HTMLElement>(null);
@@ -253,6 +413,9 @@ function Night() {
     });
     const hero = useRef<HTMLElement>(null);
     const canvas = useRef<HTMLCanvasElement>(null);
+    const storyRef = useRef<HTMLElement>(null);
+    const collectionRef = useRef<HTMLElement>(null);
+    const [storyGender, setStoryGender] = useState<BottleGender>('men');
     const skipPreload = useRef<() => void>(() => undefined);
     // lab capture hook: frame strips set the film time directly (?t=)
     useEffect(() => {
@@ -277,12 +440,16 @@ function Night() {
                 if (!alive || !el) {
                     return;
                 }
-                void import('@/components/night/film-driver').then(({ playFilm }) => {
-                    if (alive) {
-                        window.__nightFilm = playFilm(el, store, { paused: true });
-                        window.__nightFilm.seek(freezeAt);
-                    }
-                });
+                void import('@/components/night/film-driver').then(
+                    ({ playFilm }) => {
+                        if (alive) {
+                            window.__nightFilm = playFilm(el, store, {
+                                paused: true,
+                            });
+                            window.__nightFilm.seek(freezeAt);
+                        }
+                    },
+                );
             };
 
             return () => {
@@ -322,51 +489,63 @@ function Night() {
             if (!alive || !el) {
                 return;
             }
-            void import('@/components/night/film-driver').then(({ playFilm }) => {
-                if (!alive) {
-                    return;
-                }
-                film = playFilm(el, store, {
-                    startAt,
-                    onDone: () => {
-                        try {
-                            sessionStorage.setItem(SEEN_KEY, '1');
-                        } catch {
-                            // storage blocked: the film plays again next time
-                        }
-                    },
-                });
-            });
+            void import('@/components/night/film-driver').then(
+                ({ playFilm }) => {
+                    if (!alive) {
+                        return;
+                    }
+                    film = playFilm(el, store, {
+                        startAt,
+                        onDone: () => {
+                            try {
+                                sessionStorage.setItem(SEEN_KEY, '1');
+                            } catch {
+                                // storage blocked: the film plays again next time
+                            }
+                        },
+                    });
+                },
+            );
         };
 
         if (state === 'film') {
             store.onReady = () => play(REPEAT_START);
         } else {
             // S0: the filaments draw as the real assets arrive
-            void import('@/components/night/preloader').then(({ startPreloader }) => {
-                if (!alive || !canvas.current) {
-                    return;
-                }
-                const pre = startPreloader(canvas.current, {
-                    particles: tier === 'high' ? 2400 : 900,
-                    halo: tier === 'high',
-                    onDrawn: () => {
-                        if (cover) {
-                            cover.style.display = 'block';
-                        }
-                        play(0);
-                        void liftCover()?.then(() => pre.destroy());
-                    },
-                });
-                preloader = pre;
-                skipPreload.current = pre.skip;
-                void loadScene().then(() => pre.done('chunk'));
-                void document.fonts.ready.then(() => pre.done('fonts'));
-                store.onReady = () => pre.done('frame');
-                for (const e of ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const) {
-                    window.addEventListener(e, pre.skip, { once: true, passive: true });
-                }
-            });
+            void import('@/components/night/preloader').then(
+                ({ startPreloader }) => {
+                    if (!alive || !canvas.current) {
+                        return;
+                    }
+                    const pre = startPreloader(canvas.current, {
+                        particles: tier === 'high' ? 2400 : 900,
+                        halo: tier === 'high',
+                        onDrawn: () => {
+                            if (cover) {
+                                cover.style.display = 'block';
+                            }
+                            play(0);
+                            void liftCover()?.then(() => pre.destroy());
+                        },
+                    });
+                    preloader = pre;
+                    skipPreload.current = pre.skip;
+                    void loadScene().then(() => pre.done('chunk'));
+                    void document.fonts.ready.then(() => pre.done('fonts'));
+                    store.onReady = () => pre.done('frame');
+                    for (const e of [
+                        'pointerdown',
+                        'keydown',
+                        'wheel',
+                        'touchstart',
+                    ] as const) {
+                        window.addEventListener(e, pre.skip, {
+                            once: true,
+                            passive: true,
+                        });
+                    }
+                },
+            );
         }
 
         return () => {
@@ -417,8 +596,44 @@ function Night() {
         );
     };
 
+    // S3/S4 scroll: Lenis + ScrollTrigger, only with a live canvas (no reduced motion, not LOW)
+    useEffect(() => {
+        if (
+            !live ||
+            collection ||
+            !storyRef.current ||
+            !collectionRef.current
+        ) {
+            return;
+        }
+        const story = storyRef.current;
+        const coll = collectionRef.current;
+        let stop: (() => void) | null = null;
+        let alive = true;
+        void import('@/components/night/scroll-driver').then(
+            ({ startScroll }) => {
+                if (alive) {
+                    stop = startScroll(store, story, coll);
+                }
+            },
+        );
+
+        return () => {
+            alive = false;
+            stop?.();
+            store.story = 0;
+            store.s4 = 0;
+        };
+    }, [live, collection, store]);
+
     const onPointerMove = (e: PointerEvent<HTMLElement>) => {
         const x = e.clientX / window.innerWidth;
+        // the world under the pointer carries the reader through the story
+        const pointed: BottleGender = x > 0.5 === store.rtl ? 'men' : 'women';
+        if (pointed !== storyGender) {
+            setStoryGender(pointed);
+            store.storyGender = pointed;
+        }
         const now = performance.now();
         const dt = Math.max(1, now - last.current.t) / 1000;
         const vx = (x - last.current.x) / dt;
@@ -449,32 +664,45 @@ function Night() {
                 ref={main}
                 inert={arriving}
                 className="relative transition-[clip-path] duration-700 ease-(--ease-out)"
-                style={{ clipPath: arriving ? 'inset(0 0 100% 0)' : 'inset(0 0 -100vh 0)' }}
+                style={{
+                    clipPath: arriving
+                        ? 'inset(0 0 100% 0)'
+                        : 'inset(0 0 -100vh 0)',
+                }}
             >
                 {collection ? (
                     <Collection gender={collection} go={go} />
                 ) : (
-                <section
-                    ref={hero}
-                    aria-label="AMORIS"
-                    onPointerMove={onPointerMove}
-                    onPointerLeave={() => {
-                        store.pointer = null;
-                        store.wake();
-                    }}
-                    className="relative grid h-svh grid-cols-2"
-                >
-                    <World gender="men" store={store} go={go} />
-                    <World gender="women" store={store} go={go} />
-                    <p
-                        data-night-cue=""
-                        lang="en"
-                        dir="ltr"
-                        className="pointer-events-none absolute inset-x-0 bottom-10 text-center font-label text-[0.6875rem] tracking-[0.24em] text-ivory-50/80 uppercase max-lg:bottom-24 lg:bottom-16" // design-ok: latin-only label
+                    <section
+                        ref={hero}
+                        aria-label="AMORIS"
+                        onPointerMove={onPointerMove}
+                        onPointerLeave={() => {
+                            store.pointer = null;
+                            store.wake();
+                        }}
+                        className="relative grid h-svh grid-cols-2"
                     >
-                        {t('lab.night.label')}
-                    </p>
-                </section>
+                        <World gender="men" store={store} go={go} />
+                        <World gender="women" store={store} go={go} />
+                        <p
+                            data-night-cue=""
+                            lang="en"
+                            dir="ltr"
+                            className="pointer-events-none absolute inset-x-0 bottom-10 text-center font-label text-[0.6875rem] tracking-[0.24em] text-ivory-50/80 uppercase max-lg:bottom-24 lg:bottom-16" // design-ok: latin-only label
+                        >
+                            {t('lab.night.label')}
+                        </p>
+                    </section>
+                )}
+                {!collection && (
+                    <Story
+                        store={store}
+                        live={live}
+                        storyGender={storyGender}
+                        storyRef={storyRef}
+                        collectionRef={collectionRef}
+                    />
                 )}
             </main>
             <DevPanel onReplayIntro={() => undefined} />

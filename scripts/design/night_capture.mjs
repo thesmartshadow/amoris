@@ -52,7 +52,8 @@ async function open() {
         deviceScaleFactor: dpr,
         isMobile: mobile,
         hasTouch: mobile,
-        reducedMotion: flag('reduced', '0') === '1' ? 'reduce' : 'no-preference',
+        reducedMotion:
+            flag('reduced', '0') === '1' ? 'reduce' : 'no-preference',
     });
     const page = await context.newPage();
 
@@ -60,7 +61,9 @@ async function open() {
 }
 
 async function waitReady(page) {
-    await page.waitForFunction(() => window.__night?.ready === true, null, { timeout: 30000 });
+    await page.waitForFunction(() => window.__night?.ready === true, null, {
+        timeout: 30000,
+    });
     await page.waitForTimeout(400);
 }
 
@@ -89,27 +92,43 @@ async function gpu() {
         return root.textContent ?? document.body.innerText;
     });
     mkdirSync(OUT, { recursive: true });
-    writeFileSync(join(OUT, 'chrome-gpu.txt'), `${JSON.stringify(info, null, 2)}\n\n${text.replace(/\n{3,}/g, '\n\n')}`);
+    writeFileSync(
+        join(OUT, 'chrome-gpu.txt'),
+        `${JSON.stringify(info, null, 2)}\n\n${text.replace(/\n{3,}/g, '\n\n')}`,
+    );
     console.log(JSON.stringify(info, null, 2));
     await browser.close();
 }
 
 async function frames(name, from, to) {
     const { browser, page } = await open();
-    await page.goto(`${BASE}/${locale}/design-lab/night?tier=${tier}&t=${from}`);
+    await page.goto(
+        `${BASE}/${locale}/design-lab/night?tier=${tier}&t=${from}`,
+    );
     await waitReady(page);
-    await page.waitForFunction(() => window.__nightFilm !== undefined, null, { timeout: 10000 });
+    await page.waitForFunction(() => window.__nightFilm !== undefined, null, {
+        timeout: 10000,
+    });
     const dir = join(OUT, 'frames', name);
     mkdirSync(dir, { recursive: true });
     let i = 0;
-    for (let t = Number(from); t <= Number(to) + 1e-6; t += Number(flag("step", "0.1")), i++) {
+    for (
+        let t = Number(from);
+        t <= Number(to) + 1e-6;
+        t += Number(flag('step', '0.1')), i++
+    ) {
         await page.evaluate(async (time) => {
             window.__nightFilm.seek(time);
             for (let k = 0; k < 4; k++) {
                 await new Promise((r) => requestAnimationFrame(r));
             }
         }, t);
-        await page.screenshot({ path: join(dir, `${String(i).padStart(3, '0')}-${(t * 1000).toFixed(0)}ms.png`) });
+        await page.screenshot({
+            path: join(
+                dir,
+                `${String(i).padStart(3, '0')}-${(t * 1000).toFixed(0)}ms.png`,
+            ),
+        });
     }
     console.log(`${i} frames → ${dir}`);
     await browser.close();
@@ -124,6 +143,22 @@ async function shot(name, path) {
     const file = join(OUT, 'shots', `${name}.png`);
     await page.screenshot({ path: file });
     console.log(file);
+    await browser.close();
+}
+
+/** story: one shot per scroll position (in viewport heights) after the film, settled. */
+async function story(name, ...positions) {
+    const { browser, page } = await open();
+    await page.goto(`${BASE}/${locale}/design-lab/night?tier=${tier}&film=0`);
+    await waitReady(page);
+    const dir = join(OUT, 'shots', name);
+    mkdirSync(dir, { recursive: true });
+    for (const vh of positions) {
+        await page.evaluate((y) => window.scrollTo(0, y * innerHeight), Number(vh));
+        await page.waitForTimeout(1400);
+        await page.screenshot({ path: join(dir, `${name}-${vh}vh.png`) });
+    }
+    console.log(`${positions.length} shots → ${dir}`);
     await browser.close();
 }
 
@@ -146,18 +181,24 @@ async function video(name, script) {
     const { browser, page } = await open();
     await page.goto(`${BASE}/${locale}/design-lab/night?tier=${tier}&film=1`);
     // start recording the tab as early as possible (auto-accepted capture of this tab)
-    await page.evaluate(async (mime) => {
-        const stream = await navigator.mediaDevices.getDisplayMedia({
-            video: { frameRate: 60, displaySurface: 'browser' },
-            preferCurrentTab: true,
-            audio: false,
-        });
-        const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12e6 });
-        const chunks = [];
-        rec.ondataavailable = (e) => chunks.push(e.data);
-        window.__rec = { rec, chunks, stream };
-        rec.start(250);
-    }, flag('codec', 'video/webm;codecs=vp8'));
+    await page.evaluate(
+        async (mime) => {
+            const stream = await navigator.mediaDevices.getDisplayMedia({
+                video: { frameRate: 60, displaySurface: 'browser' },
+                preferCurrentTab: true,
+                audio: false,
+            });
+            const rec = new MediaRecorder(stream, {
+                mimeType: mime,
+                videoBitsPerSecond: 12e6,
+            });
+            const chunks = [];
+            rec.ondataavailable = (e) => chunks.push(e.data);
+            window.__rec = { rec, chunks, stream };
+            rec.start(250);
+        },
+        flag('codec', 'video/webm;codecs=vp8'),
+    );
     await JOURNEYS[script](page);
     const b64 = await page.evaluate(async () => {
         const { rec, chunks, stream } = window.__rec;
@@ -182,9 +223,16 @@ async function video(name, script) {
     await browser.close();
 }
 
-const run = { gpu, frames, shot, video }[mode];
+const run = { gpu, frames, shot, video, story }[mode];
 if (!run) {
-    console.error('usage: gpu | frames <name> <from> <to> | shot <name> <path> | video <name> <journey>');
+    console.error(
+        'usage: gpu | frames <name> <from> <to> | shot <name> <path> | video <name> <journey>',
+    );
     process.exit(1);
 }
-await run(...rest.filter((a, i) => !a.startsWith('--') && !(i > 0 && rest[i - 1].startsWith('--'))));
+await run(
+    ...rest.filter(
+        (a, i) =>
+            !a.startsWith('--') && !(i > 0 && rest[i - 1].startsWith('--')),
+    ),
+);

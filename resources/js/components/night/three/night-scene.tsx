@@ -12,6 +12,7 @@ import {
     Vignette,
 } from '@react-three/postprocessing';
 import { BlendFunction, ToneMappingMode } from 'postprocessing';
+import type { NoiseEffect, VignetteEffect } from 'postprocessing';
 import { useEffect, useMemo, useRef } from 'react';
 import {
     CanvasTexture,
@@ -37,6 +38,9 @@ import { COLLECTION_HEADER } from '../store';
 import type { NightStore, NightTier } from '../store';
 import { AmorisBox, BOX, BOX_WIDTH } from './box';
 import { NightBottle, restPose } from './night-bottle';
+import { orbit, S4, storyCurves, storyParam, storyStage } from '../story';
+import { Notes, NOTE_ANCHORS } from './notes';
+import { Plinths, PLINTH } from './plinths';
 import { PourOverlay } from './pour';
 import { Sweeps } from './sweep';
 import type { BottlePose } from './night-bottle';
@@ -239,7 +243,10 @@ function Night({
         },
         [floorAlpha, floor],
     );
-    const tmp = useMemo(() => ({ v: new Vector3() }), []);
+    const tmp = useMemo(
+        () => ({ v: new Vector3(), a: new Vector3(), b: new Vector3() }),
+        [],
+    );
     const motion = useRef({
         seam: SEAM.rest as number,
         bulge: 0,
@@ -248,6 +255,8 @@ function Night({
         ly: 1.3,
         pourFrom: null as number | null,
         warm: 4,
+        cam: new Vector3(),
+        look: new Vector3(),
     });
     useEffect(() => {
         motion.current.warm = 6;
@@ -259,6 +268,11 @@ function Night({
     const rest = useMemo(
         () => restFraming(size.width, size.height, store.rtl),
         [size.width, size.height, store.rtl],
+    );
+    const mirror = store.rtl ? 1 : -1;
+    const curves = useMemo(
+        () => storyCurves(rest, store.rtl ? 1 : -1, rest.phone),
+        [rest, store.rtl],
     );
     const poses = useMemo<Record<BottleGender, BottlePose>>(
         () => ({
@@ -285,6 +299,9 @@ function Night({
         const u = backdrop.material.uniforms;
         const filming = store.phase === 'preload' || store.phase === 'unbox';
         const f = filmAt(filming ? store.film : 99);
+        const storyActive =
+            store.phase === 'worlds' && (store.story > 0.001 || store.s4 > 0);
+        const stage = storyStage(store.story);
         u.uResolution.value.set(size.width, size.height);
 
         // camera: crane off the stamp → dolly into the rest framing (S1), then rest (S2)
@@ -309,8 +326,29 @@ function Night({
             camera.lookAt(
                 0,
                 lerp(lerp(0, rest.phone ? 0 : 0.8, c), rest.target.y, f.dolly),
-                lerp(lerp(BOX.z, rest.phone ? BOX.z : 0, c), rest.target.z, f.dolly),
+                lerp(
+                    lerp(BOX.z, rest.phone ? BOX.z : 0, c),
+                    rest.target.z,
+                    f.dolly,
+                ),
             );
+        } else if (storyActive) {
+            // S3 spline with move – hold rhythm, then the S4 orbit; damped like a scrub
+            if (store.story >= 1 && store.s4 > 0) {
+                orbit(store.s4, mirror, rest.phone, tmp.a);
+                tmp.b.copy(S4.centre);
+            } else {
+                const u = storyParam(store.story);
+                curves.pos.getPoint(u, tmp.a);
+                curves.target.getPoint(u, tmp.b);
+            }
+            m.cam.lerp(tmp.a, 1 - Math.exp(-dt / 0.08));
+            m.look.lerp(tmp.b, 1 - Math.exp(-dt / 0.08));
+            camera.up.set(0, 1, 0);
+            camera.position.copy(m.cam);
+            camera.fov = rest.fov;
+            camera.updateProjectionMatrix();
+            camera.lookAt(m.look);
         } else {
             // the collection shot is cut to under the pour's cover (never seen moving)
             const coll = store.phase === 'collection';
@@ -319,6 +357,8 @@ function Night({
             camera.fov = rest.fov;
             camera.updateProjectionMatrix();
             camera.lookAt(coll ? rest.collTarget : rest.target);
+            m.cam.copy(camera.position);
+            m.look.copy(coll ? rest.collTarget : rest.target);
         }
         u.uCollection.value = store.phase === 'collection' ? 1 : 0;
         u.uCollectionMen.value = store.collection === 'men' ? 1 : 0;
@@ -328,14 +368,16 @@ function Night({
         u.uWorlds.value = f.worlds;
         u.uSeamGrow.value = f.seamLines;
 
-        // the seam's spine = the projected front edges of the standing flaps
-        tmp.v
-            .set((menSide * BOX.spine) / 2, 1, BOX.z + BOX.depth / 2)
-            .project(camera);
-        u.uSpine.value = Math.abs(tmp.v.x) * size.width;
+        // the seam's spine = the projected front edges of the standing flaps (rest camera)
+        if (!storyActive) {
+            tmp.v
+                .set((menSide * BOX.spine) / 2, 1, BOX.z + BOX.depth / 2)
+                .project(camera);
+            u.uSpine.value = Math.abs(tmp.v.x) * size.width;
+        }
 
         // the seam: the pointed-at world opens toward 62 % (P01c ratio), viscous follow
-        const interactive = store.phase === 'worlds';
+        const interactive = store.phase === 'worlds' && !storyActive;
         let focus: BottleGender | null = interactive ? store.focus : null;
         let target: number = SEAM.rest;
         if (p && interactive) {
@@ -365,6 +407,13 @@ function Night({
             m.seam = lerp(m.pourFrom, edge, pour.sweep);
         } else {
             m.pourFrom = null;
+        }
+        if (storyActive) {
+            // the story bottle's world fills the frame; the seam returns for the plinths
+            const edge = store.storyGender === right ? -0.08 : 1.08;
+            m.seam = lerp(SEAM.rest, edge, stage.fill);
+        } else if (interactive && focus) {
+            store.storyGender = focus;
         }
         u.uSeam.value = m.seam;
         u.uBulgeAmp.value = m.bulge;
@@ -401,10 +450,27 @@ function Night({
                 pose.y = 0;
                 pose.z = 0;
                 pose.rotX = 0;
-                pose.rotY = chosen ? (rest.collX > 0 ? -1 : 1) * ((12 * Math.PI) / 180) : 0;
+                pose.rotY = chosen
+                    ? (rest.collX > 0 ? -1 : 1) * ((12 * Math.PI) / 180)
+                    : 0;
                 continue;
             }
-            // the far bottle moves with the seam: it never stands on the other world's field
+            if (storyActive) {
+                // S3: the story bottle steps to centre, the other leaves; S4: both on plinths
+                const lead = store.storyGender === g;
+                const storyX = lead
+                    ? lerp(side * BOTTLE_X, 0, stage.centre)
+                    : side * (BOTTLE_X + 3 * stage.centre);
+                pose.x = lerp(storyX, side * BOX.cell, stage.plinths);
+                pose.y = PLINTH.height * stage.plinths;
+                pose.z = S4.centre.z * stage.plinths;
+                pose.rotX = 0;
+                pose.rotY = 0;
+                pose.drain = lead ? stage.drain : 0;
+                continue;
+            }
+            pose.drain = 0;
+            // the far bottle moves: it never stands on the other world's field
             pose.x =
                 side * BOTTLE_X +
                 (focus && focus !== g ? (m.seam - 0.5) * rest.width : 0);
@@ -450,6 +516,24 @@ function Night({
             light.current.lookAt(0, keyOnLid ? 0 : 1.2, keyOnLid ? BOX.z : 0);
             light.current.intensity = keyOnLid ? 4 * f.key : 2.4 * f.s2Lights;
             light.current.width = keyOnLid ? 0.1 : 0.9;
+        }
+
+        // S3-B labels: anchored to the projected feet / legs / apex of the notes' monogram
+        for (const key of ['top', 'heart', 'base'] as const) {
+            const el = store.labels[key];
+            if (!el) {
+                continue;
+            }
+            const a = NOTE_ANCHORS[key];
+            tmp.v.set(a.x * mirror, a.y, a.z).project(camera);
+            const shown = storyActive
+                ? Math.max(0, (stage.notes - 0.75) / 0.25)
+                : 0;
+            el.style.opacity = String(shown);
+            el.style.transform = `translate(${((tmp.v.x + 1) / 2) * size.width}px, ${((1 - tmp.v.y) / 2) * size.height}px)`;
+        }
+        if (storyActive && Math.abs(m.cam.distanceTo(tmp.a)) > 1e-3) {
+            invalidate();
         }
 
         if (m.warm > 0) {
@@ -500,6 +584,8 @@ function Night({
             <AmorisBox store={store} />
             <Sweeps store={store} />
             <PourOverlay store={store} />
+            <Notes store={store} count={tier === 'high' ? 1800 : 450} />
+            <Plinths store={store} />
             {label && (
                 <>
                     <NightBottle
@@ -518,7 +604,11 @@ function Night({
                     />
                 </>
             )}
-            <mesh ref={floorMesh} geometry={floor} rotation={[-Math.PI / 2, 0, 0]}>
+            <mesh
+                ref={floorMesh}
+                geometry={floor}
+                rotation={[-Math.PI / 2, 0, 0]}
+            >
                 {tier === 'high' ? (
                     <MeshReflectorMaterial
                         resolution={1024}
@@ -550,6 +640,42 @@ function Night({
     );
 }
 
+/** Tier-gated post. Grain and vignette are a lens on the night, never on paper (collection). */
+function Post({ store, high }: { store: NightStore; high: boolean }) {
+    const vignette = useRef<VignetteEffect>(null);
+    const noise = useRef<NoiseEffect>(null);
+    useFrame(() => {
+        const paper = store.phase === 'collection' ? 0 : 1;
+        if (vignette.current) {
+            vignette.current.darkness = 0.55 * paper;
+        }
+        if (noise.current) {
+            noise.current.blendMode.opacity.value = (high ? 0.22 : 0) * paper;
+        }
+    });
+
+    return (
+        <EffectComposer
+            multisampling={high ? 4 : 0}
+            resolutionScale={high ? 1 : 0.5}
+        >
+            <Bloom
+                mipmapBlur
+                luminanceThreshold={1}
+                intensity={high ? 0.45 : 0.35}
+            />
+            <ToneMapping mode={ToneMappingMode.NEUTRAL} />
+            <Vignette ref={vignette} offset={0.3} darkness={0.55} />
+            <Noise
+                ref={noise}
+                premultiply
+                blendFunction={BlendFunction.SOFT_LIGHT}
+                opacity={high ? 0.22 : 0}
+            />
+        </EffectComposer>
+    );
+}
+
 type Props = { store: NightStore; tier: Exclude<NightTier, 'low'> };
 
 export default function NightScene({ store, tier }: Props) {
@@ -570,23 +696,7 @@ export default function NightScene({ store, tier }: Props) {
             aria-hidden
         >
             <Night store={store} tier={tier} />
-            <EffectComposer
-                multisampling={high ? 4 : 0}
-                resolutionScale={high ? 1 : 0.5}
-            >
-                <Bloom
-                    mipmapBlur
-                    luminanceThreshold={1}
-                    intensity={high ? 0.45 : 0.35}
-                />
-                <ToneMapping mode={ToneMappingMode.NEUTRAL} />
-                <Vignette offset={0.3} darkness={0.55} />
-                <Noise
-                    premultiply
-                    blendFunction={BlendFunction.SOFT_LIGHT}
-                    opacity={high ? 0.22 : 0}
-                />
-            </EffectComposer>
+            <Post store={store} high={high} />
         </Canvas>
     );
 }

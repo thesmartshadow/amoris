@@ -86,6 +86,8 @@ export default defineConfig({
             'composer.json',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
+            // vendored detect-gpu benchmarks (copied from the package, P01d)
+            'public/detect-gpu/**',
         ],
         sortTailwindcss: {
             functions: ['clsx', 'cn', 'cva'],

@@ -28,8 +28,16 @@ export type NightStore = {
     pour: Pour | null;
     /** the collection on screen (phase 'collection') */
     collection: BottleGender | null;
-    /** scroll story progress 0..1 */
+    /** S3 scroll story progress 0..1 */
     story: number;
+    /** S4 collection orbit progress 0..1 */
+    s4: number;
+    /** the bottle that carries the reader through S3 (the last focused world) */
+    storyGender: BottleGender;
+    /** S4: the plinth under the pointer or focus (foil spotlight) */
+    plinth: BottleGender | null;
+    /** S3-B labels, anchored to the projected feet / legs / apex by the scene */
+    labels: Partial<Record<'top' | 'heart' | 'base', HTMLElement | null>>;
     /** start side is on the right (Arabic) */
     rtl: boolean;
     /** wakes the demand frame loop */
@@ -47,6 +55,10 @@ export function createNightStore(rtl: boolean): NightStore {
         pour: null,
         collection: null,
         story: 0,
+        s4: 0,
+        storyGender: 'men',
+        plinth: null,
+        labels: {},
         rtl,
         wake: () => {},
         onReady: () => {},

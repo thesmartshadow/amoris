@@ -122,5 +122,17 @@
     "lab.night.back": "العودة إلى ليل أموريس",
     "lab.night.men.collection": "العطور الرجالية",
     "lab.night.women.collection": "العطور النسائية",
-    "lab.night.label": "AMORIS · EAU DE PARFUM · 50 ML"
+    "lab.night.label": "AMORIS · EAU DE PARFUM · 50 ML",
+    "lab.night.story.a.title": "الكتف",
+    "lab.night.story.a.body": "طوق ذهبي وغطاء مربّع: خشب داكن للرجالي، وأسود مطفأ للنسائي.",
+    "lab.night.story.b.title": "القاعدة",
+    "lab.night.story.b.body": "قاعدة زجاج سميكة، ولون يتدرّج من الأعلى حتى يصفو.",
+    "lab.night.story.b.meta": "ماء العطر · :size مل",
+    "lab.night.story.c.title": "النفحات",
+    "lab.night.story.c.body": "تصعد النفحات من العنق وتستقر على شكل الشعار.",
+    "lab.night.notes.top": "العليا",
+    "lab.night.notes.heart": "القلب",
+    "lab.night.notes.base": "القاعدة",
+    "lab.night.collection.title": "مجموعة أموريس",
+    "lab.night.collection.body": "زجاجتان، :size مل لكل منهما. الدفع عند الاستلام."
 }

@@ -579,16 +579,18 @@ function Night({
             m.ly = ty;
         } else {
             tx = p ? (p.x - 0.5) * 3.2 : 0;
-            ty = p ? 1.3 + (p.y - 0.5) * 2 : 1.3;
-            tz = 3.2;
+            ty = p ? 2.2 + (p.y - 0.5) * 1.2 : 2.2;
+            tz = 4.2;
             m.lx = damp(m.lx, tx, 0.12, dt);
             m.ly = damp(m.ly, ty, 0.12, dt);
         }
         if (light.current) {
             light.current.position.set(m.lx, m.ly, tz);
             light.current.lookAt(0, keyOnLid ? 0 : 1.2, keyOnLid ? BOX.z : 0);
-            light.current.intensity = keyOnLid ? 4 * f.key : 2.4 * f.s2Lights;
-            light.current.width = keyOnLid ? 0.1 : 0.9;
+            // S2: a thin strip, so a face-on glass mirrors a bright bar, not a milky sheet
+            light.current.intensity = keyOnLid ? 4 * f.key : 1.6 * f.s2Lights;
+            light.current.width = keyOnLid ? 0.1 : 0.12;
+            light.current.height = keyOnLid ? 3.2 : 2.4;
         }
 
         // S3-B labels: anchored to the projected feet / legs / apex of the notes' monogram

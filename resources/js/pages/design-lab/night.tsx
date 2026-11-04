@@ -249,7 +249,16 @@ function Story({
     const house =
         houseProducts.find((p) => p.gender === storyGender) ?? houseProducts[0];
     const size = formatNumber(50, locale);
-    const block = 'absolute max-w-[min(26rem,80vw)] px-4 lg:px-12';
+    // phones: the chapter text sits on a solid navy band across the width, never on the
+    // bottle's print (the 3D fills the narrow frame)
+    // the notes are anchored to the 3D monogram on wide screens; on phones they stay in flow
+    // inside the chapter's band (anchored labels collided with the band and the screen edge)
+    const anchored =
+        live &&
+        typeof window !== 'undefined' &&
+        window.matchMedia('(min-width: 1024px)').matches;
+    const block =
+        'absolute max-w-[min(26rem,80vw)] px-4 lg:px-12 max-lg:inset-x-0 max-lg:max-w-none max-lg:border-y max-lg:border-line-on-field max-lg:bg-navy-950 max-lg:py-5';
     const heading =
         'mb-3 font-display text-[clamp(1.5rem,3vw,2.5rem)] leading-[1.3] font-medium';
 
@@ -285,7 +294,7 @@ function Story({
                     <dl
                         className={cn(
                             'mt-4 grid gap-2 text-sm',
-                            live &&
+                            anchored &&
                                 'pointer-events-none fixed inset-0 z-10 m-0 block',
                         )}
                     >
@@ -293,12 +302,12 @@ function Story({
                             <div
                                 key={key}
                                 ref={(el) => {
-                                    store.labels[key] = live ? el : null;
+                                    store.labels[key] = anchored ? el : null;
                                 }}
                                 // the scene writes physical px: the anchored label is laid out
                                 // physically, extending away from the monogram (right in Arabic,
                                 // where the anchors mirror to the start side; left in English)
-                                dir={live ? 'ltr' : undefined}
+                                dir={anchored ? 'ltr' : undefined}
                                 style={
                                     live
                                         ? {
@@ -310,13 +319,14 @@ function Story({
                                 }
                                 className={cn(
                                     'flex items-baseline gap-2',
-                                    live && 'opacity-0 will-change-transform',
-                                    live &&
+                                    anchored &&
+                                        'opacity-0 will-change-transform',
+                                    anchored &&
                                         locale !== 'ar' &&
                                         '-translate-x-full flex-row-reverse',
                                 )}
                             >
-                                {live && (
+                                {anchored && (
                                     <span
                                         aria-hidden
                                         className="h-px w-6 self-center bg-foil-500"
@@ -677,7 +687,12 @@ function Night() {
             <main
                 ref={main}
                 inert={arriving}
-                className="relative transition-[clip-path] duration-700 ease-(--ease-out)"
+                className={cn(
+                    'relative',
+                    // hide at once under the pour; only the reveal animates
+                    !arriving &&
+                        'transition-[clip-path] duration-700 ease-(--ease-out)',
+                )}
                 style={{
                     clipPath: arriving
                         ? 'inset(0 0 100% 0)'

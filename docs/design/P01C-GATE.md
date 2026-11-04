@@ -21,12 +21,12 @@ Body H:W 2.0 · corner radius 0.02 W (3D uses 0.03) · thick clear base 0.21 H �
 ## 3. Budgets
 See `docs/PROGRESS.md` → "P01c budget results". Pass: LCP never the canvas, CLS 0.00 (load, hover, pour, View Transition), INP 42–57 ms, 60 fps (p95 5.6 ms), 3D chunk 253 KB gz and absent from SSR, motion libs code-split. **Fail: LCP regression +14–21% (+16–28 ms) and mobile long tasks** — cause and option B listed there.
 
-## 4. design-critic (3 rounds, the maximum)
+## 4. design-critic (3 rounds, the maximum) — final verdict **APPROVE** (all 10 rubric items pass)
 | Round | Verdict | Main findings → action |
 |---|---|---|
 | 1 | REVISE (rubric 4, 7, 8, 10 fail; 1 partial) | intro read as a logo splash with a door wipe → rebuilt as the box; ombré alpha stops greyed into a fog band → opaque stops; receded side dimmed below AA → no dimming; mixed silhouette/3D grid → one imagery style per grid; no thumb-reach CTA on the product page → sticky bar; tap variant chosen |
 | 2 | REVISE (4, 10 fail) | receded CTA 2.1:1 (foil utility outranked bg-none) → bordered variant; mobile heart 2.5:1 → band in px; intro lockup overflow at 390 + purple tween → sized to flap + clip wipe; VT white flash → paper behind, overlapping fades, header above; house caption dead band → caption on paper; toast off-centre, sold-out row, section 04 heading, glass thickness, men tint |
-| 3 | _pending_ | |
+| 3 | REVISE → **APPROVE** after 2 blocker fixes | all round-1/2 contrast fails pass (receded CTA 10.4–13.7, house captions 15.4, card heart 10.4–15.4); blockers: intro lockup misdrawn (`fillRule="evenodd"` cancelled overlapping letters → nonzero) and women's copy aligned per line (→ block aligned) — fixed in f6ef790, confirmed on re-captured frames; P04: card band vs dark caps at 390, EN women block 85 px vs 48 px inset; P08: collar brightness, men chroma, lower print, small mobile spacing |
 Found during the round-3 capture (not by the critic): the hero box was never one link — the CTA's stretched `::after` collided with its own foil sheen → overlay link per box (36193f6).
 
 ## 5. Decisions made alone (reversible; PROGRESS.md decisions log has the reasoning)
@@ -41,6 +41,7 @@ Found during the round-3 capture (not by the critic): the hero box was never one
 - Intro decided before first paint (inline script, lab only) with a 3 s CSS failsafe.
 - Shared header (cart target + CSS count tick, VT name) and toast (hook-free view, centred) changed.
 - Women's glass on the brand wine tokens; men's glass gets its own measured tint `--bottle-glass-men`.
+- Hero boxes are one link through a pointer-only overlay link (the P01b stretched `::after` collided with the foil sheen and never covered the box).
 
 ## 6. Open client questions
 - AMORIS house line: `brands.is_house` + "AMORIS Collection" home section (P02/P04) — one brand among others, or always first? Product list (photos show 50 ml EDP).

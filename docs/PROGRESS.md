@@ -27,7 +27,7 @@
 | P00 Bootstrap & tooling | ✅ done (CI not run: no remote) | phase/00-bootstrap → main, tag p00-done | Opus 5.5 (session) | All gates green locally; SSR dev+prod; hooks proven (live block); MCP: Boost, shadcn, Chrome DevTools. |
 | P01a Brand foundation | ✅ done | phase/01a-brand → main, tag p01a-done | Opus 5.5 | design-critic APPROVE (round 3). Logo = **reconstruction — pending client vector** (LOGO-QUESTIONS.md). Fonts: Alexandria / Readex Pro / Josefin Sans caps / Alexandria tnum prices. |
 | P01b Design directions ★ | ✅ approved 2026-11-03 | phase/01b-design → main, tag p01b-done | Opus 5.5 | **The Two Boxes** approved by Ali; tokens + fonts frozen in DESIGN.md §2/§5; rejected directions' code removed (screenshots kept). |
-| P01c Signature experience ★ | 🟡 in progress | phase/01c-signature | Opus 5.5 | motion + 3D lab at `/{locale}/design-lab/signature`; house bottles measured |
+| P01c Signature experience ★ | ⏸ at the ★ gate (awaiting Ali) | phase/01c-signature (not merged) | Opus 5.5 | design-critic APPROVE (round 3, after 2 blocker fixes); budgets: LCP regression and mobile long tasks fail (see below); gate doc docs/design/P01C-GATE.md |
 | P02 Domain & settings | ⬜ | | | |
 | P03 Admin | ⬜ | | | |
 | P04 Store shell | ⬜ | | | |
@@ -141,6 +141,7 @@ Why LCP/long tasks fail: first-paint layout of the bigger DOM (63 vs 41 ms layou
 - P04 (critic r3 §3.3): mobile card shoulder band (48px solid) covers dark bottle caps (≈1.05:1) — shorten to 24px solid / fade by 64px below 640px, or start the image area below the band; re-check at the photo gate.
 - P08 (critic r3 §3.4): bottle fidelity — collar still ≈ half the photo's brightness, men's body chroma (#121f40 vs #051c46), lower print (EAU DE PARFUM / 50 ml) ≈1.2:1 over clear glass; women's hue = owner question.
 - P04/P08 (critic r3 §3.5): EN 390 expanded men cap ≈2px under the CTA (add mt-6), centre wrapped CTA labels; first mobile viewport shows only the featured card's band; verify the sold-out row and the whole-box overlay link in P04 Playwright.
+- P04 (critic r3 note): EN women's hero block sits ≈85 px from its outer edge vs men 48 px (block sized by max-w-sm) — `w-max max-w-sm` or `pe-0` on the copy column.
 - P08: THREE.Clock deprecation warning comes from @react-three/fiber 9.8.2 (upstream); re-check on the next R3F release.
 - P10: composer `setup`/`dev` scripts from the kit assume sqlite/host PHP; replace with Docker-based commands.
 

@@ -82,8 +82,31 @@
 - 2026-11-04 — P01c: one shared ombré curve for UI (62 / 73 / 86%, the mean of women 69/78/90 and men 56/68/82) so the Two Boxes stay symmetric; per-gender values kept in measurements.json for the 3D glass — Claude
 - 2026-11-04 — P01c: **reverses the approved P01b deviation "panel does not widen"** — the brief requires the boxes to widen to ≈62%. Built layout-stable (clip-path reveal of full-width layers + transformed spine) so hover never causes layout shift (hover is not an input that excludes CLS) — Claude (brief)
 - 2026-11-04 — P01c: DESIGN.md §3 gradient carve-out (ombré only), §9 widening, §10 rewritten around the signature experience, §11 3D object = the real AMORIS bottle, chunk budget 250 → 300KB gz (PLAN P08 too); no idle rotation (perpetual-loop ban) — Claude (brief)
+- 2026-11-04 — P01c: 3D without drei (installed, unused): three's RoundedBoxGeometry + in-scene PMREM lighting cover it and keep the 3D chunk at 253 KB gz; drei stays available for P08 if needed — Claude
+- 2026-11-04 — P01c: glass tiers — `high` = transmission glass refracting an in-scene repaint of the panels' ombré (backdrop shader with the tokens.css stops); `low` = alpha glass with an emitted tint (also the stills). Auto: high if ≥ 8 cores and ≥ 8 GB, else low; `?tier=` forces; a 40-frame slow sample (> 22 ms avg) or a lost context drops to low. Host (Radeon 780M) picks high — Claude
+- 2026-11-04 — P01c: widening built as clip-path on full-width layers + transformed spine (not Motion `layout`): compositor-friendly, zero layout shift (hover is not an input that excuses CLS), text never scales — Claude
+- 2026-11-04 — P01c: reduced motion (OS, lab toggle or motion_level=reduced): no widening, no turning, no intro, no scroll story, no flight; the hero renders at rest — Claude
+- 2026-11-04 — P01c: card → product = Inertia v3 `viewTransition` (native View Transitions), not Motion layoutId; only the clicked bottle gets the name (a product can appear twice on a page) — Claude
+- 2026-11-04 — P01c: ombré panels carry no pinstripe (the ombré is the field; the stripe stays on navy/wine bands like the header) — Claude
+- 2026-11-04 — P01c: women's glass uses the brand wine (magenta-leaning tokens); the photo reads redder because a warm hand is behind it — kept on tokens — Claude
+- 2026-11-04 — P01c: shared header changed (cart target marker + CSS count tick, no Motion in the shared bundle); shared toast fixed — it called usePage() inside Sonner, outside the page tree, and crashed the page on the first add-to-cart — Claude
+- 2026-11-04 — P01c: intro decided before first paint by an inline script in app.blade.php (lab page only), CSS failsafe at 3 s, timeline seeks to time-since-paint so a slow hydration shortens the intro instead of extending it; 3D mounts only after it — Claude
+- 2026-11-04 — P01c: perf measured on a prod build + SSR; LCP by median of 9 interleaved cold loads (tests/visual/p01c-lcp.spec.ts, CDP 4× CPU) because single traces of the same page varied 175–221 ms — Claude
 - 2026-11-03 — `ProfileController` uses `$request->user('web')` — two guards make `user()` Admin|User for Larastan — Claude
 
+
+## P01c budget results (2026-11-04, prod build + SSR, Chrome 4× CPU, no network throttle)
+| Budget | Result | Status |
+|---|---|---|
+| LCP never the canvas | LCP element = the bottle still `<img>` (SSR-rendered, eager) on both widths; canvas mounts after idle + intro | ✅ |
+| LCP regression ≤ 10% (median of 9; baseline = P01b lab page) | mobile 390: 128 → 144 ms like-for-like (+12.5%), full lab page 152 (+19%); desktop 1440: 132 → 156 (+18%), full 160 (+21%). Re-run after fixes: mobile 136 → 160 (+18%), desktop 148 → 168 (+14%) | ❌ +14–21% (+16–28 ms) |
+| CLS < 0.05 | 0.00 on load (both widths, first + repeat visit), 0.00 hovering both boxes + scrolling through the pour, 0.00 card → product | ✅ |
+| INP < 200 ms (mobile 4×) | 57 ms (tap a box), 42 ms (card → product); quick add within the same trace | ✅ |
+| 60 fps hero interaction (desktop, host Chrome, high tier) | 684 frames over two hovers: p50 5.6 ms, p95 5.6 ms, max 11.2 ms, 0 frames > 20 ms (180 Hz display) | ✅ |
+| No long tasks > 50 ms on mobile | 5 tasks: first layout 85, font re-layout 64, hydration 141–165, scroll-story setup 2 × 54 (split from 123). Baseline already had 2 (80 + 98) | ❌ (baseline also fails) |
+| 3D chunk ≤ 300 KB gz, absent from SSR | 253.4 KB gz fetched on mount (three/R3F 250.4 + scene 3.0); no three/WebGLRenderer/GSAP/ScrollTrigger in bootstrap/ssr JS | ✅ |
+| Motion libs code-split | GSAP only via import(): DrawSVG chunk 28.5 KB gz (intro), ScrollTrigger chunk 17.9 KB gz (after idle); Motion only in the signature page chunk, not app.js | ✅ |
+Why LCP/long tasks fail: first-paint layout of the bigger DOM (63 vs 41 ms layout before FCP), larger hydration (both hero variants + more cards in the tree). Option B for P08 (unbuilt): render only one hero variant per breakpoint, lighter card markup, defer the below-fold sections' hydration.
 
 ## Open items with the client
 - Original vector logo (today: raster mockup only → logo is a reconstruction pending approval).
@@ -110,10 +133,15 @@
 - ◆ Photo gate: the featured home card frame is ≈0.67 (not 4:5) at 1440 — real 4:5 photos need `object-contain` on the tint backdrop; re-check with real photos (critic round 3, W2).
 - P05: with Arabic-Indic digits the zero ٠ looks like a dot — size lists (٦٠ · ١٠٠) need another separator («،» or a hairline) in that mode (critic round 2).
 - P02/P07: owner setting `accounts.require_verified_email` (DOMAIN §9, default off) defined in P02, enforced at checkout in P07.
+- P08/P09: the P01c inline intro script in app.blade.php needs the CSP nonce (Vite::useCspNonce) when the CSP lands.
+- P08: rtl-a11y-auditor on the signature lab: confirm `content-visibility:auto` sections stay in the accessibility tree (the DevTools snapshot omits them until rendered) and the intro cover's skip affordance.
+- P08: THREE.Clock deprecation warning comes from @react-three/fiber 9.8.2 (upstream); re-check on the next R3F release.
 - P10: composer `setup`/`dev` scripts from the kit assume sqlite/host PHP; replace with Docker-based commands.
 
 ## Deviations from spec (must be approved)
 - P01b / Two Boxes — **approved by Ali 2026-11-03** (recorded in DESIGN.md §4/§9):
   - DESIGN §9 says a panel *widens* on hover/focus → built as a whole-panel link whose bottles lift (layout-stable, transform-only motion).
   - DESIGN §4 says mobile panels *stack* with the spine band between → built side by side with the spine band below, so products reach the first viewport at 390 (critic round 1).
+- P01c (pending ★ approval): LCP regression +14–21% (budget ≤ 10%) and mobile long tasks (budget none > 50 ms; baseline already had 2) — see "P01c budget results".
+- P01c: Motion AI Kit installed by hand instead of the interactive `npx motion-ai` (TTY required; free `motion` MCP only).
 - Linting: Vite+ (`vp check` = Oxlint + Oxfmt, type-aware) instead of ESLint; `npm run lint` → `vp check`, `npm run types` → `tsc --noEmit`. Approved by Ali 2026-11-03. Formatter ignores *.md, docs/, prompts/, .claude/, .ai/, boost.json.

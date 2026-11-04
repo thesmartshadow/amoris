@@ -57,7 +57,15 @@ for (const { w, h, url } of shots) {
         }
         const tap = w < 1000 ? process.env.TAP : undefined;
         if (tap) {
-            await page.getByRole('button', { name: tap }).first().click();
+            // boxes are clipped full-width layers: click inside the visible share (TAP_X px from the left)
+            await page
+                .getByRole('button', { name: tap })
+                .first()
+                .click(
+                    process.env.TAP_X
+                        ? { position: { x: Number(process.env.TAP_X), y: 160 } }
+                        : undefined,
+                );
             await page.waitForTimeout(900);
         }
         if (process.env.DEBUG_SHOT) {

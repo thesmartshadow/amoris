@@ -33,6 +33,7 @@ export function startScroll(
         });
     const a = track(story, (p) => {
         store.story = p;
+        document.documentElement.style.setProperty('--night-story', String(p));
     });
     const b = track(collection, (p) => {
         store.s4 = p;
@@ -41,6 +42,7 @@ export function startScroll(
     return () => {
         a.kill();
         b.kill();
+        document.documentElement.style.removeProperty('--night-story');
         if (lenis) {
             gsap.ticker.remove(tick);
             lenis.destroy();

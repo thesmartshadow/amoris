@@ -100,7 +100,8 @@ export function Sweeps({ store }: { store: NightStore }) {
             // a thin light line behind each base: the 0.21 H glass base visibly bends it
             strip: new PlaneGeometry(1.2, 0.04),
             stripMat: new MeshBasicMaterial({
-                color: tokenColor('--ivory-50'),
+                // a dim sand line, not a white bar: it must not slice the bottle's print
+                color: tokenColor('--sand-300'),
                 transparent: true,
             }),
         };
@@ -133,10 +134,12 @@ export function Sweeps({ store }: { store: NightStore }) {
         const filming = store.phase === 'preload' || store.phase === 'unbox';
         const film = filmAt(filming ? store.film : 99);
         const coll = store.phase === 'collection';
-        const worlds = coll ? 0 : film.worlds;
-        const lights = coll ? 0 : film.s2Lights;
+        // the cards and the line belong to the S2 studio: they leave as the story starts
+        const away = 1 - Math.min(1, store.story / 0.1);
+        const worlds = coll ? 0 : film.worlds * away;
+        const lights = coll ? 0 : film.s2Lights * away;
         parts.men.opacity = parts.women.opacity = worlds;
-        parts.stripMat.opacity = lights;
+        parts.stripMat.opacity = lights * 0.4;
         if (spotMen.current && spotWomen.current) {
             spotMen.current.intensity = spotWomen.current.intensity =
                 38 * lights;
@@ -162,7 +165,7 @@ export function Sweeps({ store }: { store: NightStore }) {
                     key={side}
                     geometry={parts.strip}
                     material={parts.stripMat}
-                    position={[side * 0.8, 0.25, -0.6]}
+                    position={[side * 0.8, 0.12, -0.6]}
                 />
             ))}
             {[

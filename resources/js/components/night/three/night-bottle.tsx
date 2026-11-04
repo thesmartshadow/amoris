@@ -204,7 +204,9 @@ export function NightBottle({ gender, tier, env, label, pose, buffer }: Props) {
             capMat: Object.assign(capMaterial(gender), {
                 envMap: env,
                 envMapIntensity: gender === 'men' ? 0.35 : 0.5,
-                emissiveIntensity: gender === 'men' ? 0.16 : 0.2,
+                emissiveIntensity: gender === 'men' ? 0.08 : 0.2,
+                // men: the grain read as white static; a darker albedo keeps it charcoal wood
+                ...(gender === 'men' ? { color: tokenColor('--ink-600') } : {}),
             }),
             face: new PlaneGeometry(w - 0.01, h - 0.01),
             print: Object.assign(printMaterial(gender, label), { envMap: env }),

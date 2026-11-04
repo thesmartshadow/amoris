@@ -152,7 +152,8 @@ function restFraming(width: number, height: number, rtl: boolean): Rest {
         width: 2 * dist * t * aspect,
         collPos: new Vector3(0, 0.9, collDist),
         collTarget: new Vector3(0, 0.6, 0),
-        collX: phone ? 0 : (rtl ? -1 : 1) * collDist * t * aspect * 0.42,
+        // phones: the header is too narrow for bottle + title; the bottle stays out of frame
+        collX: phone ? 99 : (rtl ? -1 : 1) * collDist * t * aspect * 0.42,
     };
 }
 

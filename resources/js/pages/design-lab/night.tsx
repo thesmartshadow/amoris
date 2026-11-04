@@ -9,14 +9,17 @@ import type { ComponentType, MouseEvent, PointerEvent } from 'react';
 import type { BottleGender } from '@/components/signature/three/materials';
 import { CartProvider } from '@/components/signature/cart-flight';
 import { DevPanel } from '@/components/signature/dev-panel';
-import { SignatureCard } from '@/components/signature/signature-card';
+import {
+    productHref,
+    SignatureCard,
+} from '@/components/signature/signature-card';
 import { monogram } from '@/components/brand/logo-paths';
 import { createNightStore } from '@/components/night/store';
 import type { NightStore, NightTier } from '@/components/night/store';
 import { detectNightTier } from '@/components/night/tier';
 import { useIsClient, whenIdle } from '@/lib/client-only';
 import { houseProducts } from '@/lib/house-fixtures';
-import { formatNumber } from '@/lib/format-price';
+import { formatNumber, formatPrice } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
 import { products } from '@/lib/store-fixtures';
 import { cn } from '@/lib/utils';
@@ -162,7 +165,13 @@ function World({
                 gender === 'women' && 'items-end',
             )}
         >
-            <h2 className="w-max max-w-[min(15rem,30vw)] text-start font-display text-[clamp(1.25rem,2.8vw,2.5rem)] leading-[1.3] font-medium text-ivory-50 max-lg:max-w-[40vw]">
+            <h2
+                className={cn(
+                    'w-max max-w-[min(15rem,30vw)] font-display text-[clamp(1.25rem,2.8vw,2.5rem)] leading-[1.3] font-medium text-ivory-50 max-lg:max-w-[40vw]',
+                    // each world's text aligns to its outer edge, so the two columns mirror
+                    gender === 'women' ? 'text-end' : 'text-start',
+                )}
+            >
                 <Words text={t(`lab.night.${gender}.title`)} />
             </h2>
             <a
@@ -226,6 +235,44 @@ function Collection({ gender, go }: { gender: BottleGender; go: Go }) {
     );
 }
 
+/** S4 card on the field: the plinth is the picture; text on navy (SignatureCard is for paper). */
+function NightCard({ product }: { product: (typeof houseProducts)[number] }) {
+    const t = useT();
+    const { locale } = usePage().props;
+    const size = product.sizes[0];
+
+    return (
+        <article
+            data-gender={product.gender}
+            className="relative grid gap-1 border border-line-on-field bg-navy-950 p-4 text-ivory-50"
+        >
+            <p
+                lang="en"
+                dir="ltr"
+                className="font-label text-[0.6875rem] tracking-[0.24em] text-foil-500 uppercase" // design-ok: latin-only brand label
+            >
+                {product.brand}
+            </p>
+            <h3 className="font-display text-lg leading-[1.4]">
+                <a
+                    href={productHref(locale, product.id)}
+                    className="outline-none after:absolute after:inset-0 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-foil-500"
+                >
+                    {product.name[locale === 'ar' ? 'ar' : 'en']}
+                </a>
+            </h3>
+            <p className="text-sm text-ivory-50/80">
+                ·
+                {t('lab.night.story.b.meta', {
+                    size: formatNumber(size.ml, locale),
+                })}
+                ·
+            </p>
+            <p className="price text-base">{formatPrice(size.price, locale)}</p>
+        </article>
+    );
+}
+
 /** S3 + S4 (STORYBOARD v3): transparent text over the fixed canvas; nothing pinned. Each
  *  chapter's text sits where its camera hold is (story progress → scroll). The notes are a
  *  real <dl>; on a live canvas the scene anchors each group to the monogram's feet / legs /
@@ -259,6 +306,19 @@ function Story({
         window.matchMedia('(min-width: 1024px)').matches;
     const block =
         'absolute max-w-[min(26rem,80vw)] px-4 lg:px-12 max-lg:inset-x-0 max-lg:max-w-none max-lg:border-y max-lg:border-line-on-field max-lg:bg-navy-950 max-lg:py-5';
+    // LOW / reduced: no canvas — each chapter shows its still (rendered from the same camera keys)
+    const still = (key: 'a' | 'b' | 'c' | 's4') =>
+        live ? null : (
+            <img
+                src={`/images/amoris/night/story-${lang}-${key}.avif`}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                width={1280}
+                height={800}
+                className="mb-4 aspect-[16/10] w-full border border-line-on-field object-cover"
+            />
+        );
     const heading =
         'mb-3 font-display text-[clamp(1.5rem,3vw,2.5rem)] leading-[1.3] font-medium';
 
@@ -270,6 +330,7 @@ function Story({
                 aria-labelledby="night-story-a"
             >
                 <div className={cn(block, 'end-0 top-[16vh]')}>
+                    {still('a')}
                     <h2 id="night-story-a" className={heading}>
                         {t('lab.night.story.a.title')}
                     </h2>
@@ -278,6 +339,7 @@ function Story({
                     </p>
                 </div>
                 <div className={cn(block, 'start-0 top-[80vh]')}>
+                    {still('b')}
                     <h2 className={heading}>{t('lab.night.story.b.title')}</h2>
                     <p className="text-base leading-[1.8] text-ivory-50/90">
                         {t('lab.night.story.b.body')}
@@ -287,6 +349,7 @@ function Story({
                     </p>
                 </div>
                 <div className={cn(block, 'start-0 top-[160vh]')}>
+                    {still('c')}
                     <h2 className={heading}>{t('lab.night.story.c.title')}</h2>
                     <p className="text-base leading-[1.8] text-ivory-50/90">
                         {t('lab.night.story.c.body')}
@@ -304,12 +367,12 @@ function Story({
                                 ref={(el) => {
                                     store.labels[key] = anchored ? el : null;
                                 }}
-                                // the scene writes physical px: the anchored label is laid out
-                                // physically, extending away from the monogram (right in Arabic,
-                                // where the anchors mirror to the start side; left in English)
-                                dir={anchored ? 'ltr' : undefined}
+                                // anchored: the scene writes physical px; the row reads term ·
+                                // value in the page's direction and its leader touches the
+                                // anchor (the anchors sit right of the frame in Arabic, left in
+                                // English, so the English row is pulled left of its anchor)
                                 style={
-                                    live
+                                    anchored
                                         ? {
                                               position: 'absolute',
                                               top: 0,
@@ -323,21 +386,26 @@ function Story({
                                         'opacity-0 will-change-transform',
                                     anchored &&
                                         locale !== 'ar' &&
-                                        '-translate-x-full flex-row-reverse',
+                                        '-translate-x-full',
                                 )}
                             >
+                                <dt className="text-foil-500">
+                                    {t(`lab.night.notes.${key}`)}
+                                </dt>
+                                <span aria-hidden className="text-foil-500">
+                                    ·
+                                </span>
+                                <dd className="text-ivory-50">
+                                    {house.houseNotes[lang][key].join(
+                                        lang === 'ar' ? '، ' : ', ',
+                                    )}
+                                </dd>
                                 {anchored && (
                                     <span
                                         aria-hidden
                                         className="h-px w-6 self-center bg-foil-500"
                                     />
                                 )}
-                                <dt dir="auto" className="text-foil-500">
-                                    {t(`lab.night.notes.${key}`)}
-                                </dt>
-                                <dd dir="auto" className="text-ivory-50">
-                                    {house.houseNotes[lang][key].join('، ')}
-                                </dd>
                             </div>
                         ))}
                     </dl>
@@ -348,7 +416,8 @@ function Story({
                 className="relative h-[150vh]"
                 aria-labelledby="night-collection"
             >
-                <div className="absolute inset-x-0 top-[70vh] px-4 lg:px-12">
+                <div className="absolute inset-x-0 top-[70vh] px-4 max-lg:border-y max-lg:border-line-on-field max-lg:bg-navy-950 max-lg:py-5 lg:px-12">
+                    <div className="lg:mx-auto lg:max-w-4xl">{still('s4')}</div>
                     <h2 id="night-collection" className={heading}>
                         {t('lab.night.collection.title')}
                     </h2>
@@ -379,7 +448,7 @@ function Story({
                                     p.gender === 'women' && 'col-start-2',
                                 )}
                             >
-                                <SignatureCard product={p} />
+                                <NightCard product={p} />
                             </li>
                         ))}
                     </ul>
@@ -709,6 +778,11 @@ function Night() {
                         onPointerLeave={() => {
                             store.pointer = null;
                             store.wake();
+                        }}
+                        // the hero's words leave as the story bottle takes the centre (first 10 %)
+                        style={{
+                            opacity:
+                                'clamp(0, calc(1 - var(--night-story, 0) * 10), 1)',
                         }}
                         className="relative grid h-svh grid-cols-2"
                     >

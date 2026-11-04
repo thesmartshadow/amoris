@@ -25,9 +25,11 @@ const MONO = { bottom: 2.75, height: 1.2, z: 0.05 } as const;
 export type NoteGroup = 'top' | 'heart' | 'base';
 /** label anchors: apex, legs, feet */
 export const NOTE_ANCHORS: Record<NoteGroup, Vector3> = {
-    top: new Vector3(0, MONO.bottom + MONO.height, MONO.z),
-    heart: new Vector3(0.32, MONO.bottom + 0.6, MONO.z),
-    base: new Vector3(0.5, MONO.bottom + 0.05, MONO.z),
+    // on the frame's outer edge, level with the apex / the legs / the feet: labels never
+    // cross the hairline frame
+    top: new Vector3(0.74, MONO.bottom + MONO.height - 0.1, MONO.z),
+    heart: new Vector3(0.74, MONO.bottom + 0.6, MONO.z),
+    base: new Vector3(0.74, MONO.bottom + 0.1, MONO.z),
 };
 
 function rand(i: number, k: number) {

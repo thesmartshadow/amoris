@@ -138,6 +138,9 @@ Why LCP/long tasks fail: first-paint layout of the bigger DOM (63 vs 41 ms layou
 - P02/P07: owner setting `accounts.require_verified_email` (DOMAIN §9, default off) defined in P02, enforced at checkout in P07.
 - P08/P09: the P01c inline intro script in app.blade.php needs the CSP nonce (Vite::useCspNonce) when the CSP lands.
 - P08: rtl-a11y-auditor on the signature lab: confirm `content-visibility:auto` sections stay in the accessibility tree (the DevTools snapshot omits them until rendered) and the intro cover's skip affordance.
+- P04 (critic r3 §3.3): mobile card shoulder band (48px solid) covers dark bottle caps (≈1.05:1) — shorten to 24px solid / fade by 64px below 640px, or start the image area below the band; re-check at the photo gate.
+- P08 (critic r3 §3.4): bottle fidelity — collar still ≈ half the photo's brightness, men's body chroma (#121f40 vs #051c46), lower print (EAU DE PARFUM / 50 ml) ≈1.2:1 over clear glass; women's hue = owner question.
+- P04/P08 (critic r3 §3.5): EN 390 expanded men cap ≈2px under the CTA (add mt-6), centre wrapped CTA labels; first mobile viewport shows only the featured card's band; verify the sold-out row and the whole-box overlay link in P04 Playwright.
 - P08: THREE.Clock deprecation warning comes from @react-three/fiber 9.8.2 (upstream); re-check on the next R3F release.
 - P10: composer `setup`/`dev` scripts from the kit assume sqlite/host PHP; replace with Docker-based commands.
 

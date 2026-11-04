@@ -29,7 +29,7 @@
 | P01a Brand foundation | ✅ done | phase/01a-brand → main, tag p01a-done | Opus 5.5 | design-critic APPROVE (round 3). Logo = **reconstruction — pending client vector** (LOGO-QUESTIONS.md). Fonts: Alexandria / Readex Pro / Josefin Sans caps / Alexandria tnum prices. |
 | P01b Design directions ★ | ✅ approved 2026-11-03 | phase/01b-design → main, tag p01b-done | Opus 5.5 | **The Two Boxes** approved by Ali; tokens + fonts frozen in DESIGN.md §2/§5; rejected directions' code removed (screenshots kept). |
 | P01c Signature experience ★ | ⏸ at the ★ gate (awaiting Ali) | phase/01c-signature (not merged) | Opus 5.5 | design-critic APPROVE (round 3, after 2 blocker fixes); budgets: LCP regression and mobile long tasks fail (see below); gate doc docs/design/P01C-GATE.md |
-| P01d AMORIS Night ★ | 🔄 review loop (build round 2) | phase/01d-night (from phase/01c-signature, not merged) | Opus 5.5 | cinematic WebGL lab `/{ar|en}/design-lab/night`; gate doc docs/design/P01D-GATE.md; budgets pass (LCP 120 ms vs P01c 180–192, INP 68, CLS 0, 397.6 KB gz) |
+| P01d AMORIS Night ★ | ⏸ at the ★ gate (awaiting Ali) — 3 review rounds done, gate target not met (director 7/7/8/7/8/8/7, critic 7/10) | phase/01d-night (from phase/01c-signature, not merged) | Opus 5.5 | cinematic WebGL lab `/{ar|en}/design-lab/night`; gate doc docs/design/P01D-GATE.md; budgets pass (LCP 120 ms vs P01c 180–192, INP 68, CLS 0, 397.6 KB gz) |
 | P02 Domain & settings | ⬜ | | | |
 | P03 Admin | ⬜ | | | |
 | P04 Store shell | ⬜ | | | |
@@ -139,6 +139,9 @@ Why LCP/long tasks fail: first-paint layout of the bigger DOM (63 vs 41 ms layou
 - House bottle details: men's print colour (white/silver vs gold), exact dimensions (LOGO-QUESTIONS #17–18).
 
 - **AMORIS notes per scent (P01d, new):** the night lab shows top / heart / base notes for the two house bottles — the values are **lab placeholders** (no data sheet). Which notes does each AMORIS scent have?
+
+## P01d — gate summary
+See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, scores per round, decisions, one-more-round list.
 
 ## Later (noticed, belongs to a future phase)
 - Ali: install the TOOLING.md §2 plugins from inside Claude Code (`/plugin install ...`); run `claude-code-setup` once after P00 for suggestions.

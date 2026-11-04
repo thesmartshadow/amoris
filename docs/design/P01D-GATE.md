@@ -1,5 +1,7 @@
 # P01d ★ gate — "AMORIS Night", cinematic WebGL experience (for approval)
 
+**Status: STOPPED at the ★ gate after the maximum 3 build review rounds — the gate target (every creative-director score ≥ 8, design-critic no defects) is NOT met.** Final: creative-director **7 / 7 / 8 / 7 / 8 / 8 / 7** (camera, brand, Arabic reach 8; choreography, light, typography, performance at 7), design-critic **7/10**. All performance budgets pass. Your call: approve as is, or one more round on the two items in §7.
+
 Branch `phase/01d-night` (from `phase/01c-signature`; neither merged). Lab only.
 Live (local): `/{ar|en}/design-lab/night` · `/night/collection/{men|women}` (the pour lands here). Switches: `?tier=high|mid|low` · `?film=1` (replay S0 + S1) · `?film=0` · `?t=<s>` (freeze the film, frame strips) · dev panel (reduced motion, 3D, intro).
 Docs: `prompts/P01d-night.md` · `docs/design/REFERENCES.md` · `docs/design/STORYBOARD.md` (v3) · DESIGN.md §6/§10 "Cinematic rules" · `.claude/agents/creative-director.md`.
@@ -52,6 +54,7 @@ Feature status: Canvas, Compositing, Rasterization (all pages), **WebGL**, WebGP
 |---|---|---|---|
 | 1 | 6 / 6 / 6 / 6 / 7 / 7 / 6 — REVISE | REVISE, 4/10 pass | pour flash + clip-out + clock; milky focused glass (thin cursor strip, softer studio keys, clearcoat, 6° focus turn); moiré (mipmaps); A→A′ control point; mask timing; S0 stamp brightness; phone text bands + in-flow notes; notes order term · value; S4 field cards; LOW/reduced chapter stills; LOW tier persisted; collection state on direct load |
 | 2 | 7 / 6 / 7 / 7 / 8 / 8 / 6 — REVISE | REVISE, 7/10 pass | pour: no authored hold, overlay dissolves so the collection bottle fades in, S2 studio parts leave; coating polygonOffset, women's key 55° at half, unfocused turn 22°, roughness 0.06, CA 0.03; matte plinths; mask inset −0.6em; LOW/reduced: poster scrolls away, chapters on bands with larger stills, collection header CSS ombré + bottle still; S4 cards gender-coded, S4 copy on the end side; posters/stills re-rendered (stale cap) |
+| 3 (final) | 7 / 7 / 8 / 7 / 8 / 8 / 7 — REVISE (no blockers) | REVISE, 7/10 pass (fails: §14-3 RTL brand line, §14-7 LOW notes vs still, §14-10 collisions/glitches) | fixed after it (not re-reviewed): LOW notes now follow the still's bottle (men), S4 brand line `<bdi>` aligns with the RTL card, pour words fade out by 60 % of their clip (no orphan dots) |
 
 ## 5. Decisions made alone (reversible; reasoning in PROGRESS.md decisions log)
 - DESIGN §6/§10 rewritten as Cinematic rules; §3 bans kept with an explicit reading for particles (formed/labelled only), bloom (3D emissive/specular only), idle loops (none), Lenis (smoothing, not scroll-jacking).
@@ -72,6 +75,15 @@ Feature status: Canvas, Compositing, Rasterization (all pages), **WebGL**, WebGP
 ## 6. Not done / not verified
 - MID tier on a **real phone GPU** (only a phone profile on the host GPU).
 - Startup long task (647 ms first compile) — not split yet (option: `compileAsync` of the bottles before the first frame, smaller first-frame scene).
-- LOW: hover does not swap to "world open" stills (storyboard); LOW/reduced S3 chapters show text over the poster, not per-chapter stills.
+- LOW: hover does not swap to "world open" stills (storyboard). LOW has no S0 SVG draw / word reveal, and LOW/reduced pours are cuts (storyboard: CSS clip pour / 180 ms fade).
+- LOW/reduced story sections keep their 320 vh / 150 vh scroll length with no canvas: long stretches of empty navy between chapters.
+- The 3 last-round defects fixed after round 3 are **not re-reviewed or re-captured** (the stills/videos still show the old brand-line alignment and pour dots).
 - drei `Caustics` and DOF are not built (the storyboard's S2 caustics and S1/S4 DOF); reflective floor + light strip stand in.
 - Pour back to the night page re-enters the hero at rest (no reverse film).
+
+## 7. What I would do with one more round
+Both reviewers agree on where the remaining points are:
+1. **Pour reveal (choreography, performance):** the clear rise is barely seen — the front lands, ~400 ms of unchanged navy, then the page appears. Let the pour shader own the collection header (gender-950 → 900, clear at 62/73/86 % over ivory), animate only the clear stop 100 % → 86 % (700 ms `p3.out`) from the moment the front lands, run the collection `<h1>` per-word reveal at rise + 150 ms, prefetch at S2 rest (not only on hover), and add a rAF trace of the pour (target: no frame > 33 ms).
+2. **S4 coating + z-fight (light & materials):** the ombré never refills before S4 (both display bottles read almost clear) and dashed z-fighting returns on the cavity walls at S4 distance — refill the coating over story 80–95 % and hold it through S4; inset the coating shell 0.012 W and raise the camera near plane to ≥ 0.5; re-render the LOW stills.
+3. Then: LOW/reduced section heights to content + the storyboard's CSS pour / 180 ms fade + LOW S0 draw; the Latin label off the floor reflection / phone spine; S4 Arabic body clear of the plinth's foil edge; phone shoulder key on the collar; phone base blur blobs and the podium gap; re-record everything and run round 4.
+Expected (director): choreography, materials and performance → 8.

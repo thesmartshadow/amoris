@@ -25,6 +25,17 @@ for (const { w, h, url } of shots) {
             );
         }
         await page.waitForTimeout(Number(process.env.SETTLE ?? 2500));
+        // optional interaction before the shot: HOVER / TAP = accessible name of a heading / button
+        const hover = w > 1000 ? process.env.HOVER : undefined;
+        if (hover) {
+            await page.getByRole('heading', { name: hover }).first().hover();
+            await page.waitForTimeout(1200);
+        }
+        const tap = w < 1000 ? process.env.TAP : undefined;
+        if (tap) {
+            await page.getByRole('button', { name: tap }).first().click();
+            await page.waitForTimeout(900);
+        }
         await page.screenshot({
             path: `storage/playwright/milestones/${name}-${w}.png`,
             fullPage: process.env.FULL === '1',

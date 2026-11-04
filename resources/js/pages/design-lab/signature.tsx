@@ -8,6 +8,10 @@ import type {
     BottleGender,
     GlassTier,
 } from '@/components/signature/three/materials';
+import { SignatureHero } from '@/components/signature/signature-hero';
+import type { MobileVariant } from '@/components/signature/signature-hero';
+import { AnnouncementBar } from '@/components/store/announcement-bar';
+import { SiteHeader } from '@/components/store/site-header';
 import { useIsClient } from '@/lib/client-only';
 import { ExperienceProvider } from '@/lib/motion/experience';
 
@@ -47,6 +51,19 @@ function Studio({ query }: { query: URLSearchParams }) {
     );
 }
 
+function Lab({ mobile }: { mobile: MobileVariant }) {
+    return (
+        <div className="min-h-screen bg-ivory-50 text-ink-900">
+            <AnnouncementBar />
+            <SiteHeader cartCount={2} />
+            <main>
+                <SignatureHero mobile={mobile} />
+                <div className="h-[120vh]" />
+            </main>
+        </div>
+    );
+}
+
 export default function SignatureLab() {
     const { url } = usePage();
     const query = new URLSearchParams(url.split('?')[1] ?? '');
@@ -57,7 +74,7 @@ export default function SignatureLab() {
             {query.has('studio') ? (
                 <Studio query={query} />
             ) : (
-                <main className="min-h-screen bg-navy-900" />
+                <Lab mobile={query.get('mobile') === 'snap' ? 'snap' : 'tap'} />
             )}
         </ExperienceProvider>
     );

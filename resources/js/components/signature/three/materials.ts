@@ -70,14 +70,18 @@ function texture(el: HTMLCanvasElement, srgb = true): CanvasTexture {
  * Transmission glass multiplies the light passing through by this colour
  * (white = untinted); alpha glass also reads its alpha channel.
  */
-export function ombreTexture(gender: BottleGender): CanvasTexture {
+export function ombreTexture(
+    gender: BottleGender,
+    /** 'emit': the tint as light, fading to black (no glow) where the glass is clear */
+    use: 'tint' | 'emit' = 'tint',
+): CanvasTexture {
     const { el, ctx } = canvas(4, 512);
     // 950 at the top, the field colour (900) through the body, a lighter 600 veil through
     // the fade, then clear (tuned against the photos: 800 read pink/royal when emitted)
     const deep = cssVar(gender === 'men' ? '--navy-950' : '--wine-950');
     const body = cssVar(gender === 'men' ? '--navy-900' : '--wine-900');
     const veil = cssVar(gender === 'men' ? '--navy-600' : '--wine-600');
-    const clear = cssVar('--ivory-50');
+    const clear = use === 'emit' ? cssVar('--ink-900') : cssVar('--ivory-50');
     const s = ombreStops[gender];
     const g = ctx.createLinearGradient(0, 0, 0, el.height);
     g.addColorStop(0, deep);
@@ -180,6 +184,7 @@ export function glassMaterial(
     gender: BottleGender,
     tier: GlassTier,
     map: CanvasTexture,
+    emission: CanvasTexture,
 ): MeshPhysicalMaterial {
     const common = {
         map,
@@ -192,14 +197,16 @@ export function glassMaterial(
         envMapIntensity: 0.7,
     };
     if (tier === 'high') {
+        // transmission refracts the backdrop; the tint is both multiplied (map) and
+        // partly emitted, so it stays readable over the dark top of the field
+        // (multiplied alone it went near-black and no longer matched the stills)
         return new MeshPhysicalMaterial({
             ...common,
             transmission: 1,
             thickness: 0.45,
-            attenuationColor: tokenColor(
-                gender === 'men' ? '--navy-600' : '--wine-600',
-            ),
-            attenuationDistance: 6,
+            emissive: new Color(1, 1, 1),
+            emissiveMap: emission,
+            emissiveIntensity: 0.55,
         });
     }
 

@@ -86,5 +86,7 @@
     "lab.components.open_dialog": "Open the remove dialog",
     "lab.components.show_toast": "Show the toast",
     "store.header.switch_language_short": "ع",
-    "store.section.index": "02"
+    "store.section.index": "02",
+    "store.hero.open_men": "Open the men's box",
+    "store.hero.open_women": "Open the women's box"
 }

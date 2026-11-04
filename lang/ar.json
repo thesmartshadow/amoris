@@ -86,5 +86,7 @@
     "lab.components.open_dialog": "فتح حوار الإزالة",
     "lab.components.show_toast": "إظهار الإشعار",
     "store.header.switch_language_short": "EN",
-    "store.section.index": "02"
+    "store.section.index": "02",
+    "store.hero.open_men": "افتح صندوق الرجالي",
+    "store.hero.open_women": "افتح صندوق النسائي"
 }

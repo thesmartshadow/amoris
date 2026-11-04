@@ -149,6 +149,7 @@ export const Bottle = forwardRef<Group, Props>(function Bottle(
     const parts = useMemo(() => {
         const { w, h, d, radius, wall, base, collar, cap } = BOTTLE;
         const ombre = ombreTexture(gender);
+        const emission = ombreTexture(gender, 'emit');
         const cavityW = w - 2 * wall;
         const cavityH = h - base - 0.1;
         const cavityD = d - 0.16;
@@ -201,8 +202,9 @@ export const Bottle = forwardRef<Group, Props>(function Bottle(
                 depthWrite: false,
                 side: BackSide,
             }),
-            glass: glassMaterial(gender, tier, ombre),
+            glass: glassMaterial(gender, tier, ombre, emission),
             ombre,
+            emission,
             cavityLines,
             floorEdge,
             line: new LineBasicMaterial({
@@ -237,6 +239,7 @@ export const Bottle = forwardRef<Group, Props>(function Bottle(
             parts.innerGlass.dispose();
             parts.glass.dispose();
             parts.ombre.dispose();
+            parts.emission.dispose();
             parts.cavityLines.forEach((g) => g.dispose());
             parts.floorEdge.dispose();
             parts.line.dispose();

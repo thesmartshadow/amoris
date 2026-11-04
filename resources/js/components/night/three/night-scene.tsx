@@ -13,7 +13,7 @@ import {
 } from '@react-three/postprocessing';
 import { BlendFunction, ToneMappingMode } from 'postprocessing';
 import type { NoiseEffect, VignetteEffect } from 'postprocessing';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
     CanvasTexture,
     NoToneMapping,
@@ -233,6 +233,7 @@ function Night({
     const size = useThree((s) => s.size);
     const camera = useThree((s) => s.camera) as PerspectiveCamera;
     const invalidate = useThree((s) => s.invalidate);
+    const gl = useThree((s) => s.gl);
     const light = useRef<RectAreaLight>(null);
     const floorAlpha = useMemo(() => radialAlpha(), []);
     const floor = useMemo(() => floorGeometry(), []);
@@ -281,6 +282,32 @@ function Night({
         }),
         [menSide],
     );
+
+    // which bottle gets the backside pass: React state, changed only when the focus changes
+    const [focused, setFocused] = useState<BottleGender | null>(null);
+    const focusedRef = useRef<BottleGender | null>(null);
+
+    // compile every program up front (notes, plinths, pour are hidden until their scene):
+    // a first appearance must never stall a frame mid-scroll
+    const scene = useThree((s) => s.scene);
+    useEffect(() => {
+        if (!label) {
+            return;
+        }
+        const hidden: { visible: boolean }[] = [];
+        scene.traverse((o) => {
+            if (!o.visible) {
+                hidden.push(o);
+                o.visible = true;
+            }
+        });
+        void gl.compileAsync(scene, camera).finally(() => {
+            for (const o of hidden) {
+                o.visible = false;
+            }
+            invalidate();
+        });
+    }, [label, scene, gl, camera, invalidate]);
 
     useEffect(() => {
         store.wake = invalidate;
@@ -536,6 +563,12 @@ function Night({
             invalidate();
         }
 
+        const nowFocused = storyActive ? store.storyGender : focus;
+        if (nowFocused !== focusedRef.current) {
+            focusedRef.current = nowFocused;
+            setFocused(nowFocused);
+        }
+
         if (m.warm > 0) {
             // new meshes (the bottles) and the transmission buffers need a few frames
             m.warm -= 1;
@@ -555,7 +588,12 @@ function Night({
             if (label !== null && !window.__night.ready) {
                 window.__night.ready = true;
                 // the frame with the bottles is drawn after this callback: report after it
-                requestAnimationFrame(() => store.onReady());
+                requestAnimationFrame(() => {
+                    gl.domElement
+                        .closest<HTMLElement>('[data-night-canvas]')
+                        ?.setAttribute('data-ready', '');
+                    store.onReady();
+                });
             }
         }
     });
@@ -594,6 +632,7 @@ function Night({
                         env={men.texture}
                         label={label}
                         pose={poses.men}
+                        backside={focused !== 'women'}
                     />
                     <NightBottle
                         gender="women"
@@ -601,6 +640,7 @@ function Night({
                         env={women.texture}
                         label={label}
                         pose={poses.women}
+                        backside={focused === 'women'}
                     />
                 </>
             )}

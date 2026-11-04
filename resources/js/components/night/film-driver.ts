@@ -35,14 +35,21 @@ export function playFilm(
         startAt = 0,
         onDone,
         paused = false,
-    }: { startAt?: number; onDone?: () => void; paused?: boolean } = {},
+        text = true,
+    }: {
+        startAt?: number;
+        onDone?: () => void;
+        paused?: boolean;
+        /** reveal the headline word by word (first visit, under the cover); repeat visits keep it */
+        text?: boolean;
+    } = {},
 ): Film {
-    const words = Array.from(
-        root.querySelectorAll<HTMLElement>('[data-night-word]'),
-    );
-    const cues = Array.from(
-        root.querySelectorAll<HTMLElement>('[data-night-cue]'),
-    );
+    const words = text
+        ? Array.from(root.querySelectorAll<HTMLElement>('[data-night-word]'))
+        : [];
+    const cues = text
+        ? Array.from(root.querySelectorAll<HTMLElement>('[data-night-cue]'))
+        : [];
     lockWidths(words, 560);
     gsap.set([...words, ...cues], { clipPath: HIDDEN });
     gsap.set(words, { y: '0.35em', fontWeight: 300, opacity: 0 });

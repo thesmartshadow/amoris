@@ -53,6 +53,37 @@
                     } catch (e) {}
                 })();
             </script>
+            {{-- the film's pre-paint states must apply on the first paint: inline, not in a lazy chunk --}}
+            <style>
+                /* P01d night lab only: the film's pre-paint states (set by the inline script in app.blade.php). */
+
+                /* the S0 cover exists only on the first visit of the session */
+                [data-night-cover] {
+                    display: none;
+                }
+                :root[data-night='preload'] [data-night-cover] {
+                    display: block;
+                    animation: night-failsafe 0s linear 6s forwards;
+                }
+
+                /* the headline is painted from the first frame (LCP), under the cover on a first
+                   visit; the film masks and reveals it only once the cover is opaque over it */
+                @keyframes night-failsafe {
+                    to {
+                        visibility: hidden;
+                    }
+                }
+
+
+                /* the canvas cross-fades in over the SSR poster once its first complete frame is drawn */
+                [data-night-canvas] {
+                    opacity: 0;
+                    transition: opacity 600ms var(--ease-out);
+                }
+                [data-night-canvas][data-ready] {
+                    opacity: 1;
+                }
+            </style>
         @endif
 
         {{-- Inline style to set the HTML background color based on our theme in app.css --}}

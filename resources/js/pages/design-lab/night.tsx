@@ -6,7 +6,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { ComponentType, MouseEvent, PointerEvent } from 'react';
-import '../../../css/night.css';
 import type { BottleGender } from '@/components/signature/three/materials';
 import { CartProvider } from '@/components/signature/cart-flight';
 import { DevPanel } from '@/components/signature/dev-panel';
@@ -496,6 +495,7 @@ function Night() {
                     }
                     film = playFilm(el, store, {
                         startAt,
+                        text: startAt === 0,
                         onDone: () => {
                             try {
                                 sessionStorage.setItem(SEEN_KEY, '1');
@@ -649,6 +649,22 @@ function Night() {
 
     return (
         <div className="min-h-screen bg-navy-950 text-ivory-50">
+            {/* LCP: the S2 rest frame rendered from this scene (SSR, AVIF); the canvas fades in over it */}
+            {!collection && (
+                <picture className="pointer-events-none fixed inset-0">
+                    <source
+                        media="(max-width: 767px)"
+                        srcSet={`/images/amoris/night/poster-${locale === 'ar' ? 'ar' : 'en'}-phone.avif`}
+                    />
+                    <img
+                        src={`/images/amoris/night/poster-${locale === 'ar' ? 'ar' : 'en'}-desktop.avif`}
+                        alt=""
+                        fetchPriority="high"
+                        decoding="async"
+                        className="size-full object-cover"
+                    />
+                </picture>
+            )}
             {live && (
                 <div
                     className="pointer-events-none fixed inset-0"
@@ -689,7 +705,7 @@ function Night() {
                             data-night-cue=""
                             lang="en"
                             dir="ltr"
-                            className="pointer-events-none absolute inset-x-0 bottom-10 text-center font-label text-[0.6875rem] tracking-[0.24em] text-ivory-50/80 uppercase max-lg:bottom-24 lg:bottom-16" // design-ok: latin-only label
+                            className="pointer-events-none absolute inset-x-0 bottom-10 text-center font-label text-[0.6875rem] tracking-[0.24em] text-ivory-50/80 uppercase max-lg:top-20 max-lg:bottom-auto lg:bottom-16" // design-ok: latin-only label
                         >
                             {t('lab.night.label')}
                         </p>

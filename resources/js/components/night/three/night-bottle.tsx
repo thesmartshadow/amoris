@@ -74,9 +74,18 @@ type Props = {
     env: CubeTexture;
     label: CanvasTexture;
     pose: BottlePose;
+    /** the backside transmission pass runs only on the bottle in focus (cost) */
+    backside: boolean;
 };
 
-export function NightBottle({ gender, tier, env, label, pose }: Props) {
+export function NightBottle({
+    gender,
+    tier,
+    env,
+    label,
+    pose,
+    backside,
+}: Props) {
     const group = useRef<Group>(null);
     const quat = useMemo(() => new Quaternion(), []);
     const print = useRef<Mesh>(null);
@@ -347,7 +356,7 @@ export function NightBottle({ gender, tier, env, label, pose }: Props) {
                     <MeshTransmissionMaterial
                         samples={10}
                         resolution={1024}
-                        backside
+                        backside={backside}
                         backsideThickness={0.3}
                         thickness={0.35}
                         roughness={0.02}

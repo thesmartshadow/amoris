@@ -146,6 +146,27 @@ async function shot(name, path) {
     await browser.close();
 }
 
+/** poster: the S2 rest frame, canvas only (post included), for the SSR <img> (LCP). */
+async function poster(name) {
+    const { browser, page } = await open();
+    await page.goto(`${BASE}/${locale}/design-lab/night?tier=high&film=0`);
+    await waitReady(page);
+    await page.mouse.move(-10, -10);
+    await page.waitForTimeout(1500);
+    const dir = join(ROOT, 'storage/app/night-posters');
+    mkdirSync(dir, { recursive: true });
+    const file = join(dir, `${name}.png`);
+    // the canvas pixels only (the DOM text above it is real text on the page, not baked in)
+    const data = await page.evaluate(() =>
+        document
+            .querySelector('[data-night-canvas] canvas')
+            .toDataURL('image/png'),
+    );
+    writeFileSync(file, Buffer.from(data.split(',')[1], 'base64'));
+    console.log(file);
+    await browser.close();
+}
+
 /** story: one shot per scroll position (in viewport heights) after the film, settled. */
 async function story(name, ...positions) {
     const { browser, page } = await open();
@@ -154,7 +175,10 @@ async function story(name, ...positions) {
     const dir = join(OUT, 'shots', name);
     mkdirSync(dir, { recursive: true });
     for (const vh of positions) {
-        await page.evaluate((y) => window.scrollTo(0, y * innerHeight), Number(vh));
+        await page.evaluate(
+            (y) => window.scrollTo(0, y * innerHeight),
+            Number(vh),
+        );
         await page.waitForTimeout(1400);
         await page.screenshot({ path: join(dir, `${name}-${vh}vh.png`) });
     }
@@ -223,7 +247,7 @@ async function video(name, script) {
     await browser.close();
 }
 
-const run = { gpu, frames, shot, video, story }[mode];
+const run = { gpu, frames, shot, video, story, poster }[mode];
 if (!run) {
     console.error(
         'usage: gpu | frames <name> <from> <to> | shot <name> <path> | video <name> <journey>',

@@ -102,6 +102,10 @@
 - 2026-11-04 — P01d: detect-gpu benchmarks self-hosted in public/detect-gpu (copied from the package; `benchmarksURL: '/detect-gpu'`), so tier detection makes no third-party request — Claude
 - 2026-11-04 — P01d: agent `creative-director` (read-only, 7 axes 1–10, gate ≥ 8, names 3 weakest moments); design-critic keeps checking defects — Claude (brief)
 - 2026-11-04 — P01d: the lab page is `/{locale}/design-lab/night` with `/night/collection/{men|women}` for the pour transition (same Inertia page component, so the canvas persists) — Claude
+- 2026-11-04 — P01d: the ombré is a **coating** rigid in bottle space; the perfume is a separate, nearly clear mesh whose meniscus wobbles. Deviation from the brief's "inner liquid with ombré gradient" — a liquid cannot be dark on top and clear below, the photos show coated glass (creative-director r1) — Claude, director-reviewed
+- 2026-11-04 — P01d: creative-director runs on Opus (Fable 5.1 needs usage credits on this plan; agent file `model: opus`). The agent file was created mid-session, so reviews ran as a general-purpose agent that loads `.claude/agents/creative-director.md` verbatim — Claude
+- 2026-11-04 — P01d: tone mapping = Khronos Neutral (postprocessing ToneMapping) so the navy/wine field tokens stay exact below ~0.76 while glass highlights compress — Claude
+- 2026-11-04 — P01d: the S2 backdrop light is a real seamless-sweep mesh lit by spotlights, not a screen-space pool (§3 blob — creative-director r2 blocker) — Claude, director-reviewed
 - 2026-11-03 — `ProfileController` uses `$request->user('web')` — two guards make `user()` Admin|User for Larastan — Claude
 
 

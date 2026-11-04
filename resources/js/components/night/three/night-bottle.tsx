@@ -12,6 +12,7 @@ import {
     DoubleSide,
     MeshStandardMaterial,
     PlaneGeometry,
+    Quaternion,
     ShaderMaterial,
     TubeGeometry,
     Vector2,
@@ -45,6 +46,8 @@ export type BottlePose = {
     tint: number;
     /** S3 drain front, 0..1.1 */
     drain: number;
+    /** follow exactly (film-driven shots), no damping */
+    immediate?: boolean;
 };
 
 export function restPose(x: number, rotY: number): BottlePose {
@@ -75,6 +78,7 @@ type Props = {
 
 export function NightBottle({ gender, tier, env, label, pose }: Props) {
     const group = useRef<Group>(null);
+    const quat = useMemo(() => new Quaternion(), []);
     const state = useRef({
         ...pose,
         tiltX: 0,
@@ -146,7 +150,13 @@ export function NightBottle({ gender, tier, env, label, pose }: Props) {
                 side: DoubleSide,
                 uniforms: {
                     uOffset: { value: new Vector3(0, LIQUID_Y, 0) },
-                    uLevel: { value: BOTTLE.base + CAVITY.h * 0.9 },
+                    uUp: { value: new Vector3(0, 1, 0) },
+                    uCentre: { value: new Vector3(0, LIQUID_Y, 0) },
+                    uHalf: {
+                        value: new Vector3(CAVITY.w / 2, CAVITY.h / 2, CAVITY.d / 2),
+                    },
+                    uFill: { value: 0.8 },
+                    uEnv: { value: env },
                     uTilt: { value: new Vector2(0, 0) },
                     uBody: { value: tokenColor(`--${field}-900`) },
                     uSurface: {
@@ -218,6 +228,14 @@ export function NightBottle({ gender, tier, env, label, pose }: Props) {
         }
         const dt = Math.min(rawDt, 1 / 30);
         const s = state.current;
+        const lastRotX = s.rotX;
+        if (pose.immediate) {
+            s.x = pose.x;
+            s.y = pose.y;
+            s.z = pose.z;
+            s.rotX = pose.rotX;
+            s.rotY = pose.rotY;
+        }
         s.x = damp(s.x, pose.x, 0.22, dt);
         s.y = damp(s.y, pose.y, 0.22, dt);
         s.z = damp(s.z, pose.z, 0.2, dt);
@@ -237,7 +255,8 @@ export function NightBottle({ gender, tier, env, label, pose }: Props) {
         const omega = 9;
         const zeta = 0.6;
         const driveX = -accel * 0.004 - angVel * 0.02;
-        const driveZ = angVel * 0.012;
+        const tipVel = (s.rotX - lastRotX) / Math.max(dt, 1e-4);
+        const driveZ = angVel * 0.012 + tipVel * 0.03;
         s.vX +=
             (-omega * omega * s.tiltX -
                 2 * zeta * omega * s.vX +
@@ -254,6 +273,10 @@ export function NightBottle({ gender, tier, env, label, pose }: Props) {
         g.position.set(s.x, s.y, s.z);
         g.rotation.set(s.rotX, s.rotY, 0);
         parts.perfumeMat.uniforms.uTilt.value.set(s.tiltX, s.tiltZ);
+        // gravity in bottle space: the perfume lies flat when the bottle lies in its cradle
+        g.updateWorldMatrix(true, false);
+        g.getWorldQuaternion(quat).invert();
+        parts.perfumeMat.uniforms.uUp.value.set(0, 1, 0).applyQuaternion(quat);
         parts.coatingMat.uniforms.uTint.value = s.tint;
         parts.coatingMat.uniforms.uDrain.value = s.drain;
 

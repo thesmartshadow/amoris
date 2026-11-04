@@ -36,6 +36,23 @@
                     } catch (e) {}
                 })();
             </script>
+        @elseif (($page['component'] ?? '') === 'design-lab/night')
+            {{-- P01d night film: decide before first paint (headline hidden behind its masks,
+                 S0 cover on the first visit of the session). Off for reduced motion and the
+                 lab's experience settings; a CSS failsafe reveals everything after 3 s. --}}
+            <script>
+                (function () {
+                    try {
+                        var q = new URLSearchParams(location.search);
+                        if (q.get('tier') === 'low' || q.has('t') || q.get('film') === '0') return;
+                        if (q.get('film') === '1') sessionStorage.removeItem('amoris.night.seen');
+                        var s = JSON.parse(localStorage.getItem('amoris.lab.experience') || '{}');
+                        if (s.enableIntroAnimation === false || s.motionLevel === 'reduced' || s.forceReducedMotion) return;
+                        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                        document.documentElement.dataset.night = sessionStorage.getItem('amoris.night.seen') ? 'film' : 'preload';
+                    } catch (e) {}
+                })();
+            </script>
         @endif
 
         {{-- Inline style to set the HTML background color based on our theme in app.css --}}

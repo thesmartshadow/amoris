@@ -16,10 +16,7 @@ uniform vec3 uWine900;
 uniform vec3 uFoilShadow;
 uniform vec3 uFoil500;
 uniform vec3 uInk900;
-uniform vec3 uNavy600Pool;
-uniform vec3 uWine600Pool;
-uniform vec4 uPools;       // screen uv of the men's and the women's bottle (xy, zw)
-uniform float uPoolStrength;
+uniform float uSeamGrow;    // S1 hand-off: the foil lines grow from the floor up, 0..1
 varying vec2 vUv;
 
 vec3 night(float y) {
@@ -56,14 +53,8 @@ void main() {
     vec3 col = night(y) * menMask + dusk(y) * womenMask + uInk900 * spineMask;
     // the two foil fold lines on the spine edges
     float lines = (1.0 - smoothstep(0.0, 1.2, abs(abs(d) - halfSpine))) ;
+    lines *= smoothstep(-0.01, 0.0, mix(-0.05, 1.02, uSeamGrow) - y);
     col = mix(col, uFoil500, lines * 0.85);
-
-    // a lit seamless backdrop behind each bottle (studio paper, not a UI glow): the
-    // clear lower glass and the liquid read against it
-    vec2 aspect = vec2(uResolution.x / uResolution.y, 1.0);
-    float menPool = exp(-dot((vUv - uPools.xy) * aspect / vec2(0.16, 0.34), (vUv - uPools.xy) * aspect / vec2(0.16, 0.34)));
-    float womenPool = exp(-dot((vUv - uPools.zw) * aspect / vec2(0.16, 0.34), (vUv - uPools.zw) * aspect / vec2(0.16, 0.34)));
-    col += uNavy600Pool * menPool * menMask * uPoolStrength + uWine600Pool * womenPool * womenMask * uPoolStrength;
 
     // before the worlds are lit (S0/S1) the frame is the navy void
     col = mix(uNavy950, col, uWorlds);

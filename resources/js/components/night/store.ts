@@ -21,6 +21,8 @@ export type NightStore = {
     rtl: boolean;
     /** wakes the demand frame loop */
     wake: () => void;
+    /** the canvas has drawn its first complete frame (bottles and textures in place) */
+    onReady: () => void;
 };
 
 export function createNightStore(rtl: boolean): NightStore {
@@ -33,5 +35,6 @@ export function createNightStore(rtl: boolean): NightStore {
         story: 0,
         rtl,
         wake: () => {},
+        onReady: () => {},
     };
 }

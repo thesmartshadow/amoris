@@ -45,7 +45,7 @@ export function playFilm(
     );
     lockWidths(words, 560);
     gsap.set([...words, ...cues], { clipPath: HIDDEN });
-    gsap.set(words, { y: '0.35em', fontWeight: 300 });
+    gsap.set(words, { y: '0.35em', fontWeight: 300, opacity: 0 });
     gsap.set(cues, { y: 8 });
     // the inline styles hold the masks now: the CSS pre-paint state and its failsafe can go
     document.documentElement.dataset.night = 'playing';
@@ -82,6 +82,12 @@ export function playFilm(
             ease: 'power3.out',
             stagger: 0.11,
         },
+        at(FILM_CUES.headline),
+    );
+    // marks (shadda, dots) sit above the letter bodies: fade in so they never show alone
+    tl.to(
+        words,
+        { opacity: 1, duration: 0.18, ease: 'none', stagger: 0.11 },
         at(FILM_CUES.headline),
     );
     tl.to(

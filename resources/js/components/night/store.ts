@@ -2,8 +2,19 @@
 // focus, phase), the scene reads every frame; nothing here re-renders React.
 import type { BottleGender } from '@/components/signature/three/materials';
 
+/** the collection page's ombré header, fraction of the viewport (night.tsx: h-[78svh]) */
+export const COLLECTION_HEADER = 0.78;
+
 export type NightTier = 'high' | 'mid' | 'low';
 export type NightPhase = 'preload' | 'unbox' | 'worlds' | 'pour' | 'collection';
+
+export type Pour = {
+    to: BottleGender | 'night';
+    sweep: number;
+    dim: number;
+    front: number;
+    clear: number;
+};
 
 export type NightStore = {
     /** pointer in 0..1 (x from the left, y from the bottom); null when outside */
@@ -13,8 +24,10 @@ export type NightStore = {
     phase: NightPhase;
     /** S1 film time in seconds (driven by a GSAP timeline) */
     film: number;
-    /** pour progress 0..1 and its gender */
-    pour: { progress: number; gender: BottleGender } | null;
+    /** the ombré pour between pages (S2.P): its tweened values, and where it goes */
+    pour: Pour | null;
+    /** the collection on screen (phase 'collection') */
+    collection: BottleGender | null;
     /** scroll story progress 0..1 */
     story: number;
     /** start side is on the right (Arabic) */
@@ -32,6 +45,7 @@ export function createNightStore(rtl: boolean): NightStore {
         phase: 'worlds',
         film: 0,
         pour: null,
+        collection: null,
         story: 0,
         rtl,
         wake: () => {},

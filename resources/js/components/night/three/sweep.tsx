@@ -6,16 +6,44 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import {
     CanvasTexture,
+    MeshBasicMaterial,
     MeshStandardMaterial,
     Object3D,
     PlaneGeometry,
+    SRGBColorSpace,
 } from 'three';
 import type { SpotLight } from 'three';
-import { tokenColor } from '@/components/signature/three/materials';
+import { cssVar, tokenColor } from '@/components/signature/three/materials';
 import { filmAt } from '../film';
 import type { NightStore } from '../store';
 
-const CARD = { w: 2.6, h: 4.4, z: -3.0, y: 2.0, x: 1.55 } as const;
+const CARD = { w: 1.7, h: 4.4, z: -3.0, y: 2.0, x: 1.0 } as const;
+
+/**
+ * The card: ivory behind the bottle's lower 0.9 units (so the clear glass and the thick base
+ * read clear), blending into the world's colour by 1.5 units (STORYBOARD v3, director r3).
+ */
+function cardGradient(field: string): CanvasTexture {
+    const el = document.createElement('canvas');
+    el.width = 4;
+    el.height = 256;
+    const ctx = el.getContext('2d');
+    if (ctx) {
+        const bottom = CARD.y - CARD.h / 2;
+        const at = (y: number) => 1 - (y - bottom) / CARD.h;
+        const g = ctx.createLinearGradient(0, 0, 0, 256);
+        g.addColorStop(0, cssVar(field));
+        g.addColorStop(at(1.0), cssVar(field));
+        g.addColorStop(at(0.45), cssVar('--ivory-100'));
+        g.addColorStop(1, cssVar('--ivory-100'));
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 4, 256);
+    }
+    const tex = new CanvasTexture(el);
+    tex.colorSpace = SRGBColorSpace;
+
+    return tex;
+}
 
 function softEdges(): CanvasTexture {
     const el = document.createElement('canvas');
@@ -50,7 +78,7 @@ export function Sweeps({ store }: { store: NightStore }) {
         const alpha = softEdges();
         const card = (token: string) =>
             new MeshStandardMaterial({
-                color: tokenColor(token),
+                map: cardGradient(token),
                 roughness: 0.9,
                 metalness: 0,
                 transparent: true,
@@ -59,8 +87,8 @@ export function Sweeps({ store }: { store: NightStore }) {
             });
         const targetMen = new Object3D();
         const targetWomen = new Object3D();
-        targetMen.position.set(menSide * 0.95, 1.3, CARD.z);
-        targetWomen.position.set(-menSide * 0.95, 1.3, CARD.z);
+        targetMen.position.set(menSide * 0.8, 0.45, CARD.z);
+        targetWomen.position.set(-menSide * 0.8, 0.45, CARD.z);
 
         return {
             alpha,
@@ -69,6 +97,12 @@ export function Sweeps({ store }: { store: NightStore }) {
             women: card('--wine-900'),
             targetMen,
             targetWomen,
+            // a thin light line behind each base: the 0.21 H glass base visibly bends it
+            strip: new PlaneGeometry(1.2, 0.04),
+            stripMat: new MeshBasicMaterial({
+                color: tokenColor('--ivory-50'),
+                transparent: true,
+            }),
         };
     }, [menSide]);
 
@@ -76,8 +110,12 @@ export function Sweeps({ store }: { store: NightStore }) {
         () => () => {
             parts.alpha.dispose();
             parts.geo.dispose();
+            parts.men.map?.dispose();
+            parts.women.map?.dispose();
             parts.men.dispose();
             parts.women.dispose();
+            parts.strip.dispose();
+            parts.stripMat.dispose();
         },
         [parts],
     );
@@ -93,11 +131,14 @@ export function Sweeps({ store }: { store: NightStore }) {
 
     useFrame(() => {
         const filming = store.phase === 'preload' || store.phase === 'unbox';
-        const worlds = filming ? filmAt(store.film).worlds : 1;
+        const film = filmAt(filming ? store.film : 99);
+        const coll = store.phase === 'collection';
+        const worlds = coll ? 0 : film.worlds;
+        const lights = coll ? 0 : film.s2Lights;
         parts.men.opacity = parts.women.opacity = worlds;
+        parts.stripMat.opacity = lights;
         if (spotMen.current && spotWomen.current) {
-            spotMen.current.intensity = spotWomen.current.intensity =
-                38 * worlds;
+            spotMen.current.intensity = spotWomen.current.intensity = 38 * lights;
         }
     });
 
@@ -115,6 +156,14 @@ export function Sweeps({ store }: { store: NightStore }) {
                 material={parts.women}
                 position={[-menSide * CARD.x, CARD.y, CARD.z]}
             />
+            {[menSide, -menSide].map((side) => (
+                <mesh
+                    key={side}
+                    geometry={parts.strip}
+                    material={parts.stripMat}
+                    position={[side * 0.8, 0.25, -0.6]}
+                />
+            ))}
             {[
                 { ref: spotMen, side: menSide },
                 { ref: spotWomen, side: -menSide },
@@ -124,7 +173,7 @@ export function Sweeps({ store }: { store: NightStore }) {
                     ref={ref}
                     color={tokenColor('--ivory-100')}
                     intensity={0}
-                    angle={0.45}
+                    angle={0.3}
                     penumbra={1}
                     distance={14}
                     decay={2}

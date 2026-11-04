@@ -114,9 +114,13 @@
     "lab.dev.replay": "أعد المقدمة",
     "store.section.houses": "من الدور العالمية",
     "lab.night.title": "ليل أموريس",
-    "lab.night.men.title": "عطور رجالية بلون الليل،",
-    "lab.night.women.title": "ونسائية بلون العنّاب",
+    "lab.night.men.title": "عطور رجالية بلون الليل،",
+    "lab.night.women.title": "ونسائية بلون العنّاب",
     "lab.night.men.cta": "تسوّق الرجالي",
     "lab.night.women.cta": "تسوّق النسائي",
-    "lab.night.skip": "تخطَّ المقدمة"
+    "lab.night.skip": "تخطَّ المقدمة",
+    "lab.night.back": "العودة إلى ليل أموريس",
+    "lab.night.men.collection": "العطور الرجالية",
+    "lab.night.women.collection": "العطور النسائية",
+    "lab.night.label": "AMORIS · EAU DE PARFUM · 50 ML"
 }

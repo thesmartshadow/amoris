@@ -16,6 +16,10 @@ uniform vec3 uWine900;
 uniform vec3 uFoilShadow;
 uniform vec3 uFoil500;
 uniform vec3 uInk900;
+uniform float uCollection;  // 1 = a collection page: its header ombré over paper
+uniform float uCollectionMen;
+uniform float uHeader;      // header height, fraction of the viewport
+uniform vec3 uIvory50;
 uniform float uSeamGrow;    // S1 hand-off: the foil lines grow from the floor up, 0..1
 varying vec2 vUv;
 
@@ -55,6 +59,14 @@ void main() {
     float lines = (1.0 - smoothstep(0.0, 1.2, abs(abs(d) - halfSpine))) ;
     lines *= smoothstep(-0.01, 0.0, mix(-0.05, 1.02, uSeamGrow) - y);
     col = mix(col, uFoil500, lines * 0.85);
+
+    // collection: the header is the gender's ombré (62 / 73 / 86 %) fading onto paper
+    float yt = 1.0 - y;
+    vec3 top = mix(uWine950, uNavy950, uCollectionMen);
+    vec3 mid = mix(uWine900, uNavy900, uCollectionMen);
+    vec3 header = mix(top, mid, smoothstep(0.0, 0.3 * uHeader, yt));
+    header = mix(header, uIvory50, smoothstep(0.62 * uHeader, 0.86 * uHeader, yt));
+    col = mix(col, header, uCollection);
 
     // before the worlds are lit (S0/S1) the frame is the navy void
     col = mix(uNavy950, col, uWorlds);

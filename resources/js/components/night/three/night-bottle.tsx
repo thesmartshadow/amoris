@@ -18,7 +18,7 @@ import {
     Vector2,
     Vector3,
 } from 'three';
-import type { CanvasTexture, CubeTexture, Group } from 'three';
+import type { CanvasTexture, CubeTexture, Group, Mesh } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { BOTTLE } from '@/components/signature/three/bottle';
 import {
@@ -79,6 +79,7 @@ type Props = {
 export function NightBottle({ gender, tier, env, label, pose }: Props) {
     const group = useRef<Group>(null);
     const quat = useMemo(() => new Quaternion(), []);
+    const print = useRef<Mesh>(null);
     const state = useRef({
         ...pose,
         tiltX: 0,
@@ -193,7 +194,12 @@ export function NightBottle({ gender, tier, env, label, pose }: Props) {
                 envMapIntensity: 2.2,
             }),
             cap: new RoundedBoxGeometry(cap.w, cap.h, cap.d, 3, 0.012),
-            capMat: Object.assign(capMaterial(gender), { envMap: env }),
+            // the night studio is brighter than P01c's: less emitted grain, so wood stays charcoal
+            capMat: Object.assign(capMaterial(gender), {
+                envMap: env,
+                envMapIntensity: gender === 'men' ? 0.35 : 0.5,
+                emissiveIntensity: gender === 'men' ? 0.16 : 0.2,
+            }),
             face: new PlaneGeometry(w - 0.01, h - 0.01),
             print: Object.assign(printMaterial(gender, label), { envMap: env }),
             depth: d,
@@ -220,6 +226,19 @@ export function NightBottle({ gender, tier, env, label, pose }: Props) {
         },
         [parts],
     );
+
+    // the print sits on the outside of the glass: keep it out of the transmission buffer
+    // (otherwise the glass refracts a second, doubled copy of it)
+    useFrame(() => {
+        if (print.current) {
+            print.current.visible = false;
+        }
+    }, -1);
+    useFrame(() => {
+        if (print.current) {
+            print.current.visible = true;
+        }
+    }, 0.5);
 
     useFrame(({ invalidate }, rawDt) => {
         const g = group.current;
@@ -341,6 +360,7 @@ export function NightBottle({ gender, tier, env, label, pose }: Props) {
                 )}
             </mesh>
             <mesh
+                ref={print}
                 geometry={parts.face}
                 material={parts.print}
                 position={[0, h / 2, d / 2 + 0.002]}

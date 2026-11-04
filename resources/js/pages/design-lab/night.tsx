@@ -3,18 +3,22 @@
 // behind it, loaded after first paint, only on HIGH/MID tiers and without reduced motion.
 // Lab switches: ?tier=high|mid|low · ?film=1 (replay S0 + S1) · ?film=0 · ?t=<s> (freeze
 // the film at that time, for frame strips).
-import { Head, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import type { ComponentType, PointerEvent } from 'react';
+import type { ComponentType, MouseEvent, PointerEvent } from 'react';
 import '../../../css/night.css';
 import type { BottleGender } from '@/components/signature/three/materials';
+import { CartProvider } from '@/components/signature/cart-flight';
 import { DevPanel } from '@/components/signature/dev-panel';
+import { SignatureCard } from '@/components/signature/signature-card';
 import { monogram } from '@/components/brand/logo-paths';
 import { createNightStore } from '@/components/night/store';
 import type { NightStore, NightTier } from '@/components/night/store';
 import { detectNightTier } from '@/components/night/tier';
 import { useIsClient, whenIdle } from '@/lib/client-only';
+import { houseProducts } from '@/lib/house-fixtures';
 import { useT } from '@/lib/i18n';
+import { products } from '@/lib/store-fixtures';
 import { cn } from '@/lib/utils';
 import { ExperienceProvider, useMotionSafe } from '@/lib/motion/experience';
 
@@ -132,7 +136,17 @@ function Cover({
     );
 }
 
-function World({ gender, store }: { gender: BottleGender; store: NightStore }) {
+type Go = (e: MouseEvent<HTMLAnchorElement>, to: BottleGender | 'night') => void;
+
+function World({
+    gender,
+    store,
+    go,
+}: {
+    gender: BottleGender;
+    store: NightStore;
+    go: Go;
+}) {
     const t = useT();
     const { locale } = usePage().props;
 
@@ -145,12 +159,13 @@ function World({ gender, store }: { gender: BottleGender; store: NightStore }) {
                 gender === 'women' && 'items-end',
             )}
         >
-            <h2 className="w-max max-w-[min(16rem,30vw)] text-start font-display text-[clamp(1.25rem,2.8vw,2.5rem)] leading-[1.3] font-medium text-ivory-50 max-lg:max-w-[40vw]">
+            <h2 className="w-max max-w-[min(15rem,30vw)] text-start font-display text-[clamp(1.25rem,2.8vw,2.5rem)] leading-[1.3] font-medium text-ivory-50 max-lg:max-w-[40vw]">
                 <Words text={t(`lab.night.${gender}.title`)} />
             </h2>
             <a
                 data-night-cue=""
                 href={`/${locale}/design-lab/night/collection/${gender}`}
+                onClick={(e) => go(e, gender)}
                 onFocus={() => {
                     store.focus = gender;
                     store.wake();
@@ -167,9 +182,56 @@ function World({ gender, store }: { gender: BottleGender; store: NightStore }) {
     );
 }
 
-function Night() {
+/** The collection a pour lands on: its ombré header is drawn by the canvas (the pour
+ *  becomes it); paper below. Shop surface: calm motion only. */
+function Collection({ gender, go }: { gender: BottleGender; go: Go }) {
+    const t = useT();
     const { locale } = usePage().props;
+    const list = [
+        ...houseProducts.filter((p) => p.gender === gender),
+        ...products.filter((p) => p.gender === gender),
+    ];
+
+    return (
+        <div data-gender={gender}>
+            <header className="flex h-[78svh] flex-col justify-end gap-4 px-4 pb-[30svh] lg:px-12">
+                <a
+                    href={`/${locale}/design-lab/night`}
+                    onClick={(e) => go(e, 'night')}
+                    className="w-max text-sm text-ivory-50 underline-offset-4 outline-none hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-foil-500"
+                >
+                    {t('lab.night.back')}
+                </a>
+                <h1
+                    tabIndex={-1}
+                    data-night-title=""
+                    className="max-w-[18ch] font-display text-[clamp(1.75rem,4vw,3.5rem)] leading-[1.25] font-medium text-ivory-50 outline-none"
+                >
+                    {t(`lab.night.${gender}.collection`)}
+                </h1>
+            </header>
+            <section className="relative bg-ivory-50 px-4 pt-6 pb-24 text-ink-900 lg:px-12">
+                <ul className="mx-auto grid max-w-[1360px] grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4 lg:gap-x-6">
+                    {list.map((p) => (
+                        <li key={p.id}>
+                            <SignatureCard product={p} />
+                        </li>
+                    ))}
+                </ul>
+            </section>
+        </div>
+    );
+}
+
+function Night() {
+    const { locale, collection } = usePage<{ collection?: BottleGender }>().props;
+    const t = useT();
     const query = useQuery();
+    const view: BottleGender | 'night' = collection ?? 'night';
+    const [pourFrom, setPourFrom] = useState<BottleGender | 'night' | null>(null);
+    // the page a pour is bringing in stays under its cover (inert, clipped) until the reveal
+    const arriving = pourFrom !== null && pourFrom !== view;
+    const main = useRef<HTMLElement>(null);
     const isClient = useIsClient();
     const { allow3d } = useMotionSafe();
     const tier = useTier(query.get('tier'));
@@ -315,6 +377,46 @@ function Night() {
         };
     }, [tier, live, freezeAt, store]);
 
+    const go: Go = (e, to) => {
+        const href = e.currentTarget.href;
+        e.preventDefault();
+        if (!live) {
+            router.visit(href);
+
+            return;
+        }
+        let arrived = () => {};
+        const visited = new Promise<void>((resolve) => {
+            arrived = resolve;
+        });
+        setPourFrom(view);
+        router.visit(href, {
+            preserveState: true,
+            preserveScroll: false,
+            onSuccess: () => arrived(),
+        });
+        void import('@/components/night/pour-driver').then(({ playPour }) =>
+            playPour({
+                store,
+                to,
+                leaving: main.current,
+                visited,
+                onReveal: () => {
+                    setPourFrom(null);
+                    requestAnimationFrame(() =>
+                        document
+                            .querySelector<HTMLElement>(
+                                to === 'night'
+                                    ? '[data-gender] h2'
+                                    : '[data-night-title]',
+                            )
+                            ?.focus({ preventScroll: true }),
+                    );
+                },
+            }),
+        );
+    };
+
     const onPointerMove = (e: PointerEvent<HTMLElement>) => {
         const x = e.clientX / window.innerWidth;
         const now = performance.now();
@@ -343,7 +445,15 @@ function Night() {
                 </div>
             )}
             <Cover canvas={canvas} onSkip={() => skipPreload.current()} />
-            <main className="relative">
+            <main
+                ref={main}
+                inert={arriving}
+                className="relative transition-[clip-path] duration-700 ease-(--ease-out)"
+                style={{ clipPath: arriving ? 'inset(0 0 100% 0)' : 'inset(0 0 -100vh 0)' }}
+            >
+                {collection ? (
+                    <Collection gender={collection} go={go} />
+                ) : (
                 <section
                     ref={hero}
                     aria-label="AMORIS"
@@ -352,11 +462,20 @@ function Night() {
                         store.pointer = null;
                         store.wake();
                     }}
-                    className="grid h-svh grid-cols-2"
+                    className="relative grid h-svh grid-cols-2"
                 >
-                    <World gender="men" store={store} />
-                    <World gender="women" store={store} />
+                    <World gender="men" store={store} go={go} />
+                    <World gender="women" store={store} go={go} />
+                    <p
+                        data-night-cue=""
+                        lang="en"
+                        dir="ltr"
+                        className="pointer-events-none absolute inset-x-0 bottom-10 text-center font-label text-[0.6875rem] tracking-[0.24em] text-ivory-50/80 uppercase max-lg:bottom-24 lg:bottom-16" // design-ok: latin-only label
+                    >
+                        {t('lab.night.label')}
+                    </p>
                 </section>
+                )}
             </main>
             <DevPanel onReplayIntro={() => undefined} />
         </div>
@@ -369,7 +488,9 @@ export default function NightLab() {
     return (
         <ExperienceProvider>
             <Head title={t('lab.night.title')} />
-            <Night />
+            <CartProvider initial={0}>
+                <Night />
+            </CartProvider>
         </ExperienceProvider>
     );
 }

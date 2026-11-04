@@ -75,6 +75,8 @@ function pinstripeMaps(): { normal: DataTexture; rough: DataTexture } {
         tex.repeat.set(1.75, (1.75 * BOX.depth) / BOX.flap);
         tex.colorSpace = NoColorSpace;
         tex.generateMipmaps = true;
+        // the 15 px stripe shimmered into moiré at grazing angles
+        tex.anisotropy = 16;
         tex.needsUpdate = true;
 
         return tex;
@@ -136,7 +138,7 @@ export function AmorisBox({ store }: { store: NightStore }) {
             new MeshStandardMaterial({
                 color: tokenColor(token),
                 normalMap: maps.normal,
-                normalScale: new Vector2(0.35, 0.35),
+                normalScale: new Vector2(0.22, 0.22),
                 roughness: 1,
                 roughnessMap: maps.rough,
                 metalness: 0,
@@ -246,8 +248,10 @@ export function AmorisBox({ store }: { store: NightStore }) {
     );
 
     useFrame(() => {
-        const f = filmAt(store.film);
-        const visible = store.phase === 'preload' || store.phase === 'unbox';
+        const filming = store.phase === 'preload' || store.phase === 'unbox';
+        const f = filmAt(filming ? store.film : 99);
+        // after the film the box stays: its cradles close the opening flush with the floor
+        const visible = store.phase !== 'collection';
         if (root.current) {
             root.current.visible = visible;
         }
@@ -274,7 +278,9 @@ export function AmorisBox({ store }: { store: NightStore }) {
         if (flapMen.current && flapWomen.current) {
             flapMen.current.visible = flapWomen.current.visible = f.flaps > 0;
         }
-        invalidate();
+        if (filming) {
+            invalidate();
+        }
     });
 
     const cradle = (side: number, ref: React.Ref<Mesh>) => (

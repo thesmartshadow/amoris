@@ -46,8 +46,12 @@ export type FilmState = {
     cradle: number;
     hingeMen: number;
     hingeWomen: number;
-    /** key strip sweep across the lid, 0 = start side, 1 = end side */
+    /** key strip: parked on the stamp, then crossing to the end side's flap edge (0..1) */
     sweep: number;
+    /** the key strip's intensity (0..1): on, then out after its crossing */
+    key: number;
+    /** the S2 lights (cursor strip, sweep spots) come on only once the bottles stand */
+    s2Lights: number;
     worlds: number;
     /** flap → seam hand-off: seam lines grow 0..1, flaps fade 1..0 */
     seamLines: number;
@@ -75,7 +79,9 @@ export function filmAt(t: number): FilmState {
         cradle: shot(t, 1700, 2300, ease.p3InOut),
         hingeMen: shot(t, 2200, 3600, ease.p3InOut),
         hingeWomen: shot(t, 2350, 3750, ease.p3InOut),
-        sweep: shot(t, 200, 1200, ease.p2InOut),
+        sweep: shot(t, 450, 1300, ease.p2InOut),
+        key: 1 - shot(t, 1300, 1550, ease.p2Out),
+        s2Lights: shot(t, 3800, 4400, ease.p2InOut),
         worlds: shot(t, 2200, 3400, ease.p2InOut),
         seamLines: shot(t, 3800, 4100, ease.p3Out),
         flaps: 1 - shot(t, 3800, 4100),
@@ -83,4 +89,4 @@ export function filmAt(t: number): FilmState {
 }
 
 /** DOM cues of the film, in seconds (headline at flaps 25°, CTAs during the rise). */
-export const FILM_CUES = { headline: 1.6, ctas: 2.8 } as const;
+export const FILM_CUES = { headline: 1.6, ctas: 2.6 } as const;

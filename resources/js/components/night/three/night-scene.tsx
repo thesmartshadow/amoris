@@ -24,7 +24,7 @@ import {
     Vector2,
     Vector3,
 } from 'three';
-import type { PerspectiveCamera, RectAreaLight } from 'three';
+import type { Mesh, PerspectiveCamera, RectAreaLight } from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { createStudioEnvironment } from '@/components/signature/three/environment';
 import { tokenColor } from '@/components/signature/three/materials';
@@ -33,9 +33,11 @@ import { useLabel } from '@/components/signature/three/studio';
 import { filmAt } from '../film';
 import fullscreenVert from '../shaders/fullscreen.vert.glsl?raw';
 import worldsFrag from '../shaders/worlds.frag.glsl?raw';
+import { COLLECTION_HEADER } from '../store';
 import type { NightStore, NightTier } from '../store';
 import { AmorisBox, BOX, BOX_WIDTH } from './box';
 import { NightBottle, restPose } from './night-bottle';
+import { PourOverlay } from './pour';
 import { Sweeps } from './sweep';
 import type { BottlePose } from './night-bottle';
 import { useWorldEnvironment } from './world-env';
@@ -117,10 +119,14 @@ type Rest = {
     phone: boolean;
     /** world units across the frame at z = 0 */
     width: number;
+    /** collection shot: the chosen bottle on the end side of the ombré header */
+    collPos: Vector3;
+    collTarget: Vector3;
+    collX: number;
 };
 
 /** The S2 rest framing for any aspect (desktop: telephoto product shot; phone: wider lens). */
-function restFraming(width: number, height: number): Rest {
+function restFraming(width: number, height: number, rtl: boolean): Rest {
     const aspect = width / height;
     const phone = aspect < 0.8;
     const fov = phone ? 32 : 26;
@@ -128,6 +134,7 @@ function restFraming(width: number, height: number): Rest {
     const needH = phone ? 6.3 : 4.05;
     const needW = phone ? 2.92 : 5.2;
     const dist = Math.max(needH / (2 * t), needW / (2 * t * aspect));
+    const collDist = (phone ? 7.5 : 5.5) / (2 * t);
     // top-down height over the stamp so it matches the S0 monogram: min(28vh, 40vw)
     const frac = Math.min(0.28 * height, 0.4 * width) / height;
     const topDown = STAMP_HEIGHT / frac / (2 * Math.tan((13 * Math.PI) / 180));
@@ -139,6 +146,9 @@ function restFraming(width: number, height: number): Rest {
         topDown,
         phone,
         width: 2 * dist * t * aspect,
+        collPos: new Vector3(0, 0.9, collDist),
+        collTarget: new Vector3(0, 0.6, 0),
+        collX: phone ? 0 : (rtl ? -1 : 1) * collDist * t * aspect * 0.42,
     };
 }
 
@@ -160,6 +170,10 @@ function useWorldsBackdrop(store: NightStore) {
                     uWorlds: { value: 1 },
                     uHorizon: { value: 0.42 },
                     uSeamGrow: { value: 1 },
+                    uCollection: { value: 0 },
+                    uCollectionMen: { value: 0 },
+                    uHeader: { value: COLLECTION_HEADER },
+                    uIvory50: { value: tokenColor('--ivory-50') },
                     uNavy950: { value: tokenColor('--navy-950') },
                     uNavy900: { value: tokenColor('--navy-900') },
                     uNavy600: { value: tokenColor('--navy-600') },
@@ -232,12 +246,19 @@ function Night({
         bulgeY: 0.5,
         lx: 0,
         ly: 1.3,
+        pourFrom: null as number | null,
+        warm: 4,
     });
+    useEffect(() => {
+        motion.current.warm = 6;
+        invalidate();
+    }, [label, invalidate]);
+    const floorMesh = useRef<Mesh>(null);
     const menSide = store.rtl ? 1 : -1;
     const right: BottleGender = store.rtl ? 'men' : 'women';
     const rest = useMemo(
-        () => restFraming(size.width, size.height),
-        [size.width, size.height],
+        () => restFraming(size.width, size.height, store.rtl),
+        [size.width, size.height, store.rtl],
     );
     const poses = useMemo<Record<BottleGender, BottlePose>>(
         () => ({
@@ -291,11 +312,18 @@ function Night({
                 lerp(lerp(BOX.z, rest.phone ? BOX.z : 0, c), rest.target.z, f.dolly),
             );
         } else {
+            // the collection shot is cut to under the pour's cover (never seen moving)
+            const coll = store.phase === 'collection';
             camera.up.set(0, 1, 0);
-            camera.position.copy(rest.pos);
+            camera.position.copy(coll ? rest.collPos : rest.pos);
             camera.fov = rest.fov;
             camera.updateProjectionMatrix();
-            camera.lookAt(rest.target);
+            camera.lookAt(coll ? rest.collTarget : rest.target);
+        }
+        u.uCollection.value = store.phase === 'collection' ? 1 : 0;
+        u.uCollectionMen.value = store.collection === 'men' ? 1 : 0;
+        if (floorMesh.current) {
+            floorMesh.current.visible = store.phase !== 'collection';
         }
         u.uWorlds.value = f.worlds;
         u.uSeamGrow.value = f.seamLines;
@@ -329,6 +357,15 @@ function Night({
         if (p) {
             m.bulgeY = damp(m.bulgeY, p.y, 0.1, dt);
         }
+        // the pour: the chosen world floods sideways over the other
+        const pour = store.pour;
+        if (store.phase === 'pour' && pour && pour.to !== 'night') {
+            m.pourFrom ??= m.seam;
+            const edge = pour.to === right ? -0.08 : 1.08;
+            m.seam = lerp(m.pourFrom, edge, pour.sweep);
+        } else {
+            m.pourFrom = null;
+        }
         u.uSeam.value = m.seam;
         u.uBulgeAmp.value = m.bulge;
         u.uBulgeY.value = m.bulgeY;
@@ -350,6 +387,23 @@ function Night({
                 continue;
             }
             pose.immediate = false;
+            if (store.phase === 'pour' && pour && pour.to !== 'night') {
+                // the chosen bottle steps to centre, the other is pushed out of frame
+                pose.x = pour.to === g ? 0 : side * 4;
+                pose.rotY = 0;
+                pose.z = pour.to === g ? 0.35 : -0.5;
+                continue;
+            }
+            if (store.phase === 'collection') {
+                const chosen = store.collection === g;
+                pose.immediate = true;
+                pose.x = chosen ? rest.collX : side * 6;
+                pose.y = 0;
+                pose.z = 0;
+                pose.rotX = 0;
+                pose.rotY = chosen ? (rest.collX > 0 ? -1 : 1) * ((12 * Math.PI) / 180) : 0;
+                continue;
+            }
             // the far bottle moves with the seam: it never stands on the other world's field
             pose.x =
                 side * BOTTLE_X +
@@ -370,12 +424,12 @@ function Night({
 
         // one strip light: the key sweeping the lid start → end along 27° (S1), then the
         // cursor's light sliding over the glass (S2)
-        const keyOnLid = filming && f.dolly < 0.5;
+        const keyOnLid = filming && f.key > 0;
         let tx: number;
         let ty: number;
         let tz: number;
         if (keyOnLid) {
-            const s = lerp(menSide * 2.6, -menSide * 2.6, f.sweep);
+            const s = lerp(0, -menSide * (BOX_WIDTH / 2), f.sweep);
             tx = s;
             ty = 1.6;
             tz =
@@ -394,9 +448,15 @@ function Night({
         if (light.current) {
             light.current.position.set(m.lx, m.ly, tz);
             light.current.lookAt(0, keyOnLid ? 0 : 1.2, keyOnLid ? BOX.z : 0);
-            light.current.intensity = keyOnLid ? 4 : 2.4;
+            light.current.intensity = keyOnLid ? 4 * f.key : 2.4 * f.s2Lights;
+            light.current.width = keyOnLid ? 0.1 : 0.9;
         }
 
+        if (m.warm > 0) {
+            // new meshes (the bottles) and the transmission buffers need a few frames
+            m.warm -= 1;
+            invalidate();
+        }
         const settled =
             !filming &&
             Math.abs(m.seam - target) < 1e-4 &&
@@ -428,7 +488,7 @@ function Night({
                 frustumCulled={false}
             />
             {/* only the floor, box and caps are diffuse: a low fill so the reflection reads */}
-            <ambientLight color={tokenColor('--ivory-100')} intensity={0.55} />
+            <ambientLight color={tokenColor('--ivory-100')} intensity={0.35} />
             <rectAreaLight
                 ref={light}
                 color={tokenColor('--ivory-50')}
@@ -439,6 +499,7 @@ function Night({
             />
             <AmorisBox store={store} />
             <Sweeps store={store} />
+            <PourOverlay store={store} />
             {label && (
                 <>
                     <NightBottle
@@ -457,19 +518,19 @@ function Night({
                     />
                 </>
             )}
-            <mesh geometry={floor} rotation={[-Math.PI / 2, 0, 0]}>
+            <mesh ref={floorMesh} geometry={floor} rotation={[-Math.PI / 2, 0, 0]}>
                 {tier === 'high' ? (
                     <MeshReflectorMaterial
-                        resolution={512}
+                        resolution={1024}
                         blur={[400, 120]}
                         mixBlur={0.8}
-                        mixStrength={2.2}
+                        mixStrength={4}
                         mirror={0.85}
                         roughness={0.7}
                         depthScale={0}
                         // the reflection is multiplied by this colour and the ambient fill:
                         // a near-black floor cannot show it
-                        color={tokenColor('--ivory-50').multiplyScalar(0.32)}
+                        color={tokenColor('--ivory-50').multiplyScalar(0.2)}
                         metalness={0}
                         transparent
                         alphaMap={floorAlpha}

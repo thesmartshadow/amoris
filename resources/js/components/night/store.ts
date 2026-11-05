@@ -24,6 +24,9 @@ export type Pour = {
     fade: number;
     /** the chosen bottle emerges above the cover (0 = under it, 1 = fully above) */
     show: number;
+    /** round 4b: the bottle that carries the reader through the pour (drawn above the
+     *  cover from the first frame); null = none */
+    lift: BottleGender | null;
 };
 
 export type NightStore = {
@@ -48,6 +51,8 @@ export type NightStore = {
     plinth: BottleGender | null;
     /** S3-B labels, anchored to the projected feet / legs / apex by the scene */
     labels: Partial<Record<'top' | 'heart' | 'base', HTMLElement | null>>;
+    /** round 4b: the Latin spine label (wide screens), kept centred on the moving seam */
+    seamLabel: HTMLElement | null;
     /** start side is on the right (Arabic) */
     rtl: boolean;
     /** wakes the demand frame loop */
@@ -69,6 +74,7 @@ export function createNightStore(rtl: boolean): NightStore {
         storyGender: 'men',
         plinth: null,
         labels: {},
+        seamLabel: null,
         rtl,
         wake: () => {},
         onReady: () => {},

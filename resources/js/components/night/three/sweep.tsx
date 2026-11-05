@@ -20,7 +20,17 @@ import { BOX } from './box';
 import { PLINTH } from './plinths';
 import type { NightStore } from '../store';
 
-const CARD = { w: 1.7, h: 4.4, z: -3.0, y: 2.0, x: 1.0 } as const;
+// round 4b (director: ivory smudges beside the bottles): seen from the S2 camera (z 7.4)
+// the card 3 units behind must project exactly behind its bottle (x 0.80, 1.0 wide):
+// x = 0.80 × 10.4 / 7.4 ≈ 1.12, width ≈ 1.36 (projects to ≈ 0.97 of the bottle)
+const CARD = {
+    w: 1.7,
+    h: 4.4,
+    z: -3.0,
+    y: 2.0,
+    x: 1.12,
+    s2Width: 0.8,
+} as const;
 
 /**
  * The card: ivory behind the bottle's lower 0.9 units (so the clear glass and the thick base
@@ -110,6 +120,8 @@ export function Sweeps({ store }: { store: NightStore }) {
                 // a dim sand line, not a white bar: it must not slice the bottle's print
                 color: tokenColor('--sand-300'),
                 transparent: true,
+                // never a depth mask for the pour's cover (it showed as two ivory bars)
+                depthWrite: false,
             }),
         };
     }, [menSide]);
@@ -173,8 +185,13 @@ export function Sweeps({ store }: { store: NightStore }) {
             // without it there, so S2 on phones has no card (S4 keeps it)
             if (card) {
                 card.visible = !(phone && !inS4);
+                // S4 (director r4b): wider behind the plinth bottle, so the men's refraction
+                // never samples the wine field (its lower third read mauve)
+                card.scale.x = inS4 ? 1.5 : CARD.s2Width;
             }
-            target.position.set(side * x, 0.45 + lift, cardZ);
+            // round 4b (director): S2 aims low, so the lit pool sits only behind the clear
+            // base (ivory smudges beside the bottles came from a pool reaching mid-height)
+            target.position.set(side * x, (inS4 ? 0.45 : 0.15) + lift, cardZ);
             target.updateMatrixWorld();
             if (spot) {
                 spot.position.set(
@@ -182,7 +199,7 @@ export function Sweeps({ store }: { store: NightStore }) {
                     3.6 + lift,
                     (inS4 ? S4.centre.z : 0) + 3.0,
                 );
-                spot.intensity = 38 * lights;
+                spot.intensity = (inS4 ? 38 : 26) * lights;
                 // S4 (director r4): a harder edge, so the lit card reads as a card, not as a
                 // soft glow blob either side of the bottle
                 spot.penumbra = inS4 ? 0.35 : 1;

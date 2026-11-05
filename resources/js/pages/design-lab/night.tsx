@@ -241,7 +241,7 @@ function TitleWords({ text }: { text: string }) {
 
 /** Round 4 (director r4): the collection <h1> rises word by word at rise + 150 ms
  *  (700 ms --ease-out, 110 ms stagger) instead of popping in with the page clip. */
-function revealTitle(): void {
+function revealTitle(after = 0): void {
     document
         .querySelectorAll<HTMLElement>('[data-night-title] [data-title-word]')
         .forEach((w, i) =>
@@ -252,7 +252,10 @@ function revealTitle(): void {
                 ],
                 {
                     duration: 700,
-                    delay: i * 110,
+                    // round 4b (director): the words start only once the rising page clip
+                    // is past the title, so no frame shaves an ascender («العطور» read
+                    // «العصور» for a frame)
+                    delay: after + TITLE_AFTER_CLIP + i * 110,
                     // --ease-out (tokens.css)
                     easing: 'cubic-bezier(0.2, 0.7, 0.1, 1)',
                     fill: 'backwards',
@@ -260,6 +263,9 @@ function revealTitle(): void {
             ),
         );
 }
+
+/** ms after the page clip starts rising until it has passed the title (≈ 45 % height) */
+const TITLE_AFTER_CLIP = 260;
 
 /** The collection a pour lands on: its ombré header is drawn by the canvas (the pour
  *  becomes it); paper below. Shop surface: calm motion only. */
@@ -970,10 +976,46 @@ function Night() {
                 })
                 .finished.then(() => cover.style.removeProperty('display'));
         if (!live || (state !== 'preload' && state !== 'film')) {
-            // LOW / reduced: no film; a first visit still sees the monogram cover briefly
+            // LOW / reduced: no film; a first visit still sees the monogram cover briefly.
+            // Round 4b (director): LOW draws the monogram (SVG stroke, 900 ms) and the hero
+            // words rise in after the cover lifts — designed, not static
             if (state === 'preload' && cover) {
                 cover.style.display = 'block';
-                void liftCover(900);
+                const path = cover.querySelector<SVGPathElement>('svg path');
+                if (path && !reduced) {
+                    const length = path.getTotalLength();
+                    path.style.stroke = 'var(--foil-500)';
+                    path.style.strokeDasharray = String(length);
+                    path.animate(
+                        [{ strokeDashoffset: length }, { strokeDashoffset: 0 }],
+                        {
+                            duration: 900,
+                            // --ease-inout
+                            easing: 'cubic-bezier(0.65, 0, 0.35, 1)',
+                            fill: 'both',
+                        },
+                    );
+                    hero.current
+                        ?.querySelectorAll<HTMLElement>('[data-night-word]')
+                        .forEach((w, i) =>
+                            w.animate(
+                                [
+                                    {
+                                        transform: 'translateY(0.6em)',
+                                        opacity: 0,
+                                    },
+                                    { transform: 'none', opacity: 1 },
+                                ],
+                                {
+                                    duration: 700,
+                                    delay: 1150 + i * 110,
+                                    easing: 'cubic-bezier(0.2, 0.7, 0.1, 1)',
+                                    fill: 'backwards',
+                                },
+                            ),
+                        );
+                }
+                void liftCover(reduced ? 600 : 1000);
             }
             delete root.dataset.night;
             // round 4: this effect re-runs when the tier resolves; on a collection it must
@@ -1193,16 +1235,48 @@ function Night() {
     useLayoutEffect(() => {
         const previous = lastView.current;
         lastView.current = view;
-        if (
-            previous === null ||
-            previous === view ||
-            !live ||
-            store.pour ||
-            !pourDriver
-        ) {
+        if (previous === null || previous === view || store.pour) {
+            return;
+        }
+        if (!live) {
+            // LOW / reduced history arrivals (director r4b: they were cuts): reduced = a
+            // 180 ms fade; LOW = the DOM ombré's clear end rising off the restored page
+            if (reduced) {
+                main.current?.animate([{ opacity: 0 }, { opacity: 1 }], {
+                    duration: 180,
+                });
+
+                return;
+            }
+            const cover = document.createElement('div');
+            cover.setAttribute('aria-hidden', 'true');
+            cover.style.cssText = `position:fixed;inset:0;z-index:45;pointer-events:none;background:${
+                view === 'night' ? 'var(--navy-950)' : `var(--ombre-${view})`
+            }`;
+            document.body.append(cover);
+            void cover
+                .animate(
+                    [
+                        { clipPath: 'inset(0 0 0 0)' },
+                        { clipPath: 'inset(0 0 100% 0)' },
+                    ],
+                    {
+                        duration: 450,
+                        // power2.out
+                        easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+                        fill: 'forwards',
+                    },
+                )
+                .finished.then(() => cover.remove());
+            revealTitle(0);
+
+            return;
+        }
+        if (!pourDriver) {
             return;
         }
         pourDriver.playArrival(store, view);
+        const { front } = pourDriver.ARRIVAL;
         main.current?.animate(
             [
                 { clipPath: 'inset(100% 0 0 0)' },
@@ -1210,14 +1284,15 @@ function Night() {
             ],
             {
                 duration: 700,
-                delay: 150,
+                // the page rises with the clear end, 150 ms behind it
+                delay: front + 150,
                 // --ease-out (tokens.css)
                 easing: 'cubic-bezier(0.2, 0.7, 0.1, 1)',
                 fill: 'backwards',
             },
         );
-        requestAnimationFrame(revealTitle);
-    }, [view, live, store, lastView]);
+        revealTitle(front + 150);
+    }, [view, live, store, lastView, reduced]);
 
     // round 4: the phone thumb bar appears once the hero (and its own CTAs) has scrolled away
     const [heroGone, setHeroGone] = useState(false);
@@ -1397,9 +1472,22 @@ function Night() {
                             data-night-cue=""
                             lang="en"
                             dir="ltr"
-                            className="pointer-events-none absolute inset-x-0 bottom-10 text-center font-label text-[0.6875rem] tracking-[0.24em] text-ivory-50/80 uppercase lg:top-28 lg:bottom-auto max-lg:[@media(min-height:31rem)]:top-20 max-lg:[@media(min-height:31rem)]:bottom-auto" // design-ok: latin-only label
+                            // round 4b: on wide screens the label is the box's spine print,
+                            // set vertically inside the seam (the scene keeps it centred on
+                            // the moving spine), so neither the foil lines nor the floor
+                            // reflection ever cross it
+                            className="pointer-events-none absolute inset-x-0 bottom-10 text-center font-label text-[0.6875rem] tracking-[0.24em] text-ivory-50/80 uppercase lg:top-[22%] lg:bottom-auto lg:flex lg:justify-center max-lg:[@media(min-height:31rem)]:top-20 max-lg:[@media(min-height:31rem)]:bottom-auto" // design-ok: latin-only label
                         >
-                            {t('lab.night.label')}
+                            <span
+                                // the narrow vertical print moves with the seam (the full-width
+                                // row would widen the page)
+                                ref={(el) => {
+                                    store.seamLabel = el;
+                                }}
+                                className="lg:[writing-mode:vertical-rl]"
+                            >
+                                {t('lab.night.label')}
+                            </span>
                         </p>
                     </section>
                 )}

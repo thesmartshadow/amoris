@@ -334,7 +334,7 @@ export function NightBottle({
     const { h, d, collar, cap } = BOTTLE;
 
     return (
-        <group ref={group}>
+        <group ref={group} name={`night-bottle-${gender}`}>
             {/* inside first, so the transmission pass sees the perfume, coating and tube */}
             <mesh
                 geometry={parts.perfume}

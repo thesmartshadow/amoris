@@ -16,6 +16,8 @@ import type { BloomEffect, NoiseEffect, VignetteEffect } from 'postprocessing';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
     CanvasTexture,
+    Mesh,
+    MeshBasicMaterial,
     NoToneMapping,
     Path,
     PMREMGenerator,
@@ -27,7 +29,7 @@ import {
     Vector3,
     WebGLRenderTarget,
 } from 'three';
-import type { Mesh, PerspectiveCamera, RectAreaLight } from 'three';
+import type { PerspectiveCamera, RectAreaLight } from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { createStudioEnvironment } from '@/components/signature/three/environment';
 import { tokenColor } from '@/components/signature/three/materials';
@@ -325,6 +327,45 @@ function Night({
         }),
         [menSide],
     );
+
+    // round 4b: during a pour the bottle that carries the reader draws after a depth clear
+    // (renderOrder 900+), so it is the only thing in the depth buffer when the cover passes
+    // are drawn: the cover goes around it, never over it, and nothing else (cradle tops,
+    // floor strips) can show through as stray bars
+    const depthCut = useMemo(() => {
+        const mesh = new Mesh(
+            new PlaneGeometry(0.001, 0.001),
+            new MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
+        );
+        mesh.frustumCulled = false;
+        mesh.renderOrder = 899;
+        mesh.onBeforeRender = (renderer) => renderer.clearDepth();
+
+        return mesh;
+    }, []);
+    useEffect(
+        () => () => {
+            depthCut.geometry.dispose();
+            (depthCut.material as MeshBasicMaterial).dispose();
+        },
+        [depthCut],
+    );
+    const lifted = useRef<string | null>(null);
+    useFrame(() => {
+        const lift = store.pour?.lift ?? null;
+        depthCut.visible = lift !== null;
+        if (lifted.current === lift) {
+            return;
+        }
+        for (const g of ['men', 'women'] as const) {
+            const on = g === lift;
+            scene.getObjectByName(`night-bottle-${g}`)?.traverse((o) => {
+                const base = (o.userData.baseOrder ??= o.renderOrder) as number;
+                o.renderOrder = on ? base + 900 : base;
+            });
+        }
+        lifted.current = lift;
+    }, -1);
 
     // the floor's visibility is written after drei's reflector frame (priority 0), which
     // re-shows its own mesh after its mirror pass; before the transmission pass (0.75)
@@ -627,6 +668,13 @@ function Night({
             store.storyGender = focus;
         }
         u.uSeam.value = m.seam;
+        // (not during the film: its cue reveal owns the label's transform then)
+        if (store.seamLabel && !filming) {
+            store.seamLabel.style.transform =
+                size.width >= 1024
+                    ? `translateX(${((m.seam - SEAM.rest) * size.width).toFixed(1)}px)`
+                    : '';
+        }
         u.uBulgeAmp.value = m.bulge;
         u.uBulgeY.value = m.bulgeY;
 
@@ -807,6 +855,7 @@ function Night({
             {stage >= 1 && <AmorisBox store={store} />}
             {stage >= 2 && <Sweeps store={store} />}
             <PourOverlay store={store} />
+            <primitive object={depthCut} />
             {late && (
                 <Notes store={store} count={tier === 'high' ? 1800 : 450} />
             )}

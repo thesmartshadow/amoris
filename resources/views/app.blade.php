@@ -46,7 +46,7 @@
                 (function () {
                     try {
                         var q = new URLSearchParams(location.search);
-                        if (q.get('tier') === 'low' || q.has('t') || q.get('film') === '0') return;
+                        if (q.has('t') || q.get('film') === '0') return;
                         if (q.get('film') === '1') { sessionStorage.removeItem('amoris.night.seen'); localStorage.removeItem('amoris.night.seen'); }
                         var s = JSON.parse(localStorage.getItem('amoris.lab.experience') || '{}');
                         if (s.enableIntroAnimation === false || s.motionLevel === 'reduced' || s.forceReducedMotion) return;

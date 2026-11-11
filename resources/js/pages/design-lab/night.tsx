@@ -1477,7 +1477,7 @@ function Night() {
                             opacity:
                                 'clamp(0, calc(1 - var(--night-story, 0) * 10 - var(--night-hero, 0) * 10), 1)',
                         }}
-                        className="relative grid h-svh touch-pan-y grid-cols-2"
+                        className="relative grid h-svh touch-pan-y grid-cols-2 overflow-x-clip"
                     >
                         <World gender="men" store={store} go={go} />
                         <World gender="women" store={store} go={go} />

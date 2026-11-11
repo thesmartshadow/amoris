@@ -95,7 +95,14 @@ Panel at 75 Hz during the A/B run (fps ≈ refresh), 180 Hz during ×3 (the cap 
 |---|---|---|---|
 | 4 | 6 / 7 / 7 / 6 / 8 / 8 / 6 — REVISE | 7/10, 11 defects — REVISE | back still a hard cut (Inertia remounted the page and rebuilt the 3D scene on history); pour: dead hold, bottle missing until a late fade, title pop, paper step 235 vs 246; orphan dots in the hero reveal; the rail breaks the film; S4 cards on the bottles; notes apex under the fixed header; phone smears; LOW/reduced cuts and empty navy; 44 px / safe-area / landscape rail / cart count |
 | 4b | 7 / 7 / 8 / 7 / 8 / 8 / 7 — REVISE | review interrupted by the usage limit (resumed on 4c) | hero reveal clean, back no longer rebuilds the scene; still: the bottle swallowed by the cover for ~200 ms + two ivory bars, back = navy snap + ~100 ms rise, S0 freezes 2 × ~400 ms, title shaved for a frame, Latin label crossed by the seam lines, ivory smudges, men's S4 mauve, LOW static |
-| 4c | REVIEW_4C_CD | REVIEW_4C_DC | REVIEW_4C_NOTES |
+| 4c | review cut off by the weekly usage limit (no scores) | 7.5/10, 6 defects — REVISE | desktop strong (vertical spine print "the best packaging-traced move so far"); still: phone label struck by the fold lines, phone/landscape S4 bottles hidden by the copy band, hard hero→rail edge, EN phone title into the bottle, "50 / ml" break, rail featured card off scale/baseline; 4 stills were stale |
+| 4d | REVIEW_4D_CD | REVIEW_4D_DC | REVIEW_4D_NOTES |
+
+**Fixed between 4c and 4d** (commits `291d99d`, `c6e7bde`; every still and the film videos re-recorded):
+- Latin label = vertical spine print on every width. Phone S4: the camera looks lower so whole bottles sit above the band. Short landscape: the camera steps back, with a compact band and cards.
+- Rail: foil lip on the entry edge, four equal cards. The EN phone collection title clears the bottle. No-break space in "50 ml". The S4 heading column is 16rem.
+- The hero clips its horizontal overflow (the seam-following label widened the page mid-story).
+- `scripts/design/night_stills.mjs`: still capture as a project script (the scratchpad helper was lost in a reboot).
 
 **Fixed between 4b and 4c** (commit `521c72c`, evidence `1cc4912`):
 - Pour: the carried bottle draws after a depth clear, so the cover goes around it from the first frame (continuous, never faded back). The floor strips no longer write depth (the ivory bars). Scene switch at 0.88 s, when the front actually covers the screen.

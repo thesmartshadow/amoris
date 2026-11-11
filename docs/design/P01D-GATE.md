@@ -1,4 +1,139 @@
-# P01d ★ gate — "AMORIS Night", cinematic WebGL experience (for approval)
+# P01d ★ gate — "AMORIS Night", round 4 (mobile + polish)
+
+**Status: STOPPED at the ★ gate after round 4.** Scores: see §R4.6. Real-phone numbers: see §R4.3 (needs your benchmark run).
+Branch `phase/01d-night` (4 round-4 commits after `33b4c44`; nothing merged, nothing pushed). Rounds 1–3 are kept below, unchanged.
+
+## R4.1 Phone access (no USB, Wi-Fi only)
+- **Phone URL:** `http://192.168.0.120:8080/ar/design-lab/night?debug=1` (EN: `/en/...`). `scripts/design/lan-serve.sh` stops Vite, deletes the stale `public/hot` (it pointed every page at `localhost:5173`), builds prod + SSR, restarts SSR, checks the HTML has no `localhost`/`:5173`, prints the URL and a QR code (`qrencode -t ansiutf8`).
+- LAN IPv4 = the address the default route (`wlan0`) leaves from: `192.168.0.120` (others are docker/libvirt bridges).
+- **Firewall: nothing changed.** ufw, firewalld and nftables services are inactive, and Docker publishes `0.0.0.0:8080` itself.
+- URLs: asset/Inertia/Wayfinder URLs are relative or built from the request host; `APP_URL` (`localhost:8080`) is only used by the console.
+- **http on the LAN is not a secure context.** Features and how each degrades:
+
+| Feature | Secure context? | Used? | On http |
+|---|---|---|---|
+| `navigator.vibrate` (seam haptic) | no | yes (Android) | works; iOS has none → nothing |
+| DeviceOrientation (DESIGN §10.4 "device tilt, opt-in") | yes (Chrome) | not built | — (stays off) |
+| Screen Wake Lock (keep the screen on during a benchmark) | yes | not used | you set the screen timeout instead |
+| `crypto.randomUUID` | yes | avoided | telemetry session id uses `Math.random` |
+| `navigator.clipboard` (kit settings page) | yes | not on the night page | hook already guards `!navigator.clipboard` |
+| Service worker / Cache API | yes | not used | — |
+| `sendBeacon`, `fetch keepalive`, PerformanceObserver (longtask, long-animation-frame), `performance.memory`, `WEBGL_debug_renderer_info`, `requestIdleCallback`, storage | no | yes | work |
+
+## R4.2 Measurement without USB
+- **HUD** (`?debug=1`, held for the session): fps / p50 / p95 / max of **rendered** canvas frames (idle demand-loop gaps excluded), JS ms per frame (frame interval ≫ JS = GPU/compositor-bound), long tasks + longest, startup (ready ms, longest task before ready), JS heap, display Hz, tier, DPR canvas/device, GPU renderer (`WEBGL_debug_renderer_info`).
+- **Telemetry**: `POST /__dev/phone-perf` — registered only when `APP_ENV=local` (`routes/dev.php`), throttle 60/min/IP, text/plain JSON (sendBeacon), 16 KB cap, strict schema with unknown keys rejected at every level → `storage/logs/phone-perf.jsonl`. Summary every 5 s + `final` on pagehide. Pest: `tests/Feature/Dev/PhonePerfTelemetryTest.php` (404 outside local, append, unknown keys, bad body, 413, rate limit).
+- **Benchmark** (HUD buttons): `run benchmark` (1 journey, ~60 s: intro → seam drag both ways → scroll story → S4 cards → pour → back), `×3 thermal` (3 back-to-back), `A/B suite` (baseline `none`, `all`, each technique left out once, `all` again at the end to expose thermal drift). Per scene: fps, p50/p95/max, JS p50/p95, long tasks + max.
+
+## R4.3 Performance — technique by technique
+Flags: `?perf=all|none|-x` (session). `all` is shipped. Numbers are the scripted benchmark, per scene fps / long tasks (>50 ms).
+
+**Your phone (real device, Wi-Fi telemetry): NOT YET MEASURED.** No phone has reported to the telemetry route yet — run the A/B suite + ×3 thermal (§R4.8) and I fill this table from `storage/logs/phone-perf.jsonl`.
+
+**Desktop, real GPU** (AMD Radeon 780M, headed Chrome 156, 1440 × 900, HIGH). This laptop panel is variable-refresh: the A/B run happened to be locked at ~75 Hz, so fps is vsync-bound in every configuration. Per-technique deltas show only in startup and long tasks:
+
+| Config | Startup longest task | Ready | intro | seam | story | cards | pour | back | long tasks (any scene) |
+|---|---|---|---|---|---|---|---|---|---|
+| none (P01d) | 60 ms | 611 ms | 74 | 74 | 74 | 75 | 74 | 74 | 0 |
+| all | **0** (none > 50) | 660 ms | 72 | 74 | 73 | 75 | 75 | 73 | 0 |
+| −warm | 70 ms | 626 ms | 73 | 74 | 74 | 75 | 74 | 74 | 0 |
+| −pdb / −dpr / −cap / −half | 0 | 638–712 ms | 73–74 | 74 | 73–74 | 75 | 74 | 74–75 | 0 |
+| ×3 thermal (all, panel at ~180 Hz) | 0 / 72 / 0 | 619 ms | 135 / 133 / 134 | 170 / 168 / 170 | 164 / 162 / **65** | 172 / 171 / **56** | 174 / 174 / **57** | 163 / 160 / **57** | 0 |
+
+⚠ Thermal run 3 fell to ~57–65 fps from the story onward (p95 18–20 ms). This build did not yet log the display Hz, so a refresh switch on the variable-refresh panel cannot be told apart from GPU throttling. Not isolated. The phone ×3 run is the real thermal test.
+
+**A15-class profile** (host GPU, 412 × 915, DPR 2.625 → canvas 1.5, Android UA, **4× CPU throttle**). It stands in for the CPU only. Chrome's CPU throttle also slows its own rendering pipeline: JS per frame is 3–5 ms while frames take ~19 ms, so fps here is not a GPU result. Long tasks are the meaningful column:
+| Config (final build) | Startup longest task | intro | seam | story | cards | pour | back | long tasks in scenes |
+|---|---|---|---|---|---|---|---|---|
+| none (P01d) | 190 ms | 73 | 74 | 74 | 75 | 74 | 74 | 0 |
+| **all** | **97–101 ms** | 38 (cap ≥ 30 on 75 Hz) | 74 | 73–74 | 75 | 70 | 70–71 | 0 |
+| −warm | **206 ms** | 38 | 74 | 73 | 75 | 69 | 71 | pour 1 × 50 ms |
+| −pdb | 100 ms | 38 | 74 | 74 | 75 | 69 | 71 | pour 1 × 55 ms |
+| −dpr / −half | 91–92 ms | 38 | 74 | 74 | 75 | 70 | 71 | 0 |
+| −cap | 97 ms | 74 | 74 | 73 | 75 | 74 | 74 | 0 |
+| ×3 thermal (all, panel at 180 Hz) | 96 / 89 / 96 ms | 32 / 32 / 32 | 60 / 60 / 60 | 64 / 64 / 63 | 60 / 60 / 60 | 67 / 67 / 66 | 66 / 69 / 69 | 0 / 0 / 0 — no drift across 3 runs |
+
+Panel at 75 Hz during the A/B run (fps ≈ refresh), 180 Hz during ×3 (the cap holds interaction at ≥ 60 and the film at ≥ 30).
+
+**Fixes measured on the 4× profile during the round** (before → after):
+
+| Technique / fix | Before | After |
+|---|---|---|
+| Lights kept in when box/plinth groups hide (light count is in the program key: every lit program recompiled) | pour: 7 programs relinked, 215 ms task (desktop); story: 370 ms task when the plinths appeared | 0 programs, pour max frame 22 ms (desktop) / 33 ms (4× phone profile), 0 long tasks |
+| `warm`: whole-scene `compileAsync` in the render-target variant, frameloop `never` until linked, staged mount, PMREM on idle, notes late | startup longest frame 712 ms (4×) / 755 ms LoAF; P01d's 647 ms | longest task ~200 ms, then ~100 ms pieces (4×); desktop: none > 50 ms |
+| CSS vars on the hero instead of `<html>` (whole-document style recalc on every scroll update) | story: 3 × 80–135 ms tasks (4×) | 0 |
+| `cap`: draw every n-th refresh, ≥ 60 fps for 2.5 s after input, ≥ 30 fps otherwise (phones/MID) | uncapped | intro 30 fps, interaction at refresh; first version (fixed interval) gave 37.5 fps on a 75 Hz panel → rewritten |
+| `dpr`: own adaptive DPR (cap 1.5 on phones), judged against the intended interval | fixed [1, 1.5] | needs the phone run to show any step |
+| `pdb`: `preserveDrawingBuffer` only with `?capture=1` | always on | tile GPUs: no framebuffer store/load per frame (phone run) |
+| `half`: phone print texture 512 × 1024 (≤ 1024) | 1024 × 2048 | phone run |
+
+**Evaluated, not adopted** (decision log): `@react-three/offscreen` (last stable 0.0.8 from May 2023 targets R3F 8; the scene reads the DOM in 17 places; iOS 17 can't be verified without a device; main-thread JS is 3–5 ms per frame) · drei `PerformanceMonitor`/`AdaptiveDpr` (fps measured from the first frame of each window, so with a demand loop every idle gap reads as slow) · baked shadows/caustics on MID (none exist: lighting is env maps already) · transmission half-res (HIGH is desktop-only; phones are MID without transmission).
+**Not built — Option B, gated on the phone run:** pre-rendered AVIF frame sequence for the S1 unboxing on MID/LOW (canvas scrubber, lazy, Save-Data → poster). Built only if the real-time intro misses 30 fps on your phone. Cost: about 130 frames × aspect × locale ≈ 3 MB per variant, plus an aspect-matched hand-off frame.
+
+## R4.4 Budgets re-checked (final build)
+| Budget | Result |
+|---|---|
+| LCP no worse than P01c (median of 9 cold loads, 4× CPU, same run; re-run on the 4b build) | mobile night 156 ms vs P01c 176 · desktop 160 vs 184 · repeat 152 / 152 ✅ (LCP element: the Latin label on phones, a headline word on desktop) |
+| CLS < 0.05 (load + full scroll + pour + back, 4b build) | 390: 0.0002 · 1440: 0.0009 ✅ |
+| Startup freeze (was 647 ms) | desktop real GPU: no task > 50 ms; 4× profile: ~200 ms worst (React mount of the first stage) — phone pending |
+| Pour traced (was untraced: 400 ms stall / 227 ms frame) | rAF trace: desktop max 22 ms, 4× phone profile max 33 ms, 0 long tasks, 0 program compiles |
+
+## R4.5 What changed (round 4)
+**Visual fixes (both reviewers' items):**
+- **Pour rises.** The clear end rises in full view and only then hands over to the identical header (it used to be dissolved during the rise). The new page's clip rises bottom → top 150 ms behind it. The visit starts under the full cover, prefetched at rest (touch never hovered, so every phone pour waited on the network).
+- **S4 colour.** The lit sweep card + spot stand just behind each plinth. Measured: the coating was full at S4 (`uDrain` 0); navy/wine coating against a navy/wine field simply vanished.
+- **Dashes in the glass.** The perfume's back faces mirror the studio only within 0.12 of the meniscus (the far walls' env streaks broke into dashes at distance). Near plane 0.05 → 0.25.
+- **Bugs found on the way:** a direct collection load showed the S2 scene; the staged floor stayed visible on the collection (drei's reflector re-shows its mesh).
+- **Recordings:** CDP screencast of the exact viewport. The bottom crop is gone (1440 × 900 and 390 × 844). The screencast delivers ~25 distinct frames per second (director's count), so the videos show choreography, not fps; fps comes from the telemetry.
+
+**Mobile UX:** finger swipe on the seam (`touch-action: pan-y`; release keeps the chosen world open) + 8 ms haptic on Android · thumb-zone bar after the hero · `viewport-fit=cover` + safe-area insets (night page only) · canvas `h-lvh` + `ignoreMobileResize` (the address bar never resizes the canvas) · nothing hover-only (prefetch at rest; S4 spotlight is decoration) · back button replays the pour's rise · 44 px back link · landscape 915 × 412 checked (Latin label moves to the bottom on short screens) · Arabic first.
+
+**Store-readiness:** store header fixed on top, usable during the intro (above the S0 cover) · skip always visible (thumb zone) · returning visitors (localStorage) get the 2.4 s short film · **bestsellers rail one swipe after the hero** (storyboard change: a paper page slides over the night; the canvas continues behind it into S3) · home_sections mapping: DOMAIN §1 "home_sections ↔ the AMORIS Night scenes" (implemented P03/P08).
+
+## R4.6 Reviews
+| Pass | creative-director (Choreo / Light / Camera / Type / Brand / Arabic / Perf) | design-critic (§14) | Main findings |
+|---|---|---|---|
+| 4 | 6 / 7 / 7 / 6 / 8 / 8 / 6 — REVISE | 7/10, 11 defects — REVISE | back still a hard cut (Inertia remounted the page and rebuilt the 3D scene on history); pour: dead hold, bottle missing until a late fade, title pop, paper step 235 vs 246; orphan dots in the hero reveal; the rail breaks the film; S4 cards on the bottles; notes apex under the fixed header; phone smears; LOW/reduced cuts and empty navy; 44 px / safe-area / landscape rail / cart count |
+| 4b | 7 / 7 / 8 / 7 / 8 / 8 / 7 — REVISE | review interrupted by the usage limit (resumed on 4c) | hero reveal clean, back no longer rebuilds the scene; still: the bottle swallowed by the cover for ~200 ms + two ivory bars, back = navy snap + ~100 ms rise, S0 freezes 2 × ~400 ms, title shaved for a frame, Latin label crossed by the seam lines, ivory smudges, men's S4 mauve, LOW static |
+| 4c | REVIEW_4C_CD | REVIEW_4C_DC | REVIEW_4C_NOTES |
+
+**Fixed between 4b and 4c** (commit `521c72c`, evidence `1cc4912`):
+- Pour: the carried bottle draws after a depth clear, so the cover goes around it from the first frame (continuous, never faded back). The floor strips no longer write depth (the ivory bars). Scene switch at 0.88 s, when the front actually covers the screen.
+- Back/forward: a whole pour on the persistent canvas (front 450 ms, switch, bottle travels, rise 700 ms). LOW gets a DOM rise; reduced gets a 180 ms fade.
+- Title words start after the page clip has passed them. The desktop Latin label is vertical spine print that moves with the seam.
+- The S2 lit card projects exactly behind its bottle (smudges gone). The S4 card is 1.5× wide (mauve).
+- S0 filaments in an OffscreenCanvas worker (main-thread fallback kept). LOW: SVG monogram draw + word rise.
+
+**Fixed between pass 4 and 4b** (commit `edbfffb`, evidence re-recorded in `a48ea7d`):
+- Persistent Inertia layout (`NightStage`): store, tier, poster and canvas survive the history remount. Back/forward plays the rise.
+- Pour: visit with the falling front; whole rise on screen; the chosen bottle emerges above the cover (two depth-tested overlay passes) while camera and bottle travel; title word by word; paper = token (inverse Neutral, no bloom on paper).
+- Hero words rise and fade whole (no orphan dots); hero words fade by 10 % of the hero scroll; Latin label under the header on desktop, at the bottom on short landscape.
+- Rail one row (phone swipe row, landscape 4-up), ombré entry edge, foil-lip exit edge.
+- Notes framed below the header, heart colour follows the story bottle.
+- S4 copy/cards clear of the bottles (desktop end column + plinth fronts; phone bottom band). S4 spot penumbra 0.35.
+- LOW CSS pour, reduced cross-fade, LOW/reduced chapters sized to content.
+- Phone collection header 55 svh with the bottle. No lit S2 card on phones (smear).
+- 44 px home link, side safe-area insets, thumb-bar count, navy clear colour, scroll-padding, framed skip, back arrow, EN copy "Women's perfume in wine."
+
+## R4.7 Evidence (`docs/design/videos/p01d-r4/`)
+| What | Path |
+|---|---|
+| Desktop AR / EN full journey (intro → seam → rail → story → S4 → pour → back) | `desktop-1440-ar.webm`, `desktop-1440-en.webm` |
+| Phone 390 × 844 MID (finger swipes, rail, thumb bar, pour, back) | `mobile-390-ar-mid.webm` |
+| LOW / reduced | `low-1440-ar.webm`, `reduced-1440-ar.webm` |
+| Marks (s) | `*.marks.json` |
+| 1 s contact sheets | `sheets/*-1s.png` |
+| 100 ms strips: pour, back arrival, seam | `strips/{pour,back,seam}-*-100ms.png` |
+| Stills, fresh on the 4b build: S2 AR/EN, rail 1440/390/915×412, notes 1440/390, S4 end AR/EN 1440 + 390, hero 390 + 915×412, collection 1440/390 | `stills/*.png` |
+
+## R4.8 What I need from you
+1. **Phone run** (same Wi-Fi, screen timeout ≥ 10 min): open the phone URL → wait for the bottles → HUD `A/B suite` (~9 min, don't touch) → then `×3 thermal` (~3½ min) → tell me "done" + the tier on the HUD's first line. I fill §R4.3 from the telemetry.
+2. **Optional screen recording on the phone:** one take of: open the URL without `?debug` (`/ar/design-lab/night?film=1`), let the intro play, swipe the seam left and right, scroll to the end, scroll back up, tap «تسوّق الرجالي», then the phone's back button.
+3. Approve → I merge `phase/01c-signature` and `phase/01d-night` into `main` with `--no-ff` and tag `p01d-done` (no push).
+
+---
+
+# Rounds 1–3 — the original P01d gate (kept as written)
 
 **Status: STOPPED at the ★ gate after the maximum 3 build review rounds — the gate target (every creative-director score ≥ 8, design-critic no defects) is NOT met.** Final: creative-director **7 / 7 / 8 / 7 / 8 / 8 / 7** (camera, brand, Arabic reach 8; choreography, light, typography, performance at 7), design-critic **7/10**. All performance budgets pass. Your call: approve as is, or one more round on the two items in §7.
 

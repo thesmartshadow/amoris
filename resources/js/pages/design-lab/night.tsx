@@ -320,7 +320,9 @@ function Collection({
                 <h1
                     tabIndex={-1}
                     data-night-title=""
-                    className="max-w-[18ch] font-display text-[clamp(1.75rem,4vw,3.5rem)] leading-[1.25] font-medium text-ivory-50 outline-none"
+                    // phones: the bottle stands at the end side of the header; the title keeps
+                    // clear of its column (critic r4c D4: EN ran into it)
+                    className="max-w-[18ch] font-display text-[clamp(1.75rem,4vw,3.5rem)] leading-[1.25] font-medium text-ivory-50 outline-none max-lg:max-w-[calc(100%-9.5rem)]"
                 >
                     <TitleWords text={t(`lab.night.${gender}.collection`)} />
                 </h1>
@@ -353,11 +355,13 @@ function NightCard({ product }: { product: (typeof houseProducts)[number] }) {
             // §7 gender coding: the card takes its world's field, a --g-line top hairline and a
             // text chip (colour is never the only signal)
             className={cn(
-                'relative grid gap-1 border border-t-2 border-line-on-field border-t-(--g-line) p-4 text-ivory-50',
+                'relative grid gap-1 border border-t-2 border-line-on-field border-t-(--g-line) p-4 text-ivory-50 [@media(max-height:31rem)]:p-2',
                 product.gender === 'women' ? 'bg-wine-950' : 'bg-navy-950',
             )}
         >
-            <p className="text-xs text-ivory-50/80">
+            {/* short landscape screens: name and price only, so the S4 band leaves the
+                bottles in view (critic r4c D2) */}
+            <p className="text-xs text-ivory-50/80 [@media(max-height:31rem)]:hidden">
                 ·{t(`store.collections.${product.gender}`)}·
             </p>
             {/* the Latin brand keeps its direction but aligns with the card's (RTL) start */}
@@ -374,7 +378,7 @@ function NightCard({ product }: { product: (typeof houseProducts)[number] }) {
                     {product.name[locale === 'ar' ? 'ar' : 'en']}
                 </a>
             </h3>
-            <p className="text-sm text-ivory-50/80">
+            <p className="text-sm text-ivory-50/80 [@media(max-height:31rem)]:hidden">
                 ·
                 {t('lab.night.story.b.meta', {
                     size: formatNumber(size.ml, locale),
@@ -404,9 +408,11 @@ function Rail() {
             // edge = a hard edge carrying the pour's foil lip (the night falls back over it)
             className="relative bg-ivory-50 pb-10 text-ink-900 lg:pb-12"
         >
+            {/* the box edge: the same foil lip as the exit edge, so the paper reads as a
+                fold of the box sliding over the night, not a crop (critic r4c D3) */}
             <div
                 aria-hidden
-                className="h-40 [background:var(--ombre-men)] max-lg:h-28"
+                className="h-40 border-t-[1.5px] border-foil-500/70 [background:var(--ombre-men)] max-lg:h-28"
             />
             <div className="mx-auto grid w-full max-w-[1360px] gap-6 px-4 lg:px-12">
                 <SectionOpener
@@ -424,11 +430,8 @@ function Rail() {
                     {t('lab.night.rail.title')}
                 </h2>
                 {/* phones: one swipeable row (1¼ cards); wide: featured + three in one row */}
-                <ul className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-2 lg:grid lg:grid-cols-5 lg:gap-6 lg:overflow-visible lg:pb-0">
-                    <li className={cn(cell, 'grid lg:col-span-2')}>
-                        <SignatureCard product={featured} featured />
-                    </li>
-                    {rest.slice(0, 3).map((p) => (
+                <ul className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-2 lg:grid lg:grid-cols-4 lg:gap-6 lg:overflow-visible lg:pb-0">
+                    {[featured, ...rest.slice(0, 3)].map((p) => (
                         <li key={p.id} className={cell}>
                             <SignatureCard product={p} />
                         </li>
@@ -699,17 +702,27 @@ function Story({
                         live
                             ? 'absolute inset-x-0 bottom-0 lg:inset-x-auto lg:end-0 lg:top-[64vh] lg:bottom-auto'
                             : 'relative',
-                        'px-4 max-lg:border-t max-lg:border-line-on-field max-lg:bg-navy-950 max-lg:pt-5 max-lg:pb-24 lg:px-12',
+                        // short landscape screens: a compact band (critic r4c D2)
+                        'px-4 max-lg:border-t max-lg:border-line-on-field max-lg:bg-navy-950 max-lg:pt-5 max-lg:pb-24 lg:px-12 [@media(max-height:31rem)]:pt-3 [@media(max-height:31rem)]:pb-16',
                     )}
                 >
                     <div className="lg:mx-auto lg:max-w-4xl">{still('s4')}</div>
                     <div
-                        className={cn('lg:max-w-[20ch]', !live && 'lg:ms-auto')}
+                        className={cn(
+                            'lg:max-w-[16rem]',
+                            !live && 'lg:ms-auto',
+                        )}
                     >
-                        <h2 id="night-collection" className={heading}>
+                        <h2
+                            id="night-collection"
+                            className={cn(
+                                heading,
+                                '[@media(max-height:31rem)]:mb-2 [@media(max-height:31rem)]:text-xl',
+                            )}
+                        >
                             {t('lab.night.collection.title')}
                         </h2>
-                        <p className="mb-6 text-base text-ivory-50/90 lg:mb-0">
+                        <p className="mb-6 text-base text-ivory-50/90 lg:mb-0 lg:max-w-[22ch] [@media(max-height:31rem)]:hidden">
                             {t('lab.night.collection.body', { size })}
                         </p>
                     </div>
@@ -1476,7 +1489,7 @@ function Night() {
                             // set vertically inside the seam (the scene keeps it centred on
                             // the moving spine), so neither the foil lines nor the floor
                             // reflection ever cross it
-                            className="pointer-events-none absolute inset-x-0 bottom-10 text-center font-label text-[0.6875rem] tracking-[0.24em] text-ivory-50/80 uppercase lg:top-[22%] lg:bottom-auto lg:flex lg:justify-center max-lg:[@media(min-height:31rem)]:top-20 max-lg:[@media(min-height:31rem)]:bottom-auto" // design-ok: latin-only label
+                            className="pointer-events-none absolute inset-x-0 top-[22%] flex justify-center font-label text-[0.6875rem] tracking-[0.24em] text-ivory-50/80 uppercase max-lg:text-[0.625rem] max-lg:tracking-[0.18em]" // design-ok: latin-only label
                         >
                             <span
                                 // the narrow vertical print moves with the seam (the full-width
@@ -1484,7 +1497,7 @@ function Night() {
                                 ref={(el) => {
                                     store.seamLabel = el;
                                 }}
-                                className="lg:[writing-mode:vertical-rl]"
+                                className="[writing-mode:vertical-rl]"
                             >
                                 {t('lab.night.label')}
                             </span>

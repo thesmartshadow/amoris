@@ -29,7 +29,7 @@
 | P01a Brand foundation | ✅ done | phase/01a-brand → main, tag p01a-done | Opus 5.5 | design-critic APPROVE (round 3). Logo = **reconstruction — pending client vector** (LOGO-QUESTIONS.md). Fonts: Alexandria / Readex Pro / Josefin Sans caps / Alexandria tnum prices. |
 | P01b Design directions ★ | ✅ approved 2026-11-03 | phase/01b-design → main, tag p01b-done | Opus 5.5 | **The Two Boxes** approved by Ali; tokens + fonts frozen in DESIGN.md §2/§5; rejected directions' code removed (screenshots kept). |
 | P01c Signature experience ★ | ⏸ at the ★ gate (awaiting Ali) | phase/01c-signature (not merged) | Opus 5.5 | design-critic APPROVE (round 3, after 2 blocker fixes); budgets: LCP regression and mobile long tasks fail (see below); gate doc docs/design/P01C-GATE.md |
-| P01d AMORIS Night ★ | ⏸ at the ★ gate (awaiting Ali) — 3 review rounds done, gate target not met (director 7/7/8/7/8/8/7, critic 7/10) | phase/01d-night (from phase/01c-signature, not merged) | Opus 5.5 | cinematic WebGL lab `/{ar|en}/design-lab/night`; gate doc docs/design/P01D-GATE.md; budgets pass (LCP 120 ms vs P01c 180–192, INP 68, CLS 0, 397.6 KB gz) |
+| P01d AMORIS Night ★ | ⏸ at the ★ gate after round 4 (mobile + polish) — phone numbers pending Ali's benchmark run; see docs/design/P01D-GATE.md §R4 | phase/01d-night (not merged) | Opus 5.5 | rounds 1–3 kept in the gate doc; round 4: LAN phone access, HUD + local-only telemetry, benchmark, pour rise, S4 colour, startup warm-up, frame cap, store header/rail/thumb bar |
 | P02 Domain & settings | ⬜ | | | |
 | P03 Admin | ⬜ | | | |
 | P04 Store shell | ⬜ | | | |
@@ -177,10 +177,15 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 - P10: composer `setup`/`dev` scripts from the kit assume sqlite/host PHP; replace with Docker-based commands.
 
 - P08 (from P01d): remove or gate the lab hooks `window.__nightStore` / `window.__nightThree` / `window.__night` before the night scene reaches the storefront.
-- P08 (from P01d): split the 647 ms first scene/shader compile at startup (compileAsync the bottles before the first frame, smaller first-frame scene).
+- ~~P08 (from P01d): split the 647 ms first scene/shader compile at startup~~ — done in P01d r4 (warm-up + staged mount); remaining: post-processing programs link on the first frame (~120–150 ms on the 4× profile).
 - P08 (from P01d): verify MID on a real mid phone GPU (only a host-GPU phone profile so far); trace the full pour (no frame > 33 ms).
-- P08 (from P01d): evidence capture crops the bottom ~9 % (tab capture 1424×816) — enlarge the capture window or use x11grab/pipewire.
+- ~~P08 (from P01d): evidence capture crops the bottom ~9 %~~ — fixed in r4 (CDP screencast of the exact viewport).
 - P08 (from P01d): caustics, DOF, backside pass and the LOW "world open" stills are specified (DESIGN §10, storyboard) but not built.
+
+- P08 (from P01d r4): Option B — pre-rendered AVIF frame sequence for the S1 unboxing on MID/LOW, only if the real-phone intro misses 30 fps (plan in P01D-GATE §R4.3).
+- P08 (from P01d r4): remove or gate `?debug=1` HUD, `?perf=` flags, `routes/dev.php` telemetry before the night scene reaches the storefront (dev route is already local-only).
+- P03 (from P01d r4): `home_sections` types `night_story`, `night_collection` and `hero.settings.variant=night` per DOMAIN §1 mapping.
+- P04 (from P01d r4): the night lab's thumb bar links `/{locale}/cart` (no route yet) — wire to the cart sheet.
 
 ## Deviations from spec (must be approved)
 - P01b / Two Boxes — **approved by Ali 2026-11-03** (recorded in DESIGN.md §4/§9):

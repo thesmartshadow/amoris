@@ -580,6 +580,20 @@ function Night({
             if (store.story >= 1 && store.s4 > 0) {
                 orbit(store.s4, mirror, rest.phone, tmp.a);
                 tmp.b.copy(S4.centre);
+                // phones / short screens (critic r4c D2): the copy band owns the bottom of the
+                // screen at S4's end, so the camera looks lower and the whole bottles (bases
+                // included) sit in the free area above it
+                if (rest.phone) {
+                    tmp.b.y -= 2.4 * store.s4;
+                } else if (size.height < 500) {
+                    // short landscape: step back (smaller bottles) and look a little lower,
+                    // so the whole bottles fit the strip between the header and the band
+                    tmp.a
+                        .sub(S4.centre)
+                        .multiplyScalar(1 + 0.8 * store.s4)
+                        .add(S4.centre);
+                    tmp.b.y -= 0.6 * store.s4;
+                }
             } else {
                 const u = storyParam(store.story);
                 curves.pos.getPoint(u, tmp.a);
@@ -670,10 +684,7 @@ function Night({
         u.uSeam.value = m.seam;
         // (not during the film: its cue reveal owns the label's transform then)
         if (store.seamLabel && !filming) {
-            store.seamLabel.style.transform =
-                size.width >= 1024
-                    ? `translateX(${((m.seam - SEAM.rest) * size.width).toFixed(1)}px)`
-                    : '';
+            store.seamLabel.style.transform = `translateX(${((m.seam - SEAM.rest) * size.width).toFixed(1)}px)`;
         }
         u.uBulgeAmp.value = m.bulge;
         u.uBulgeY.value = m.bulgeY;

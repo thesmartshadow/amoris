@@ -163,7 +163,9 @@ function restFraming(width: number, height: number, rtl: boolean): Rest {
         phone,
         width: 2 * dist * t * aspect,
         collPos: new Vector3(0, 0.9, collDist),
-        collTarget: new Vector3(0, 0.6, 0),
+        // phones (critic r4d D6): look lower, so the whole bottle — its thick clear base
+        // included — stands inside the 55 svh header instead of being cut by the paper
+        collTarget: new Vector3(0, phone ? -0.45 : 0.6, 0),
         // phones (round 4, critic r4 D7): the bottle stays in the 55 svh header, at the end
         // side beside the title (the pour's shared object survives the page change)
         collX:
@@ -586,13 +588,13 @@ function Night({
                 if (rest.phone) {
                     tmp.b.y -= 2.4 * store.s4;
                 } else if (size.height < 500) {
-                    // short landscape: step back (smaller bottles) and look a little lower,
-                    // so the whole bottles fit the strip between the header and the band
+                    // short landscape (critic r4d D2): the copy is an end-side column, so the
+                    // camera steps back a little and frames the bottles on the start side
                     tmp.a
                         .sub(S4.centre)
-                        .multiplyScalar(1 + 0.8 * store.s4)
+                        .multiplyScalar(1 + 0.3 * store.s4)
                         .add(S4.centre);
-                    tmp.b.y -= 0.6 * store.s4;
+                    tmp.b.x -= 1.4 * mirror * store.s4;
                 }
             } else {
                 const u = storyParam(store.story);

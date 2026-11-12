@@ -193,7 +193,7 @@ function World({
         >
             <h2
                 className={cn(
-                    'w-max max-w-[min(15rem,30vw)] font-display text-[clamp(1.25rem,2.8vw,2.5rem)] leading-[1.3] font-medium text-ivory-50 max-lg:max-w-[40vw]',
+                    'w-max max-w-[min(15rem,30vw)] font-display text-[clamp(1.25rem,2.8vw,2.5rem)] leading-[1.3] font-medium text-balance text-ivory-50 max-lg:max-w-[40vw] [@media(max-height:31rem)]:max-w-[28vw]',
                     // each world's text aligns to its outer edge, so the two columns mirror
                     gender === 'women' ? 'text-end' : 'text-start',
                 )}
@@ -361,7 +361,7 @@ function NightCard({ product }: { product: (typeof houseProducts)[number] }) {
         >
             {/* short landscape screens: name and price only, so the S4 band leaves the
                 bottles in view (critic r4c D2) */}
-            <p className="text-xs text-ivory-50/80 [@media(max-height:31rem)]:hidden">
+            <p className="text-xs text-ivory-50/80">
                 ·{t(`store.collections.${product.gender}`)}·
             </p>
             {/* the Latin brand keeps its direction but aligns with the card's (RTL) start */}
@@ -412,7 +412,7 @@ function Rail() {
                 fold of the box sliding over the night, not a crop (critic r4c D3) */}
             <div
                 aria-hidden
-                className="h-40 border-t-[1.5px] border-foil-500/70 [background:var(--ombre-men)] max-lg:h-28"
+                className="h-28 border-t-[1.5px] border-foil-500/70 [background:var(--ombre-men)] max-lg:h-20"
             />
             <div className="mx-auto grid w-full max-w-[1360px] gap-6 px-4 lg:px-12">
                 <SectionOpener
@@ -430,8 +430,13 @@ function Rail() {
                     {t('lab.night.rail.title')}
                 </h2>
                 {/* phones: one swipeable row (1¼ cards); wide: featured + three in one row */}
-                <ul className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-2 lg:grid lg:grid-cols-4 lg:gap-6 lg:overflow-visible lg:pb-0">
-                    {[featured, ...rest.slice(0, 3)].map((p) => (
+                <ul className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-2 lg:grid lg:grid-cols-5 lg:gap-6 lg:overflow-visible lg:pb-0">
+                    {/* §9: never an identical 4-up row — the first card is wide (two columns)
+                        with the siblings' frame height and bottle scale (critic r4d) */}
+                    <li className={cn(cell, 'lg:col-span-2')}>
+                        <SignatureCard product={featured} wide />
+                    </li>
+                    {rest.slice(0, 3).map((p) => (
                         <li key={p.id} className={cell}>
                             <SignatureCard product={p} />
                         </li>
@@ -700,7 +705,7 @@ function Story({
                 <div
                     className={cn(
                         live
-                            ? 'absolute inset-x-0 bottom-0 lg:inset-x-auto lg:end-0 lg:top-[64vh] lg:bottom-auto'
+                            ? 'absolute inset-x-0 bottom-0 lg:inset-x-auto lg:end-0 lg:top-[64vh] lg:bottom-auto [@media(max-height:31rem)]:inset-x-auto [@media(max-height:31rem)]:end-0 [@media(max-height:31rem)]:w-[22rem] [@media(max-height:31rem)]:border-s'
                             : 'relative',
                         // short landscape screens: a compact band (critic r4c D2)
                         'px-4 max-lg:border-t max-lg:border-line-on-field max-lg:bg-navy-950 max-lg:pt-5 max-lg:pb-24 lg:px-12 [@media(max-height:31rem)]:pt-3 [@media(max-height:31rem)]:pb-16',
@@ -1489,7 +1494,7 @@ function Night() {
                             // set vertically inside the seam (the scene keeps it centred on
                             // the moving spine), so neither the foil lines nor the floor
                             // reflection ever cross it
-                            className="pointer-events-none absolute inset-x-0 top-[22%] flex justify-center font-label text-[0.6875rem] tracking-[0.24em] text-ivory-50/80 uppercase max-lg:text-[0.625rem] max-lg:tracking-[0.18em]" // design-ok: latin-only label
+                            className="pointer-events-none absolute inset-x-0 top-[22%] flex justify-center font-label text-[0.6875rem] tracking-[0.24em] text-ivory-50/80 uppercase max-lg:text-[0.625rem] max-lg:tracking-[0.18em] [@media(max-height:31rem)]:top-16 [@media(max-height:31rem)]:text-[0.5625rem] [@media(max-height:31rem)]:tracking-[0.12em]" // design-ok: latin-only label
                         >
                             <span
                                 // the narrow vertical print moves with the seam (the full-width

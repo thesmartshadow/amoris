@@ -143,7 +143,9 @@ export function playArrival(
         },
     });
     tl.to(pour, { dim: 0.45, duration: front, ease: 'power1.in' }, 0);
-    tl.to(pour, { front: 1.15, duration: front, ease: 'power2.in' }, 0);
+    // power1.in: the front visibly moves from the first frame (p2.in hung near the top for
+    // ~200 ms, an empty-looking page — director r4d)
+    tl.to(pour, { front: 1.15, duration: front, ease: 'power1.in' }, 0);
     tl.call(
         () => {
             store.phase = to === 'night' ? 'worlds' : 'collection';

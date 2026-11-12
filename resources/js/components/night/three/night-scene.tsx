@@ -374,6 +374,11 @@ function Night({
     useFrame(() => {
         if (floorMesh.current) {
             floorMesh.current.visible = store.phase !== 'collection';
+            // round 4e (director r4d): the floor is drawn in the transparent pass, i.e. after
+            // the pour's depth clear; writing depth there kept the cover off the lower ~40 %
+            // of the screen during the fall. It never needs to (the bottles are drawn first).
+            const mat = floorMesh.current.material as { depthWrite?: boolean };
+            mat.depthWrite = false;
         }
     }, 0.5);
 

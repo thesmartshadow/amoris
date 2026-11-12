@@ -1,7 +1,12 @@
 # P01d ★ gate — "AMORIS Night", round 4 (mobile + polish)
 
-**Status: STOPPED at the ★ gate after round 4.** Scores: see §R4.6. Real-phone numbers: see §R4.3 (needs your benchmark run).
-Branch `phase/01d-night` (4 round-4 commits after `33b4c44`; nothing merged, nothing pushed). Rounds 1–3 are kept below, unchanged.
+**Status: STOPPED at the ★ gate after round 4 (review passes 4 → 4d, fixes through 4e). The gate target is NOT met.**
+- Last scored reviews:
+  - creative-director **7 / 7 / 8 / 7 / 8 / 7 / 7** on `c6e7bde`, with one §3 blocker (the identical 4-up rail) that is **fixed** in `b4f22f2`;
+  - design-critic **7.5/10, 6 defects** on `c6e7bde`, all addressed in `b4f22f2` / `7ae9c62`.
+- Neither reviewer has re-scored the 4e fixes (usage limits stopped two review runs).
+- **Real-phone numbers are missing:** no phone has reported to the telemetry route yet (§R4.8).
+- Branch `phase/01d-night`, head `7ae9c62`; nothing merged, nothing pushed. Rounds 1–3 are kept below, unchanged.
 
 ## R4.1 Phone access (no USB, Wi-Fi only)
 - **Phone URL:** `http://192.168.0.120:8080/ar/design-lab/night?debug=1` (EN: `/en/...`). `scripts/design/lan-serve.sh` stops Vite, deletes the stale `public/hot` (it pointed every page at `localhost:5173`), builds prod + SSR, restarts SSR, checks the HTML has no `localhost`/`:5173`, prints the URL and a QR code (`qrencode -t ansiutf8`).
@@ -96,7 +101,23 @@ Panel at 75 Hz during the A/B run (fps ≈ refresh), 180 Hz during ×3 (the cap 
 | 4 | 6 / 7 / 7 / 6 / 8 / 8 / 6 — REVISE | 7/10, 11 defects — REVISE | back still a hard cut (Inertia remounted the page and rebuilt the 3D scene on history); pour: dead hold, bottle missing until a late fade, title pop, paper step 235 vs 246; orphan dots in the hero reveal; the rail breaks the film; S4 cards on the bottles; notes apex under the fixed header; phone smears; LOW/reduced cuts and empty navy; 44 px / safe-area / landscape rail / cart count |
 | 4b | 7 / 7 / 8 / 7 / 8 / 8 / 7 — REVISE | review interrupted by the usage limit (resumed on 4c) | hero reveal clean, back no longer rebuilds the scene; still: the bottle swallowed by the cover for ~200 ms + two ivory bars, back = navy snap + ~100 ms rise, S0 freezes 2 × ~400 ms, title shaved for a frame, Latin label crossed by the seam lines, ivory smudges, men's S4 mauve, LOW static |
 | 4c | review cut off by the weekly usage limit (no scores) | 7.5/10, 6 defects — REVISE | desktop strong (vertical spine print "the best packaging-traced move so far"); still: phone label struck by the fold lines, phone/landscape S4 bottles hidden by the copy band, hard hero→rail edge, EN phone title into the bottle, "50 / ml" break, rail featured card off scale/baseline; 4 stills were stale |
-| 4d | REVIEW_4D_CD | REVIEW_4D_DC | REVIEW_4D_NOTES |
+| 4d | 7 / 7 / 8 / 7 / 8 / 7 / 7 — REVISE, 1 §3 blocker (identical 4-up rail) | 7.5/10, 6 defects — REVISE | director: pour cover stopped at the floor line (a 4c regression), back showed an empty page ~200 ms, S0 head still stops (coarse progress), 2D/3D stamp misregistered, S4 lit cards still read as smudges, thick base reads opaque, AR notes label collides with the copy; critic: the rail is an identical 4-up row (my 4c change), 915×412 S4/label/EN headline, AMORIS stills without a floor ellipse, phone collection bottle cut at its base |
+| 4e | not re-reviewed | not re-reviewed | fixes below |
+
+**Fixed after 4d (4e, commits `b4f22f2`, `7ae9c62`, evidence `b844a7d` and the pour videos in `7ae9c62`; not re-reviewed):**
+- Rail: a wide first card (two columns, the siblings' frame height and bottle scale), so it is no longer an identical 4-up row and the baselines align. AMORIS stills stand on the placeholders' floor ellipse.
+- Pour: the cover reaches the bottom of the screen. The transparent floor wrote depth after the pour's depth clear, which was the 4c regression. The back front eases power1.in.
+- Short landscape: S4 copy as an end column, bottles framed on the start side; hero headlines capped and balanced; the spine print is smaller and stays inside the fold lines.
+- Phone collection: the whole bottle, thick base included, stands in the header.
+
+**Still open after 4e (from the 4d reviews):**
+- S0: the head stops during coarse progress steps; the 2D/3D stamp is misregistered and dims.
+- S4 and S3→S4: the lit cards still read as soft bars; the thick base reads opaque.
+- The AR notes labels collide with the copy column.
+- The old page's words lift + fade instead of the storyboard mask; the phone back scroll position.
+- The phone hero dead zone.
+- Header details: a double bag icon on phones, the "ع" language switch.
+- Small notes N-a (middot label wrap), N-c, N-e.
 
 **Fixed between 4c and 4d** (commits `291d99d`, `c6e7bde`; every still and the film videos re-recorded):
 - Latin label = vertical spine print on every width. Phone S4: the camera looks lower so whole bottles sit above the band. Short landscape: the camera steps back, with a compact band and cards.

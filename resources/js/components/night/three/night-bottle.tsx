@@ -7,6 +7,8 @@ import { MeshTransmissionMaterial } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import {
+    AdditiveBlending,
+    BoxGeometry,
     CatmullRomCurve3,
     CylinderGeometry,
     DoubleSide,
@@ -30,6 +32,8 @@ import {
 import type { BottleGender } from '@/components/signature/three/materials';
 import glassMidFrag from '../shaders/glass-mid.frag.glsl?raw';
 import glassMidVert from '../shaders/glass-mid.vert.glsl?raw';
+import baseFrag from '../shaders/glass-base.frag.glsl?raw';
+import baseVert from '../shaders/glass-base.vert.glsl?raw';
 import cavityVert from '../shaders/cavity.vert.glsl?raw';
 import coatingFrag from '../shaders/coating.frag.glsl?raw';
 import perfumeFrag from '../shaders/perfume.frag.glsl?raw';
@@ -199,6 +203,24 @@ export function NightBottle({
                     uOpacity: { value: 0.06 },
                 },
             }),
+            // the thick clear base (owner, P01d close: it read opaque): an additive light
+            // inside the base (the studio refracted through it, a fresnel rim on its faces),
+            // so it reads as thick clear glass on both tiers
+            baseGlow: new BoxGeometry(
+                BOTTLE.w - 0.06,
+                BOTTLE.base - 0.02,
+                BOTTLE.d - 0.06,
+            ),
+            baseMat: new ShaderMaterial({
+                vertexShader: baseVert,
+                fragmentShader: baseFrag,
+                transparent: true,
+                depthWrite: false,
+                blending: AdditiveBlending,
+                uniforms: {
+                    uEnv: { value: env },
+                },
+            }),
             tube,
             tubeMat: new MeshStandardMaterial({
                 color: tokenColor('--ivory-100'),
@@ -241,6 +263,8 @@ export function NightBottle({
             parts.perfume.dispose();
             parts.perfumeMat.dispose();
             parts.midGlass.dispose();
+            parts.baseGlow.dispose();
+            parts.baseMat.dispose();
             parts.tube.dispose();
             parts.tubeMat.dispose();
             parts.collar.dispose();
@@ -347,6 +371,11 @@ export function NightBottle({
                 position={[0, LIQUID_Y, 0]}
             />
             <mesh geometry={parts.tube} material={parts.tubeMat} />
+            <mesh
+                geometry={parts.baseGlow}
+                material={parts.baseMat}
+                position={[0, BOTTLE.base / 2, 0]}
+            />
             <mesh
                 name="night-glass"
                 geometry={parts.body}

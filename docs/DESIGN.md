@@ -224,6 +224,14 @@ _P01d as built (lab): no backside pass (one shared transmission buffer), no DOF,
 
 Settings: `useMotionSafe()` combines `prefers-reduced-motion`, `experience.motion_level`, `enable_intro_animation`, `enable_3d_hero`; the dev panel keeps toggling them in the lab.
 
+**P01d final values (owner-approved 2026-11-15; changed at the close):**
+- S0 → S1 hand-off: the drawn head creeps 0.12/s between real loading steps (never past halfway to the end), stamp 300 ms, **no hold**; then the cover's navy lifts in 150 ms, the 3D film starts 120 ms later (the 3D stamp registered under the filaments, both boxes = min(28vh, 40vw × vbH/vbW)), and the filaments fade in 300 ms.
+- Phone hero (aspect < 0.8): camera at y 1.8 looking at y 1.6 (was 1.2 / 1.0), so the bottles' floor meets the headlines.
+- Notes labels (desktop, anchored) stand on the monogram frame's **end** side, away from the copy column; leader → term · value.
+- S4 lit cards: field colour only (no ivory foot); the ivory foot stays on the S2 card only.
+- Thick base (both tiers): an additive inner light — studio refracted × 0.16 + fresnel reflection × 0.35 — never a horizontal line across the print.
+- Phone thumb bar: the two shop entries only; the cart lives in the fixed header.
+
 P01c signature moments (Two Boxes widening, card sheen, add-to-cart flight, card → product transition) remain valid for the shop surfaces; on the home brand surface they are superseded by the P01d scenes.
 
 ## 11. 3D — the AMORIS bottle (P01c lab, integrated in P08; owner can disable)

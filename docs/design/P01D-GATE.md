@@ -33,7 +33,12 @@
 ## R4.3 Performance — technique by technique
 Flags: `?perf=all|none|-x` (session). `all` is shipped. Numbers are the scripted benchmark, per scene fps / long tasks (>50 ms).
 
-**Your phone (real device, Wi-Fi telemetry): NOT YET MEASURED.** No phone has reported to the telemetry route yet — run the A/B suite + ×3 thermal (§R4.8) and I fill this table from `storage/logs/phone-perf.jsonl`.
+**Your phone (real device, Wi-Fi telemetry, 2026-11-14 21:06–21:13 UTC, 65 rows from `storage/logs/phone-perf.jsonl`):**
+- Device: ARM **Mali-G615 MC6**, Opera 103 / Chromium 154, Android, 406 × 736–792 CSS px, DPR 3.
+- **Auto tier = LOW** (no canvas): Mali-G615 is not in detect-gpu 5.0.70's `m-mali.json`, so detect-gpu returns FALLBACK tier 1 → LOW. The owner's "smooth, approved" run was the LOW page.
+- The only benchmark row ran on LOW (0 canvas frames), so **the A/B suite and ×3 thermal were never measured on a 3D tier**. This table stays unfilled.
+- Forced HIGH in the same tab (sessionStorage `?tier=high`): 27–40 fps, p95 60–95 ms, adaptive DPR stepped 1.5 → 1.25 → 1, worst long task 996 ms (LoAF 1 056 ms in `night-scene` at mount), ready 2.75 s. HIGH stays desktop-only.
+- Not changed at the close (the owner approved what he saw). MID on this phone, plus the benchmark data, go to P08 (PROGRESS "Later").
 
 **Desktop, real GPU** (AMD Radeon 780M, headed Chrome 156, 1440 × 900, HIGH). This laptop panel is variable-refresh: the A/B run happened to be locked at ~75 Hz, so fps is vsync-bound in every configuration. Per-technique deltas show only in startup and long tasks:
 
@@ -158,6 +163,19 @@ Panel at 75 Hz during the A/B run (fps ≈ refresh), 180 Hz during ×3 (the cap 
 1. **Phone run** (same Wi-Fi, screen timeout ≥ 10 min): open the phone URL → wait for the bottles → HUD `A/B suite` (~9 min, don't touch) → then `×3 thermal` (~3½ min) → tell me "done" + the tier on the HUD's first line. I fill §R4.3 from the telemetry.
 2. **Optional screen recording on the phone:** one take of: open the URL without `?debug` (`/ar/design-lab/night?film=1`), let the intro play, swipe the seam left and right, scroll to the end, scroll back up, tap «تسوّق الرجالي», then the phone's back button.
 3. Approve → I merge `phase/01c-signature` and `phase/01d-night` into `main` with `--no-ff` and tag `p01d-done` (no push).
+
+## Close (2026-11-15) — approved by the owner, design FINAL
+Owner tested on his Android phone over Wi-Fi: smooth, approved. Closing fixes, no review rounds. Each was screenshotted at 390 × 844 and 406 × 736 (AR) and 1440 (AR + EN). S0 was checked with CDP screencast strips at 1440 and 390.
+| Defect | Fix |
+|---|---|
+| Two cart icons on phones | thumb bar keeps the two shop entries only; the header bag is the cart (`lab.night.bar.cart` removed) |
+| Empty band under the bottles (phone hero) | phone camera lifted 0.6 (pos y 1.8, target 1.6): the floor now meets the headlines (390 × 844 and 406 × 736) |
+| AR notes labels collide with the copy | anchored labels on the frame's end side (left in AR, right in EN), leader first |
+| Thick base reads opaque | additive inner light in the base (refraction × 0.16 + fresnel × 0.35), both tiers |
+| S4 lit cards read as bars | S4 card = field colour only (the 1.5×-wide ivory foot was the bar) |
+| Monogram pause / misregistration at the 3D hand-off | head creeps between loading steps; no post-stamp hold; navy lifts first, film starts 120 ms later, filaments fade 300 ms; 3D stamp framing = 2D box formula. Hold before the hand-off is now ~350 ms (was ~600 ms); the 2D and 3D monograms coincide through the fade |
+
+Gates: pint, phpstan, Pest (61 passed, 3 skipped), lint, types, build + SSR, Playwright 5/5. Close stills + S0 hand-off sheets: `docs/design/videos/p01d-r4/close/`. Not re-recorded: the §R4.7 videos. Still open → PROGRESS "Later" (P08): page-word mask, phone back-scroll position, "ع" switch, N-a/N-c/N-e, the phone's auto-LOW tier.
 
 ---
 

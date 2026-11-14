@@ -36,7 +36,7 @@ const CARD = {
  * The card: ivory behind the bottle's lower 0.9 units (so the clear glass and the thick base
  * read clear), blending into the world's colour by 1.5 units (STORYBOARD v3, director r3).
  */
-function cardGradient(field: string): CanvasTexture {
+function cardGradient(field: string, ivory = true): CanvasTexture {
     const el = document.createElement('canvas');
     el.width = 4;
     el.height = 256;
@@ -47,8 +47,11 @@ function cardGradient(field: string): CanvasTexture {
         const g = ctx.createLinearGradient(0, 0, 0, 256);
         g.addColorStop(0, cssVar(field));
         g.addColorStop(at(1.0), cssVar(field));
-        g.addColorStop(at(0.45), cssVar('--ivory-100'));
-        g.addColorStop(1, cssVar('--ivory-100'));
+        // S4 (owner, P01d close): no ivory foot. Stretched 1.5× behind the plinth bottles,
+        // the ivory band read as a bar either side of each bottle
+        const foot = ivory ? cssVar('--ivory-100') : cssVar(field);
+        g.addColorStop(at(0.45), foot);
+        g.addColorStop(1, foot);
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, 4, 256);
     }
@@ -93,9 +96,9 @@ export function Sweeps({ store }: { store: NightStore }) {
     const cardWomen = useRef<Mesh>(null);
     const parts = useMemo(() => {
         const alpha = softEdges();
-        const card = (token: string) =>
+        const card = (token: string, ivory = true) =>
             new MeshStandardMaterial({
-                map: cardGradient(token),
+                map: cardGradient(token, ivory),
                 roughness: 0.9,
                 metalness: 0,
                 transparent: true,
@@ -112,6 +115,8 @@ export function Sweeps({ store }: { store: NightStore }) {
             geo: new PlaneGeometry(CARD.w, CARD.h),
             men: card('--navy-900'),
             women: card('--wine-900'),
+            menS4: card('--navy-900', false),
+            womenS4: card('--wine-900', false),
             targetMen,
             targetWomen,
             // a thin light line behind each base: the 0.21 H glass base visibly bends it
@@ -134,6 +139,10 @@ export function Sweeps({ store }: { store: NightStore }) {
             parts.women.map?.dispose();
             parts.men.dispose();
             parts.women.dispose();
+            parts.menS4.map?.dispose();
+            parts.womenS4.map?.dispose();
+            parts.menS4.dispose();
+            parts.womenS4.dispose();
             parts.strip.dispose();
             parts.stripMat.dispose();
         },
@@ -164,6 +173,7 @@ export function Sweeps({ store }: { store: NightStore }) {
         const worlds = coll ? 0 : film.worlds * shown;
         const lights = coll ? 0 : film.s2Lights * shown;
         parts.men.opacity = parts.women.opacity = worlds;
+        parts.menS4.opacity = parts.womenS4.opacity = worlds;
         parts.stripMat.opacity = coll ? 0 : film.s2Lights * away * 0.4;
         // S4: the same card-to-bottle relation as S2 (lit field card behind the coated
         // body, ivory behind the clear base), just behind the plinth so the orbit's
@@ -171,9 +181,23 @@ export function Sweeps({ store }: { store: NightStore }) {
         const lift = inS4 ? PLINTH.height : 0;
         const cardZ = inS4 ? S4.centre.z - PLINTH.depth / 2 - 0.15 : CARD.z;
         const x = inS4 ? BOX.cell : 0.8;
-        for (const [card, spot, target, side] of [
-            [cardMen.current, spotMen.current, parts.targetMen, menSide],
-            [cardWomen.current, spotWomen.current, parts.targetWomen, -menSide],
+        for (const [card, spot, target, side, s2Mat, s4Mat] of [
+            [
+                cardMen.current,
+                spotMen.current,
+                parts.targetMen,
+                menSide,
+                parts.men,
+                parts.menS4,
+            ],
+            [
+                cardWomen.current,
+                spotWomen.current,
+                parts.targetWomen,
+                -menSide,
+                parts.women,
+                parts.womenS4,
+            ],
         ] as const) {
             card?.position.set(
                 side * (inS4 ? BOX.cell : CARD.x),
@@ -188,6 +212,7 @@ export function Sweeps({ store }: { store: NightStore }) {
                 // S4 (director r4b): wider behind the plinth bottle, so the men's refraction
                 // never samples the wine field (its lower third read mauve)
                 card.scale.x = inS4 ? 1.5 : CARD.s2Width;
+                card.material = inS4 ? s4Mat : s2Mat;
             }
             // round 4b (director): S2 aims low, so the lit pool sits only behind the clear
             // base (ivory smudges beside the bottles came from a pool reaching mid-height)

@@ -46,6 +46,7 @@ import type { NightStore, NightTier } from '../store';
 import { AmorisBox, BOX, BOX_WIDTH } from './box';
 import { NightBottle, restPose } from './night-bottle';
 import { orbit, S4, storyCurves, storyParam, storyStage } from '../story';
+import { monogram } from '@/components/brand/logo-paths';
 import { Notes, NOTE_ANCHORS } from './notes';
 import { Plinths, PLINTH } from './plinths';
 import { PourOverlay } from './pour';
@@ -71,6 +72,11 @@ const AWAY_TURN = (22 * Math.PI) / 180;
 const FOCUS_TURN = (6 * Math.PI) / 180;
 const BOTTLE_X = 0.8;
 const STAMP_HEIGHT = 0.31;
+const MONO_RATIO = (() => {
+    const [, , w, h] = monogram.viewBox.split(' ').map(Number);
+
+    return h / w;
+})();
 
 function damp(current: number, target: number, tau: number, dt: number) {
     return current + (target - current) * (1 - Math.exp(-dt / tau));
@@ -152,12 +158,15 @@ function restFraming(width: number, height: number, rtl: boolean): Rest {
     const dist = Math.max(needH / (2 * t), needW / (2 * t * aspect));
     const collDist = (phone ? 7.5 : 5.5) / (2 * t);
     // top-down height over the stamp so it matches the S0 monogram: min(28vh, 40vw)
-    const frac = Math.min(0.28 * height, 0.4 * width) / height;
+    // (the same box as the 2D monogram: its width is ≤ 40vw, so its height ≤ 40vw × vbH/vbW)
+    const frac = Math.min(0.28 * height, 0.4 * width * MONO_RATIO) / height;
     const topDown = STAMP_HEIGHT / frac / (2 * Math.tan((13 * Math.PI) / 180));
 
     return {
-        pos: new Vector3(0, phone ? 1.2 : 1.45, dist),
-        target: new Vector3(0, phone ? 1.0 : 1.3, 0),
+        // phones (owner, P01d close): the camera lifts 0.6 so the bottles stand lower and
+        // their floor meets the headlines (no empty band between bottles and copy)
+        pos: new Vector3(0, phone ? 1.8 : 1.45, dist),
+        target: new Vector3(0, phone ? 1.6 : 1.3, 0),
         fov,
         topDown,
         phone,
@@ -808,7 +817,9 @@ function Night({
                 continue;
             }
             const a = NOTE_ANCHORS[key];
-            tmp.v.set(a.x * mirror, a.y, a.z).project(camera);
+            // the labels stand on the frame's END side (left in Arabic, right in English),
+            // away from the copy column on the start side (owner, P01d close)
+            tmp.v.set(-a.x * mirror, a.y, a.z).project(camera);
             const shown = storyActive
                 ? Math.max(0, (stage.notes - 0.75) / 0.25)
                 : 0;

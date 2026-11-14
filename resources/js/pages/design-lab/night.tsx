@@ -27,7 +27,7 @@ import {
 } from '@/components/signature/signature-card';
 import { monogram } from '@/components/brand/logo-paths';
 import { SiteHeader } from '@/components/store/site-header';
-import { ArrowLeftIcon, ShoppingBagIcon } from 'lucide-react';
+import { ArrowLeftIcon } from 'lucide-react';
 import { createNightStore } from '@/components/night/store';
 import type { NightStore, NightTier } from '@/components/night/store';
 import { perfConfig } from '@/components/night/perf/flags';
@@ -457,12 +457,12 @@ const SAFE_SIDES = {
     paddingRight: 'max(var(--bar-gutter, 0px), env(safe-area-inset-right))',
 } as const;
 
-/** Round 4: phones — once the hero has scrolled away, the two shop entries and the cart sit
- *  in the thumb zone (above the home indicator). Never covers the hero's own CTAs. */
+/** Round 4: phones — once the hero has scrolled away, the two shop entries sit in the thumb
+ *  zone (above the home indicator). Never covers the hero's own CTAs. The cart stays in the
+ *  fixed header only (a second bag here read as two carts). */
 function ThumbBar({ show, go }: { show: boolean; go: Go }) {
     const t = useT();
     const { locale } = usePage().props;
-    const { count } = useCart();
     const link =
         'inline-flex min-h-11 flex-1 items-center justify-center border border-foil-500 px-3 text-sm text-ivory-50 outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-foil-500';
 
@@ -486,26 +486,6 @@ function ThumbBar({ show, go }: { show: boolean; go: Go }) {
                     {t(`lab.night.${g}.cta`)}
                 </a>
             ))}
-            <a
-                href={`/${locale}/cart`}
-                aria-label={t('lab.night.bar.cart', {
-                    count: formatNumber(count, locale),
-                })}
-                className="grid min-h-11 min-w-11 place-items-center text-ivory-50 outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-foil-500"
-            >
-                {/* like the header: the count sits beside the bag, hidden at 0 */}
-                <span className="flex items-center gap-1">
-                    <ShoppingBagIcon aria-hidden className="size-5" />
-                    {count > 0 && (
-                        <span
-                            aria-hidden
-                            className="price text-xs leading-4 text-foil-500"
-                        >
-                            {formatNumber(count, locale)}
-                        </span>
-                    )}
-                </span>
-            </a>
         </nav>
     );
 }
@@ -649,10 +629,10 @@ function Story({
                                 ref={(el) => {
                                     store.labels[key] = anchored ? el : null;
                                 }}
-                                // anchored: the scene writes physical px; the row reads term ·
-                                // value in the page's direction and its leader touches the
-                                // anchor (the anchors sit right of the frame in Arabic, left in
-                                // English, so the English row is pulled left of its anchor)
+                                // anchored: the scene writes physical px; the row reads leader ·
+                                // term · value in the page's direction, so the leader touches the
+                                // anchor (the anchors sit on the frame's end side, away from the
+                                // copy column: left in Arabic, so that row is pulled left of it)
                                 style={
                                     anchored
                                         ? {
@@ -667,10 +647,16 @@ function Story({
                                     anchored &&
                                         'opacity-0 will-change-transform',
                                     anchored &&
-                                        locale !== 'ar' &&
+                                        locale === 'ar' &&
                                         '-translate-x-full',
                                 )}
                             >
+                                {anchored && (
+                                    <span
+                                        aria-hidden
+                                        className="h-px w-6 self-center bg-foil-500"
+                                    />
+                                )}
                                 <dt className="text-foil-500">
                                     {t(`lab.night.notes.${key}`)}
                                 </dt>
@@ -682,12 +668,6 @@ function Story({
                                         lang === 'ar' ? '، ' : ', ',
                                     )}
                                 </dd>
-                                {anchored && (
-                                    <span
-                                        aria-hidden
-                                        className="h-px w-6 self-center bg-foil-500"
-                                    />
-                                )}
                             </div>
                         ))}
                     </dl>
@@ -984,10 +964,10 @@ function Night() {
         const state = root.dataset.night;
         const cover = document.querySelector<HTMLElement>('[data-night-cover]');
         /** S0 → S1: the 3D canvas already shows the stamp underneath; the cover fades out over it */
-        const liftCover = (delay = 0) =>
+        const liftCover = (delay = 0, duration = 450) =>
             cover
                 ?.animate([{ opacity: 1 }, { opacity: 0 }], {
-                    duration: 450,
+                    duration,
                     delay,
                     easing: 'cubic-bezier(.65,0,.35,1)',
                     fill: 'forwards',
@@ -1089,11 +1069,36 @@ function Night() {
                         particles: tier === 'high' ? 2400 : 900,
                         halo: tier === 'high',
                         onDrawn: () => {
+                            let navy: Animation | undefined;
                             if (cover) {
                                 cover.style.display = 'block';
+                                // owner, P01d close (no dip at the hand-off): the navy lifts
+                                // first, so the 3D stamp lies under the full-bright filaments
+                                // before they fade (a plain cross-fade dimmed both at once)
+                                navy = cover.animate(
+                                    [
+                                        {
+                                            backgroundColor:
+                                                getComputedStyle(cover)
+                                                    .backgroundColor,
+                                        },
+                                        { backgroundColor: 'transparent' },
+                                    ],
+                                    {
+                                        duration: 150,
+                                        easing: 'linear',
+                                        fill: 'forwards',
+                                    },
+                                );
                             }
-                            play(0);
-                            void liftCover()?.then(() => pre.destroy());
+                            // the 3D stamp holds still (registered under the filaments) until
+                            // the navy is gone; the camera then moves while the filaments fade
+                            window.setTimeout(() => alive && play(0), 120);
+                            void liftCover(100, 300)?.then(() => {
+                                // the cover is hidden again: its navy comes back for later use
+                                navy?.cancel();
+                                pre.destroy();
+                            });
                         },
                     });
                     preloader = pre;

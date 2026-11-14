@@ -7,7 +7,11 @@ export const WEIGHTS = { chunk: 0.45, fonts: 0.1, frame: 0.45 } as const;
 export type Task = keyof typeof WEIGHTS;
 const MIN_DRAW_MS = 1100;
 const STAMP_MS = 300;
-const HOLD_MS = 150;
+// owner, P01d close: no extra hold after the stamp (the drawn monogram read as a pause)
+const HOLD_MS = 0;
+/** owner, P01d close: between the real steps the head creeps on (0.12 per s), never past
+ *  halfway to the end, so it never stops dead while a step loads */
+const CREEP_PER_MS = 0.00012;
 
 export type PreloadData = {
     particles: number;
@@ -72,7 +76,9 @@ export function runDraw(
     let skipped = false;
     let id = 0;
     let drawnAt = 0;
-    const started = performance.now();
+    let creep = 0;
+    let last = performance.now();
+    const started = last;
 
     const program = gl.createProgram();
     gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, filamentVert));
@@ -111,7 +117,13 @@ export function runDraw(
         // P chases R, damped, and no faster than the minimum draw
         const elapsed = now - started;
         const cap = Math.min(1, elapsed / MIN_DRAW_MS);
-        const target = skipped ? real : Math.min(real, cap);
+        const dt = Math.min(100, now - last);
+        last = now;
+        creep = Math.min(
+            Math.max(creep, real) + dt * CREEP_PER_MS,
+            real + (1 - real) * 0.5,
+        );
+        const target = skipped ? real : Math.min(real < 1 ? creep : 1, cap);
         shown += (target - shown) * (1 - Math.exp(-16.7 / 160));
         if (target - shown < 0.002) {
             shown = target;

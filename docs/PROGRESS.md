@@ -28,8 +28,8 @@
 | P00 Bootstrap & tooling | ✅ done (CI not run: no remote) | phase/00-bootstrap → main, tag p00-done | Opus 5.5 (session) | All gates green locally; SSR dev+prod; hooks proven (live block); MCP: Boost, shadcn, Chrome DevTools. |
 | P01a Brand foundation | ✅ done | phase/01a-brand → main, tag p01a-done | Opus 5.5 | design-critic APPROVE (round 3). Logo = **reconstruction — pending client vector** (LOGO-QUESTIONS.md). Fonts: Alexandria / Readex Pro / Josefin Sans caps / Alexandria tnum prices. |
 | P01b Design directions ★ | ✅ approved 2026-11-03 | phase/01b-design → main, tag p01b-done | Opus 5.5 | **The Two Boxes** approved by Ali; tokens + fonts frozen in DESIGN.md §2/§5; rejected directions' code removed (screenshots kept). |
-| P01c Signature experience ★ | ⏸ at the ★ gate (awaiting Ali) | phase/01c-signature (not merged) | Opus 5.5 | design-critic APPROVE (round 3, after 2 blocker fixes); budgets: LCP regression and mobile long tasks fail (see below); gate doc docs/design/P01C-GATE.md |
-| P01d AMORIS Night ★ | ⏸ at the ★ gate after round 4 (passes 4 → 4d, fixes 4e) — target not met (director 7/7/8/7/8/7/7, critic 7.5/10 on 4d; 4e unreviewed); phone telemetry still missing | phase/01d-night (not merged) | Opus 5.5 | see docs/design/P01D-GATE.md §R4 |
+| P01c Signature experience ★ | ✅ approved by the owner 2026-11-15 | phase/01c-signature → main (--no-ff), tag p01d-done | Opus 5.5 | design-critic APPROVE (round 3, after 2 blocker fixes); budgets: LCP regression and mobile long tasks fail (see below); gate doc docs/design/P01C-GATE.md |
+| P01d AMORIS Night ★ | ✅ approved by the owner 2026-11-15 (tested on his Android phone over Wi-Fi: smooth). Design FINAL; closing fixes without review rounds (P01D-GATE §Close) | phase/01d-night → main (--no-ff), tag p01d-done | Opus 5.5 | see docs/design/P01D-GATE.md §R4 + §Close |
 | P02 Domain & settings | ⬜ | | | |
 | P03 Admin | ⬜ | | | |
 | P04 Store shell | ⬜ | | | |
@@ -120,6 +120,13 @@
 - 2026-11-04 — P01d r4: `@react-three/offscreen` **not adopted**: last stable 0.0.8 (May 2023) targets R3F 8, only 1.0.0-rc.1 since (Jan 2025); the scene reads the DOM in 17 places (token colours via getComputedStyle, document.fonts for the print texture, DOM labels anchored to projected points every frame, GSAP timelines writing the shared store) — each would need per-frame postMessage; iOS Safari 17 cannot be verified without a device (USB/remote debugging excluded); and the host profile shows JS per frame p95 ≤ 5 ms at 4× CPU, so the main thread is not the limit — Claude
 - 2026-11-04 — P01d r4: spec §3 store-readiness: the store header is fixed above the S0 cover, a paper bestsellers rail sits one swipe after the hero (the canvas continues behind it into S3), phone thumb bar after the hero; each scene's home_sections type documented in DOMAIN §1 (implemented P03/P08). Storyboard change (rail between S2 and S3) — Claude, reviewers informed
 - 2026-11-04 — P01d r4: S4 colour restored by standing the S2 sweep card + spot just behind each plinth (the coating is navy/wine on a navy/wine field: without light behind it, it vanished; the director's "refill" theory was checked — the coating was already full at S4, uDrain 0) — Claude
+- 2026-11-15 — P01d close: the phone thumb bar drops its cart (the fixed header's bag is the one cart; two bags read as two carts) — Claude
+- 2026-11-15 — P01d close: phone hero camera lifted 0.6 (pos y 1.2 → 1.8, target 1.0 → 1.6) so the bottles' floor meets the headlines (no empty band); checked 390×844, 406×736 (owner's phone) — Claude
+- 2026-11-15 — P01d close: anchored notes labels stand on the monogram frame's END side (left in AR, right in EN), away from the copy column; leader first in the row so it touches the anchor — Claude
+- 2026-11-15 — P01d close: S4 cards use a field-only gradient (no ivory foot): stretched 1.5× behind the plinth bottles the ivory band read as a bar beside each bottle. Option B (unbuilt): narrow S4 card (scale 0.8) with the ivory foot — Claude
+- 2026-11-15 — P01d close: thick base = an additive inner box (studio refracted × 0.16 + fresnel reflection × 0.35) on both tiers, so it reads as clear thick glass; a cavity-floor line was tried and dropped (it crossed the "50 ml" print) — Claude
+- 2026-11-15 — P01d close: S0 hand-off — head creeps 0.12/s between real loading steps (≤ halfway to the end), no hold after the stamp (150 → 0 ms), navy lifts first (150 ms), the 3D film starts 120 ms later (stamp registered under the filaments), filaments fade 300 ms; 3D stamp framing uses the 2D box formula min(28vh, 40vw × vbH/vbW) — Claude
+- 2026-11-15 — P01d close: phone tier policy **not changed**: the owner's Mali-G615 is missing from detect-gpu 5.0.70's benchmarks → FALLBACK tier 1 → LOW; he approved what he saw. Moved to P08 (Later) — Claude
 - 2026-11-03 — `ProfileController` uses `$request->user('web')` — two guards make `user()` Admin|User for Larastan — Claude
 
 
@@ -185,12 +192,15 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 - P08 (from P01d r4): Option B — pre-rendered AVIF frame sequence for the S1 unboxing on MID/LOW, only if the real-phone intro misses 30 fps (plan in P01D-GATE §R4.3).
 - P08 (from P01d r4): remove or gate `?debug=1` HUD, `?perf=` flags, `routes/dev.php` telemetry before the night scene reaches the storefront (dev route is already local-only).
 - P03 (from P01d r4): `home_sections` types `night_story`, `night_collection` and `hero.settings.variant=night` per DOMAIN §1 mapping.
-- P04 (from P01d r4): the night lab's thumb bar links `/{locale}/cart` (no route yet) — wire to the cart sheet.
+- ~~P04 (from P01d r4): the night lab's thumb bar links `/{locale}/cart`~~ — the thumb-bar cart was removed at P01d close (header cart only).
+- P08 (from P01d phone run, 2026-11-14): the owner's phone (Mali-G615 MC6, Opera/Chromium 154, DPR 3) auto-detects **LOW** — G615 is not in detect-gpu 5.0.70's `m-mali.json` → FALLBACK tier 1. Options: newer benchmark data, or WebGL2 + FALLBACK + ≥ 8 cores → MID. Needs a MID run on that phone first (A/B + ×3 thermal were never measured on a 3D tier).
+- P08 (from P01d phone run): forced HIGH on that phone ran 27–40 fps, p95 60–95 ms, adaptive DPR 1.5 → 1, worst task 996 ms (LoAF 1 056 ms in night-scene at mount), ready 2.75 s — HIGH stays desktop-only; consider capping coarse-pointer devices at MID even when forced/auto-detected.
+- P08 (from P01d close, not done): old page's words lift + fade instead of the storyboard mask; phone back-scroll position; header "ع" language switch; small notes N-a (middot label wrap), N-c, N-e; the 3D stamp dims as the camera pulls back after the S0 hand-off (film lighting).
 
 ## Deviations from spec (must be approved)
 - P01b / Two Boxes — **approved by Ali 2026-11-03** (recorded in DESIGN.md §4/§9):
   - DESIGN §9 says a panel *widens* on hover/focus → built as a whole-panel link whose bottles lift (layout-stable, transform-only motion).
   - DESIGN §4 says mobile panels *stack* with the spine band between → built side by side with the spine band below, so products reach the first viewport at 390 (critic round 1).
-- P01c (pending ★ approval): LCP regression +14–21% (budget ≤ 10%) and mobile long tasks (budget none > 50 ms; baseline already had 2) — see "P01c budget results".
+- P01c (accepted with the owner's P01c/P01d approval 2026-11-15; P01d r4 night page beats the P01c LCP): LCP regression +14–21% (budget ≤ 10%) and mobile long tasks (budget none > 50 ms; baseline already had 2) — see "P01c budget results".
 - P01c: Motion AI Kit installed by hand instead of the interactive `npx motion-ai` (TTY required; free `motion` MCP only).
 - Linting: Vite+ (`vp check` = Oxlint + Oxfmt, type-aware) instead of ESLint; `npm run lint` → `vp check`, `npm run types` → `tsc --noEmit`. Approved by Ali 2026-11-03. Formatter ignores *.md, docs/, prompts/, .claude/, .ai/, boost.json.

@@ -1,0 +1,88 @@
+<?php
+
+use App\Actions\Dev\RecordPhonePerf;
+use Illuminate\Support\Facades\Route;
+
+/**
+ * @return array<string, mixed>
+ */
+function phonePerfSample(array $overrides = []): array
+{
+    $stats = ['frames' => 120, 'fps' => 58.2, 'p50' => 16.6, 'p95' => 21.0, 'max' => 34.0, 'js_p50' => 3.1, 'js_p95' => 6.0, 'long_tasks' => 0, 'long_max' => 0];
+
+    return array_replace([
+        'v' => 1,
+        'session' => 'abc123def4',
+        'kind' => 'summary',
+        'page' => '/ar/design-lab/night',
+        'tier' => 'mid',
+        'perf' => 'all',
+        'dpr' => 1.5,
+        'device_dpr' => 2.625,
+        'viewport' => ['w' => 412, 'h' => 915],
+        'gpu' => 'Mali-G68',
+        'ua' => 'Mozilla/5.0 (Linux; Android 14)',
+        't' => 5000,
+        'ready_ms' => 2100,
+        'startup_long_max' => 180,
+        'hidden' => false,
+        'window' => [...$stats, 'ticks' => 300, 'heap_mb' => 41.2],
+        'loaf' => [['dur' => 120.0, 'blocking' => 70.0, 'script' => '/build/assets/night-scene.js', 'invoker' => 'FrameRequestCallback']],
+    ], $overrides);
+}
+
+function postPhonePerf(mixed $test, array|string $body): mixed
+{
+    return $test->call('POST', '/__dev/phone-perf', [], [], [], ['CONTENT_TYPE' => 'text/plain'], is_string($body) ? $body : json_encode($body));
+}
+
+// The telemetry route is dev tooling: it must not exist in any other environment.
+test('the phone telemetry route does not exist outside the local environment', function () {
+    expect(app()->isLocal())->toBeFalse();
+
+    postPhonePerf($this, phonePerfSample())->assertNotFound();
+    expect(Route::has('dev.phone-perf'))->toBeFalse();
+});
+
+describe('in the local environment', function () {
+    beforeEach(function () {
+        $this->app->detectEnvironment(fn () => 'local');
+        Route::middleware('web')->group(base_path('routes/dev.php'));
+        $this->log = tempnam(sys_get_temp_dir(), 'phone-perf');
+        $this->app->instance(RecordPhonePerf::class, new RecordPhonePerf($this->log));
+    });
+
+    afterEach(fn () => @unlink($this->log));
+
+    test('a valid sample is appended as one JSON line', function () {
+        postPhonePerf($this, phonePerfSample())->assertNoContent();
+        postPhonePerf($this, phonePerfSample(['kind' => 'final']))->assertNoContent();
+
+        $lines = file($this->log, FILE_IGNORE_NEW_LINES);
+        expect($lines)->toHaveCount(2);
+        expect(json_decode($lines[0], true))->toMatchArray(['kind' => 'summary', 'tier' => 'mid', 'gpu' => 'Mali-G68']);
+    });
+
+    test('unknown keys are rejected at the top level and nested', function (array $sample) {
+        postPhonePerf($this, $sample)->assertStatus(302);
+        expect(filesize($this->log))->toBe(0);
+    })->with([
+        'top level' => [phonePerfSample(['extra' => 1])],
+        'nested' => [phonePerfSample(['viewport' => ['w' => 1, 'h' => 1, 'z' => 1]])],
+        'wrong type' => [phonePerfSample(['tier' => 'ultra'])],
+    ]);
+
+    test('a body that is not a JSON object, or too large, is refused', function () {
+        postPhonePerf($this, 'not json')->assertStatus(422);
+        postPhonePerf($this, '"a string"')->assertStatus(422);
+        postPhonePerf($this, str_repeat(' ', 17000))->assertStatus(413);
+        expect(filesize($this->log))->toBe(0);
+    });
+
+    test('it is rate limited', function () {
+        foreach (range(1, 60) as $i) {
+            postPhonePerf($this, phonePerfSample())->assertNoContent();
+        }
+        postPhonePerf($this, phonePerfSample())->assertTooManyRequests();
+    });
+});

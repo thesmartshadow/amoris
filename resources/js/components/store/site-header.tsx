@@ -107,7 +107,11 @@ export function SiteHeader({
             <Link
                 href={home}
                 aria-label={t('store.header.home')}
-                className={cn('px-4 text-foil-500', focus)}
+                // 44 px target (critic r4 D8: it was 63 × 32)
+                className={cn(
+                    'inline-grid min-h-11 place-items-center px-4 text-foil-500',
+                    focus,
+                )}
             >
                 {compact ? (
                     <Monogram title="" className="h-8 w-auto" />

@@ -27,6 +27,19 @@ This document turns the client spec into engineering decisions. When the spec is
 | `announcement` | stored in settings | |
 | `settings` | spatie/laravel-settings (StoreSettings, ContactSettings, PolicySettings, SeoSettings) | contact phones, socials, address, policies (json ar/en) |
 
+### `home_sections` ↔ the AMORIS Night scenes (P01d round 4 — documented now, implemented in P03/P08)
+Each cinematic scene is a home section the owner can show, hide and reorder like the spec §3 sections. New `type` values (added to the enum in P03):
+
+| `type` | Scene (STORYBOARD) | `settings` (json) | Hidden → |
+|---|---|---|---|
+| `hero` with `settings.variant = night` | S0 preloader + S1 unboxing + S2 two worlds (one block: the film hands off inside it) | `intro: full\|short\|off` (returning visitors always short), `world_order` follows locale | the static Two Boxes hero (`variant = two_boxes`) |
+| `night_story` | S3 scroll story (shoulder, base, notes) | `chapters: [shoulder, base, notes]` (owner can drop a chapter), `story_product_id` per gender (the notes come from that product) | nothing; S4 still works on its own |
+| `night_collection` | S4 plinths + two house cards | `products: [men_id, women_id]` (via `home_section_product`) | nothing |
+| `bestsellers` / `exclusive` / `new_arrivals` / `offers` | paper sections (spec §3) | as already defined | not rendered when empty (spec) |
+
+Rules: the default order is `hero (night) → bestsellers → night_story → night_collection → exclusive → new_arrivals → offers` so a spec §3 product section is one swipe after the hero (round-4 lab order). A night scene placed after a paper section resumes on the fixed canvas when its section enters. The pour (S2.P) is a transition, not a section. Scenes respect `experience.motion_level`, `enable_intro_animation` and `enable_3d_hero` (DOMAIN §9) exactly as in the lab; LOW / reduced render each scene's stills + DOM.
+
+
 ## 2. Order lifecycle
 
 ```

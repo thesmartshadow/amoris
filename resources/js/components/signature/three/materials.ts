@@ -117,11 +117,11 @@ export function ombreTexture(
 }
 
 /** Print on the front face: monogram + AMORIS ·FRAGRANCE· + EAU DE PARFUM / 50 ml 1.7 FL.OZ. (§1b positions). */
-export async function labelTexture(): Promise<CanvasTexture> {
+export async function labelTexture(scale = 1): Promise<CanvasTexture> {
     // the size line is set in Josefin Sans: wait for it, or the texture bakes a fallback font
     await document.fonts.load('400 40px "Josefin Sans"');
-    const W = 1024;
-    const H = 2048;
+    const W = 1024 * scale;
+    const H = 2048 * scale;
     const { el, ctx } = canvas(W, H);
     ctx.fillStyle = cssVar('--ivory-50');
 
@@ -132,14 +132,14 @@ export async function labelTexture(): Promise<CanvasTexture> {
         top: number,
     ) => {
         const [, , vw, vh] = viewBox.split(' ').map(Number);
-        const scale = width / vw;
+        const k = width / vw;
         ctx.save();
         ctx.translate((W - width) / 2, top);
-        ctx.scale(scale, scale);
+        ctx.scale(k, k);
         ctx.fill(new Path2D(d));
         ctx.restore();
 
-        return vh * scale;
+        return vh * k;
     };
     drawPath(monogram.d, monogram.viewBox, 0.3 * W, 0.115 * H);
     drawPath(wordmarkFragrance.d, wordmarkFragrance.viewBox, 0.56 * W, 0.3 * H);

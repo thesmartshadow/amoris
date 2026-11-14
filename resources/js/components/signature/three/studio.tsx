@@ -34,13 +34,14 @@ export function StudioEnvironment() {
     return null;
 }
 
-export function useLabel(): CanvasTexture | null {
+/** @param scale 1 = the 1024 × 2048 print; 0.5 for phones (night lab, round 4) */
+export function useLabel(scale = 1): CanvasTexture | null {
     const [label, setLabel] = useState<CanvasTexture | null>(null);
 
     useEffect(() => {
         let alive = true;
         let made: CanvasTexture | null = null;
-        void labelTexture().then((tex) => {
+        void labelTexture(scale).then((tex) => {
             made = tex;
             if (alive) {
                 setLabel(tex);
@@ -53,7 +54,7 @@ export function useLabel(): CanvasTexture | null {
             alive = false;
             made?.dispose();
         };
-    }, []);
+    }, [scale]);
 
     return label;
 }

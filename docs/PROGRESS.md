@@ -19,6 +19,7 @@
 | spatie translatable / medialibrary / permission / settings / backup | 6.15.0 / 11.23.11 / 8.3.2 / 3.10.0 / 10.3.3 |
 | nginx / Mailpit / Node (image) / Composer | 1.30.6 / 1.33.0 / 24.22.2 / 2.10.3 |
 | Motion / GSAP / @gsap/react / three / @react-three/fiber / drei / @types/three | 14.9.0 / 3.15.0 / 2.1.2 / 0.187.0 / 9.8.2 / 10.7.9 / 0.187.0 (installed P01c, exact) |
+| postprocessing / @react-three/postprocessing / lenis / detect-gpu | 6.39.6 / 3.2.2 / 1.3.27 / 5.0.70 (installed P01d, exact; drei 10.7.9 already present; three-custom-shader-material not installed — not needed so far) |
 | Agent skills (P01c) | greensock/gsap-skills @ `aed9cfd` (8 skills, `skills-lock.json`); Motion AI Kit 14.2.0 content (skill `motion`, agent `motion-reviewer`, MCP `motion` https://mcp.motion.dev) |
 
 ## Phase status
@@ -27,7 +28,8 @@
 | P00 Bootstrap & tooling | ✅ done (CI not run: no remote) | phase/00-bootstrap → main, tag p00-done | Opus 5.5 (session) | All gates green locally; SSR dev+prod; hooks proven (live block); MCP: Boost, shadcn, Chrome DevTools. |
 | P01a Brand foundation | ✅ done | phase/01a-brand → main, tag p01a-done | Opus 5.5 | design-critic APPROVE (round 3). Logo = **reconstruction — pending client vector** (LOGO-QUESTIONS.md). Fonts: Alexandria / Readex Pro / Josefin Sans caps / Alexandria tnum prices. |
 | P01b Design directions ★ | ✅ approved 2026-11-03 | phase/01b-design → main, tag p01b-done | Opus 5.5 | **The Two Boxes** approved by Ali; tokens + fonts frozen in DESIGN.md §2/§5; rejected directions' code removed (screenshots kept). |
-| P01c Signature experience ★ | ⏸ at the ★ gate (awaiting Ali) | phase/01c-signature (not merged) | Opus 5.5 | design-critic APPROVE (round 3, after 2 blocker fixes); budgets: LCP regression and mobile long tasks fail (see below); gate doc docs/design/P01C-GATE.md |
+| P01c Signature experience ★ | ✅ approved by the owner 2026-11-15 | phase/01c-signature → main (--no-ff), tag p01d-done | Opus 5.5 | design-critic APPROVE (round 3, after 2 blocker fixes); budgets: LCP regression and mobile long tasks fail (see below); gate doc docs/design/P01C-GATE.md |
+| P01d AMORIS Night ★ | ✅ approved by the owner 2026-11-15 (tested on his Android phone over Wi-Fi: smooth). Design FINAL; closing fixes without review rounds (P01D-GATE §Close) | phase/01d-night → main (--no-ff), tag p01d-done | Opus 5.5 | see docs/design/P01D-GATE.md §R4 + §Close |
 | P02 Domain & settings | ⬜ | | | |
 | P03 Admin | ⬜ | | | |
 | P04 Store shell | ⬜ | | | |
@@ -94,6 +96,37 @@
 - 2026-11-04 — P01c: perf measured on a prod build + SSR; LCP by median of 9 interleaved cold loads (tests/visual/p01c-lcp.spec.ts, CDP 4× CPU) because single traces of the same page varied 175–221 ms — Claude
 - 2026-11-04 — P01c mobile hero: **tap-to-expand** chosen (design-critic r1) — keeps the approved §4/§9 structure (boxes side by side, spine band with «للجنسين», header + cart on screen, products in the first viewport); both compact CTAs visible at rest. Option B (built, kept in the lab as `?mobile=snap`): stacked scroll-snap — needs a spine band between the boxes and scroll-padding-top for the header before it could ship — Claude, critic-reviewed
 - 2026-11-04 — P01c critic r1: intro rebuilt as the box (front face lockup drawn, side face wordmark, spine tuck slots, wine box, boxes slide apart); ombré mid/end stops opaque over paper (alpha stops greyed out); receding side never dims (AA); brand grids use one imagery style (3D stills only for the house line); card backdrop = shoulder band, not a pastel tile — Claude, critic-reviewed
+- 2026-11-04 — P01d: DESIGN.md §6 and §10 rewritten as "Cinematic rules" (rich authored choreography on brand surfaces, performance via HIGH/MID/LOW tiers); thesis "restraint" → "craft"; §3 bans all kept, with a paragraph on how they read for the cinematic layer (formed/labelled particles only, bloom only on 3D emissive light, no idle loops, Lenis = smoothing not scroll-jacking); §11 chunk budget 300 → 450 KB gz for 3D + post — Claude (brief)
+- 2026-11-04 — P01d: the brief's S4 "slow orbit" is scroll-driven (+ damped pointer), never an idle loop — resolves it against the §3 idle-rotation ban — Claude
+- 2026-11-04 — P01d: S0 preloader is a tiny raw-WebGL2 chunk (no three) so it can draw while the 3D chunk loads; its bloom is overlapping additive sprite halos, not a post pass — Claude
+- 2026-11-04 — P01d: detect-gpu benchmarks self-hosted in public/detect-gpu (copied from the package; `benchmarksURL: '/detect-gpu'`), so tier detection makes no third-party request — Claude
+- 2026-11-04 — P01d: agent `creative-director` (read-only, 7 axes 1–10, gate ≥ 8, names 3 weakest moments); design-critic keeps checking defects — Claude (brief)
+- 2026-11-04 — P01d: the lab page is `/{locale}/design-lab/night` with `/night/collection/{men|women}` for the pour transition (same Inertia page component, so the canvas persists) — Claude
+- 2026-11-04 — P01d: the ombré is a **coating** rigid in bottle space; the perfume is a separate, nearly clear mesh whose meniscus wobbles. Deviation from the brief's "inner liquid with ombré gradient" — a liquid cannot be dark on top and clear below, the photos show coated glass (creative-director r1) — Claude, director-reviewed
+- 2026-11-04 — P01d: creative-director runs on Opus (Fable 5.1 needs usage credits on this plan; agent file `model: opus`). The agent file was created mid-session, so reviews ran as a general-purpose agent that loads `.claude/agents/creative-director.md` verbatim — Claude
+- 2026-11-04 — P01d: tone mapping = Khronos Neutral (postprocessing ToneMapping) so the navy/wine field tokens stay exact below ~0.76 while glass highlights compress — Claude
+- 2026-11-04 — P01d: the S2 backdrop light is a real seamless-sweep mesh lit by spotlights, not a screen-space pool (§3 blob — creative-director r2 blocker) — Claude, director-reviewed
+- 2026-11-04 — P01d: one shared transmission buffer for both bottles, rendered by the scene at frame priority 0.75 (after all state updates, before post) and **cleared every frame** (the EffectComposer sets autoClear=false; without the clear the closed lid from t≈0 stayed in the buffer and the glass read as lacquer). No backside pass (storyboard deviation, cost) — Claude
+- 2026-11-04 — P01d: LCP element is the headline text, painted unmasked on the first frame under the S0 cover (Chrome ignores the full-viewport poster image as background-like); the first-visit film masks the words only once the cover is opaque; repeat visits keep the text and replay only the 3D part from the hinge — Claude
+- 2026-11-04 — P01d: the film's critical pre-paint CSS (cover, canvas fade) is inlined in app.blade.php for the night page only (a lazy CSS chunk applied too late: flash + LCP 412 ms) — Claude
+- 2026-11-04 — P01d: notes/plinths/pour programs precompiled with compileAsync after the bottles are ready (removed a 122 ms first-appearance hitch mid-scroll on HIGH) — Claude
+- 2026-11-04 — P01d: evidence videos are 60 fps-capable tab captures (getDisplayMedia + MediaRecorder in headed Chrome on the host GPU); Chrome launched with --disable-backgrounding-occluded-windows etc. (a new Wayland window otherwise rendered at ~37 fps); fps proof comes from in-page rAF timing and DevTools traces, not the videos — Claude
+- 2026-11-04 — P01d r4: phone measurement over Wi-Fi only (no USB/adb — Ali's hard rule after a USB crash): `scripts/design/lan-serve.sh` serves the prod build + SSR on 0.0.0.0:8080; the ?debug=1 HUD posts to `POST /__dev/phone-perf` (registered only when APP_ENV=local, throttle 60/min, strict schema with unknown-key rejection, text/plain so sendBeacon works without CSRF → CSRF middleware excluded on that one route) → `storage/logs/phone-perf.jsonl` — Claude
+- 2026-11-04 — P01d r4: firewall untouched — ufw/firewalld/nftables services inactive and Docker publishes 8080 on 0.0.0.0 itself; nothing to open — Claude
+- 2026-11-04 — P01d r4: hiding a group that holds lights recompiled every lit program (light count is part of the program key): box/plinth groups now hide everything except their lights (`setVisibleKeepLights`). Removed a 200 ms frame at the pour and 370 ms mid-scroll (4× CPU profile) — Claude
+- 2026-11-04 — P01d r4: shader warm-up compiles the whole scene with `compileAsync` while a 1×1 render target is bound (the composer/transmission/reflector draw into render targets = linear-output variant; compiling for the screen variant, as P01d did, compiled programs nobody used); R3F frameloop stays `never` until it resolves; mount staged over idle tasks; world env maps pre-filtered (PMREM) on their own idle tasks; notes mounted late — Claude
+- 2026-11-04 — P01d r4: drei `PerformanceMonitor`/`AdaptiveDpr` **not used**: PerformanceMonitor computes fps from the first frame of each window, so with `frameloop="demand"` every idle gap (and every capped 30 fps stretch) reads as a slow window and it always declines. Own `AdaptiveDpr` measures only continuous frames (< 40 ms apart), p75 > 20 ms → −0.25 DPR, three steady windows < 17.5 ms → +0.25, locks after 6 flips; cap 1.5 on phones — Claude
+- 2026-11-04 — P01d r4: frame cap = own scheduler (frameloop `never` + `advance()`), 60 fps for 2.5 s after any input, 30 fps otherwise, on phones and MID only (desktop HIGH uncapped) — Claude
+- 2026-11-04 — P01d r4: `@react-three/offscreen` **not adopted**: last stable 0.0.8 (May 2023) targets R3F 8, only 1.0.0-rc.1 since (Jan 2025); the scene reads the DOM in 17 places (token colours via getComputedStyle, document.fonts for the print texture, DOM labels anchored to projected points every frame, GSAP timelines writing the shared store) — each would need per-frame postMessage; iOS Safari 17 cannot be verified without a device (USB/remote debugging excluded); and the host profile shows JS per frame p95 ≤ 5 ms at 4× CPU, so the main thread is not the limit — Claude
+- 2026-11-04 — P01d r4: spec §3 store-readiness: the store header is fixed above the S0 cover, a paper bestsellers rail sits one swipe after the hero (the canvas continues behind it into S3), phone thumb bar after the hero; each scene's home_sections type documented in DOMAIN §1 (implemented P03/P08). Storyboard change (rail between S2 and S3) — Claude, reviewers informed
+- 2026-11-04 — P01d r4: S4 colour restored by standing the S2 sweep card + spot just behind each plinth (the coating is navy/wine on a navy/wine field: without light behind it, it vanished; the director's "refill" theory was checked — the coating was already full at S4, uDrain 0) — Claude
+- 2026-11-15 — P01d close: the phone thumb bar drops its cart (the fixed header's bag is the one cart; two bags read as two carts) — Claude
+- 2026-11-15 — P01d close: phone hero camera lifted 0.6 (pos y 1.2 → 1.8, target 1.0 → 1.6) so the bottles' floor meets the headlines (no empty band); checked 390×844, 406×736 (owner's phone) — Claude
+- 2026-11-15 — P01d close: anchored notes labels stand on the monogram frame's END side (left in AR, right in EN), away from the copy column; leader first in the row so it touches the anchor — Claude
+- 2026-11-15 — P01d close: S4 cards use a field-only gradient (no ivory foot): stretched 1.5× behind the plinth bottles the ivory band read as a bar beside each bottle. Option B (unbuilt): narrow S4 card (scale 0.8) with the ivory foot — Claude
+- 2026-11-15 — P01d close: thick base = an additive inner box (studio refracted × 0.16 + fresnel reflection × 0.35) on both tiers, so it reads as clear thick glass; a cavity-floor line was tried and dropped (it crossed the "50 ml" print) — Claude
+- 2026-11-15 — P01d close: S0 hand-off — head creeps 0.12/s between real loading steps (≤ halfway to the end), no hold after the stamp (150 → 0 ms), navy lifts first (150 ms), the 3D film starts 120 ms later (stamp registered under the filaments), filaments fade 300 ms; 3D stamp framing uses the 2D box formula min(28vh, 40vw × vbH/vbW) — Claude
+- 2026-11-15 — P01d close: phone tier policy **not changed**: the owner's Mali-G615 is missing from detect-gpu 5.0.70's benchmarks → FALLBACK tier 1 → LOW; he approved what he saw. Moved to P08 (Later) — Claude
 - 2026-11-03 — `ProfileController` uses `$request->user('web')` — two guards make `user()` Admin|User for Larastan — Claude
 
 
@@ -121,6 +154,11 @@ Why LCP/long tasks fail: first-paint layout of the bigger DOM (63 vs 41 ms layou
 - House bottle glass hue: the women's photo reads oxblood red (≈0°), our tokens are the packaging wine (magenta, ≈330°); men's photo navy is more saturated than --navy-900. Keep the packaging colours for the bottle, or give the glass its own tint tokens?
 - House bottle details: men's print colour (white/silver vs gold), exact dimensions (LOGO-QUESTIONS #17–18).
 
+- **AMORIS notes per scent (P01d, new):** the night lab shows top / heart / base notes for the two house bottles — the values are **lab placeholders** (no data sheet). Which notes does each AMORIS scent have?
+
+## P01d — gate summary
+See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, scores per round, decisions, one-more-round list.
+
 ## Later (noticed, belongs to a future phase)
 - Ali: install the TOOLING.md §2 plugins from inside Claude Code (`/plugin install ...`); run `claude-code-setup` once after P00 for suggestions.
 - Ali: approve the project MCP servers (laravel-boost, shadcn, chrome-devtools) the first time `claude` starts in this folder.
@@ -145,10 +183,24 @@ Why LCP/long tasks fail: first-paint layout of the bigger DOM (63 vs 41 ms layou
 - P08: THREE.Clock deprecation warning comes from @react-three/fiber 9.8.2 (upstream); re-check on the next R3F release.
 - P10: composer `setup`/`dev` scripts from the kit assume sqlite/host PHP; replace with Docker-based commands.
 
+- P08 (from P01d): remove or gate the lab hooks `window.__nightStore` / `window.__nightThree` / `window.__night` before the night scene reaches the storefront.
+- ~~P08 (from P01d): split the 647 ms first scene/shader compile at startup~~ — done in P01d r4 (warm-up + staged mount); remaining: post-processing programs link on the first frame (~120–150 ms on the 4× profile).
+- P08 (from P01d): verify MID on a real mid phone GPU (only a host-GPU phone profile so far); trace the full pour (no frame > 33 ms).
+- ~~P08 (from P01d): evidence capture crops the bottom ~9 %~~ — fixed in r4 (CDP screencast of the exact viewport).
+- P08 (from P01d): caustics, DOF, backside pass and the LOW "world open" stills are specified (DESIGN §10, storyboard) but not built.
+
+- P08 (from P01d r4): Option B — pre-rendered AVIF frame sequence for the S1 unboxing on MID/LOW, only if the real-phone intro misses 30 fps (plan in P01D-GATE §R4.3).
+- P08 (from P01d r4): remove or gate `?debug=1` HUD, `?perf=` flags, `routes/dev.php` telemetry before the night scene reaches the storefront (dev route is already local-only).
+- P03 (from P01d r4): `home_sections` types `night_story`, `night_collection` and `hero.settings.variant=night` per DOMAIN §1 mapping.
+- ~~P04 (from P01d r4): the night lab's thumb bar links `/{locale}/cart`~~ — the thumb-bar cart was removed at P01d close (header cart only).
+- P08 (from P01d phone run, 2026-11-14): the owner's phone (Mali-G615 MC6, Opera/Chromium 154, DPR 3) auto-detects **LOW** — G615 is not in detect-gpu 5.0.70's `m-mali.json` → FALLBACK tier 1. Options: newer benchmark data, or WebGL2 + FALLBACK + ≥ 8 cores → MID. Needs a MID run on that phone first (A/B + ×3 thermal were never measured on a 3D tier).
+- P08 (from P01d phone run): forced HIGH on that phone ran 27–40 fps, p95 60–95 ms, adaptive DPR 1.5 → 1, worst task 996 ms (LoAF 1 056 ms in night-scene at mount), ready 2.75 s — HIGH stays desktop-only; consider capping coarse-pointer devices at MID even when forced/auto-detected.
+- P08 (from P01d close, not done): old page's words lift + fade instead of the storyboard mask; phone back-scroll position; header "ع" language switch; small notes N-a (middot label wrap), N-c, N-e; the 3D stamp dims as the camera pulls back after the S0 hand-off (film lighting).
+
 ## Deviations from spec (must be approved)
 - P01b / Two Boxes — **approved by Ali 2026-11-03** (recorded in DESIGN.md §4/§9):
   - DESIGN §9 says a panel *widens* on hover/focus → built as a whole-panel link whose bottles lift (layout-stable, transform-only motion).
   - DESIGN §4 says mobile panels *stack* with the spine band between → built side by side with the spine band below, so products reach the first viewport at 390 (critic round 1).
-- P01c (pending ★ approval): LCP regression +14–21% (budget ≤ 10%) and mobile long tasks (budget none > 50 ms; baseline already had 2) — see "P01c budget results".
+- P01c (accepted with the owner's P01c/P01d approval 2026-11-15; P01d r4 night page beats the P01c LCP): LCP regression +14–21% (budget ≤ 10%) and mobile long tasks (budget none > 50 ms; baseline already had 2) — see "P01c budget results".
 - P01c: Motion AI Kit installed by hand instead of the interactive `npx motion-ai` (TTY required; free `motion` MCP only).
 - Linting: Vite+ (`vp check` = Oxlint + Oxfmt, type-aware) instead of ESLint; `npm run lint` → `vp check`, `npm run types` → `tsc --noEmit`. Approved by Ali 2026-11-03. Formatter ignores *.md, docs/, prompts/, .claude/, .ai/, boost.json.

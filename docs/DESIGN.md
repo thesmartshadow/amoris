@@ -1,6 +1,6 @@
 # AMORIS — Design language: "Foil & Fold" (ذهب وطيّ)
 
-**Thesis.** AMORIS already has a physical identity: a folded box in deep navy or wine, a fine diagonal pinstripe, copper-gold foil, a line-drawn double-"A" monogram in a hairline frame, and a dieline with measurements. The website is that box translated to a screen — flat deep fields, hairline gold rules, sharp corners, a spine, a frame. Luxury comes from **precision and restraint**, never from effects.
+**Thesis.** AMORIS already has a physical identity: a folded box in deep navy or wine, a fine diagonal pinstripe, copper-gold foil, a line-drawn double-"A" monogram in a hairline frame, and a dieline with measurements. The website is that box translated to a screen — flat deep fields, hairline gold rules, sharp corners, a spine, a frame. Luxury comes from **precision and craft**: effects are allowed when they are the packaging's own materials (glass, foil, card, ink) behaving truthfully in light — never decoration for its own sake. *(P01d: "restraint" was read as "do little"; it now means "nothing generic", see §6 and §10.)*
 
 Everything below derives from `docs/packaging-reference.png`. If a design decision cannot be traced to the packaging, the Arabic-first reading experience, or a usability need, it does not belong.
 
@@ -125,6 +125,7 @@ Utilities: `field-navy` / `field-wine` (pinstripe), `ombre` (the `--g-ombre` fie
 - Emoji, sparkle icons ✨, AI-star icons, stock 3D illustrations, floating particles.
 - Bounce/elastic/spring overshoot easing, perpetual looping animations (incl. idle 3D rotation), parallax on every section, scroll-jacking, pins longer than one viewport.
 - **Gradient carve-out (P01c):** the ombré (§1b) is the only allowed gradient — vertical, one gender colour to clear, built from the `--ombre-*` tokens, traced to the bottle. Plus the existing `--foil` material on small elements. No other gradients.
+- **How the cinematic layer (§6, §10) reads these bans (P01d) — none is lifted:** *floating particles* = ambient decorative specks; particles are allowed only when they **form a brand object** (the monogram filaments) or **carry labelled information** (the notes clouds) and come to rest. *Glow* = UI/text halos; bloom is allowed only on physically emissive light in the 3D scene (filaments, specular hot spots), high threshold, never on DOM. *Perpetual loops / idle 3D rotation* still banned: every camera move is driven by time-boxed choreography, scroll or pointer, and settles when input stops. *Scroll-jacking*: Lenis only smooths native scroll (position, keyboard, find-in-page, anchors stay native); the canvas is sticky, nothing is pinned for more than one viewport. *Parallax on every section*: depth comes from one real camera, not layered DOM parallax.
 - Default shadcn look (zinc, rounded-md, ring offsets) shipped as-is.
 - Hard-coded colors, physical `left/right/ml/mr` utilities.
 
@@ -163,12 +164,15 @@ Latin uses two families (Readex Pro, Josefin Sans); Arabic two (Alexandria, Read
   - Prices: tabular figures; digit style is a store setting (Latin vs Arabic-Indic, see DOMAIN §9).
   - Max 2 families per script; subset; preload only the 2 critical files.
 
-## 6. Shape, line and texture
-- Corners: 0. Inputs 2px max. Chips may be fully rectangular.
-- Hairlines (1px, foil or `--g-line`) define structure instead of shadows. Elevation only for overlays (drawer/dialog) with a single soft shadow.
-- **Frame**: the monogram's hairline rectangle becomes the product image frame and the focus ring motif (inset 1px foil outline).
-- **Dieline marks** (from the reference sheet's dimension lines): used for size display — the size selector shows each bottle size like a dimension annotation (`├── 100 ml ──┤`). Used sparingly also as crop ticks on hero corners. This is unique to AMORIS.
-- **Pinstripe** texture: CSS `repeating-linear-gradient` at `--stripe-angle`, 3–6% opacity, only on navy/wine fields. Never on ivory content areas, never animated continuously.
+## 6. Cinematic rules — shape, line, material (P01d; replaces "Shape, line and texture")
+The flat-UI rules stay; the 3D layer adds **materials**. Every material is a real AMORIS object (box card, foil, glass, liquid, gold, cap), lit like a product shoot.
+- **DOM shape (unchanged):** corners 0, inputs 2px max, chips rectangular. Hairlines (1px, foil or `--g-line`) instead of shadows; one soft shadow for overlays only. **Frame** = the monogram's hairline rectangle (image frame, focus ring). **Dieline marks** for sizes and hero crop ticks.
+- **Pinstripe:** on DOM fields a CSS `repeating-linear-gradient` at `--stripe-angle`, 3–6%, never animated. **In 3D it is a material, not a print:** a generated normal + roughness map on the box card, so the stripes catch a moving light (the light moves; the texture never scrolls).
+- **Foil:** DOM foil stays ≤ 5% of the viewport. In 3D foil is a metal (metalness 1, low roughness, foil tokens as base colour) that only flares when a light passes it — the foil spotlight, the lid stamp, the collar.
+- **Glass:** physically based transmission (ior ≈ 1.5, thickness from §1b, chromatic aberration ≤ 0.06), the ombré is a coating rigid in bottle space (the photos show coated glass), the perfume is its own nearly clear mesh whose meniscus moves; edges catch strip lights. No frosted/blurred UI glass (that is still glassmorphism, §3).
+- **Light:** a studio built from Lightformers (rectangles/rings, colours = tokens), never stock HDR files. Each gender world has its own environment: navy night (cool key, foil rim), wine dusk (warm key, ivory fill).
+- **Colour in shaders:** all colours enter as uniforms read from `tokens.css` at runtime (`getComputedStyle`), never as literals in TS/GLSL. Shaders live in `.glsl` files.
+- **Post:** selective bloom on emissive light only, subtle DOF on hero shots, film grain ≤ 4% luminance (one pass, static per frame, never "noise on everything"), vignette — all tier-gated, never on the DOM layer.
 
 ## 7. Color roles
 - Two surfaces: **fields** (navy/wine, dark, brand moments: header band, hero, section openers, footer, gender landing) and **paper** (ivory, all reading/shopping: grids, product details, cart, checkout, account).
@@ -195,15 +199,40 @@ Split field: navy panel (رجالي, start side) | spine | wine panel (نسائ�
 - The paper section below opens in the spine idiom (`02` index + monogram on a foil hairline) with one featured card and four cards — never an identical 4-up row.
 Rejected (screenshots kept in `docs/design/screens/p01b/`): Unfold (option B — its one-time cover could later be layered onto Two Boxes) and Monogram Object.
 
-## 10. Motion — the signature experience (P01c)
-One module (`resources/js/lib/motion/`): durations/easings mirror the tokens, `useMotionSafe()` combines `prefers-reduced-motion` with `experience.motion_level` (`full` / `reduced`) and the `enable_*` settings. Motion (`motion/react`) for interaction and layout, GSAP (+ ScrollTrigger, DrawSVG) for the intro timeline and scroll story; both code-split, client-only. No tween uses overshoot.
+## 10. Cinematic rules — motion and choreography (P01d; replaces the P01c "four moments" rule)
+Rich choreography is allowed and **expected** on brand surfaces (home, collection openers, the AMORIS house line). Performance is protected by **tiers**, not by doing less. The shop surfaces (catalog grid, cart, checkout, account) stay calm: fades/translates ≤ 12 px, `--dur-2`.
 
-Signature moments:
-1. **The unboxing intro** (first visit, once per session, ≤ 1.8 s, skippable by any input, `enable_intro_animation`): navy field → the monogram draws in foil (DrawSVG) → the box opens along the spine → the panels part into the Two Boxes → each bottle rises out of its box. The hero's text is painted underneath from the first frame (LCP never waits for the intro).
-2. **The Two Boxes interaction** (§9): widen to 62%, bottle turns + steps forward, one light sweep.
-3. **The scroll story** (ScrollTrigger, no scroll-jacking, no pin > 1 viewport): the spine line grows with page progress; section openers draw their dieline marks + index; product rows enter with a short stagger; one ombré **pour** — colour fills one section from the top like liquid, once.
-4. **The card**: ombré backdrop, foil sheen at 27° on hover/focus, image lift 1.03, quick-add reveal; **add-to-cart** flight to the bag + count tick; **card → product** shared-element transition.
-Everything else: opacity/translate ≤ 12px, `--dur-2`, `--ease-out`. Only `transform`, `opacity`, `clip-path`. `reduced` / OS reduced motion: no movement — fades ≤ `--dur-1` or nothing; the intro is skipped and the hero renders in its final state.
+**Principles**
+1. **One continuous film, not effects.** Every scene hands off to the next with a shared object (the monogram becomes the box stamp, the box opens into the bottles, a bottle carries the reader down the page, the seam becomes the pour). No hard cuts between scenes on HIGH/MID.
+2. **Timing is authored, in ms.** Each shot has a storyboarded duration and easing (`docs/design/STORYBOARD.md`); durations range from 120 ms (micro) to ~3 s (a camera move). Long moves use `--ease-inout` / expo-style in-out curves; reveals use `--ease-out`. **No overshoot, bounce or elastic** (§3) — weight comes from slow-in/slow-out and damping, never wobble of UI.
+3. **Camera is the protagonist.** Depth comes from a real camera (dolly, orbit, crane along a spline), not from DOM parallax layers. Camera moves are time-boxed (intro), scroll-scrubbed (story) or pointer-damped (interaction) and always settle — no idle loops.
+4. **Light reacts to the person.** The cursor (or device tilt on mobile, opt-in) is a light source: it moves the glass highlight and the foil flare. Damped, max ~15° of light travel; settles at rest.
+5. **Type moves like print.** Arabic headlines reveal **word by word** behind a mask (never split Arabic letters — joining must survive every frame); Latin may reveal per character. Variable-font weight may settle (e.g. 300 → 500) during the reveal. Text is real DOM, selectable, painted from the first frame for SSR/LCP and only *revealed* by masks.
+6. **Interruptible and skippable.** Any input skips the intro to its end state; scroll is never blocked; Escape/Tab always work. The page is fully usable before the film ends.
+7. **Liquid, not slime.** Wobble/seam/pour shaders are viscous and damped (high damping, low frequency); they come to rest within ~1.2 s.
+8. **Only compositor work in the DOM:** `transform`, `opacity`, `clip-path`, masks. Heavy work lives in WebGL. One exception: the hero headline's variable-font weight settle during its reveal (brief), with every word's width locked so it never shifts layout.
+
+**Tiers** (detected with `detect-gpu` + device signals, overridable by `?tier=`, dropped automatically on slow frames or context loss)
+| Tier | Who | What |
+|---|---|---|
+| HIGH | desktop dGPU/strong iGPU, ≥ 60 fps target | full transmission glass with backside pass, particles at full count, bloom + DOF + grain + vignette, contact shadows/reflective floor |
+
+_P01d as built (lab): no backside pass (one shared transmission buffer), no DOF, no drei Caustics — see docs/design/P01D-GATE.md §6b before building P08 from this table._
+| MID | good phones, weaker iGPU, ≥ 45 fps target | no transmission (env-map refraction), half-res post (bloom + vignette only), ¼ particles, baked shadow, DPR ≤ 1.5 |
+| LOW | weak devices, no WebGL2, Save-Data | no canvas: SSR AVIF stills from the same scene + CSS ombré + DOM motion (masks, fades) |
+| Reduced motion | OS setting or `experience.motion_level = reduced` | no camera moves, no scroll scrub, no intro; stills + text in their final state, fades ≤ `--dur-1` |
+
+Settings: `useMotionSafe()` combines `prefers-reduced-motion`, `experience.motion_level`, `enable_intro_animation`, `enable_3d_hero`; the dev panel keeps toggling them in the lab.
+
+**P01d final values (owner-approved 2026-11-15; changed at the close):**
+- S0 → S1 hand-off: the drawn head creeps 0.12/s between real loading steps (never past halfway to the end), stamp 300 ms, **no hold**; then the cover's navy lifts in 150 ms, the 3D film starts 120 ms later (the 3D stamp registered under the filaments, both boxes = min(28vh, 40vw × vbH/vbW)), and the filaments fade in 300 ms.
+- Phone hero (aspect < 0.8): camera at y 1.8 looking at y 1.6 (was 1.2 / 1.0), so the bottles' floor meets the headlines.
+- Notes labels (desktop, anchored) stand on the monogram frame's **end** side, away from the copy column; leader → term · value.
+- S4 lit cards: field colour only (no ivory foot); the ivory foot stays on the S2 card only.
+- Thick base (both tiers): an additive inner light — studio refracted × 0.16 + fresnel reflection × 0.35 — never a horizontal line across the print.
+- Phone thumb bar: the two shop entries only; the cart lives in the fixed header.
+
+P01c signature moments (Two Boxes widening, card sheen, add-to-cart flight, card → product transition) remain valid for the shop surfaces; on the home brand surface they are superseded by the P01d scenes.
 
 ## 11. 3D — the AMORIS bottle (P01c lab, integrated in P08; owner can disable)
 - **The object is the real AMORIS house bottle** (§1b) — replaces the abstract monogram object. Procedural, no GLB: rounded-box body in transmission glass with the vertical **ombré** tint, thick clear base, inner cavity, dip tube, polished gold collar, square cap (women matte black, men charcoal with wood grain), print as a texture drawn from our logo geometry.
@@ -211,6 +240,8 @@ Everything else: opacity/translate ≤ 12px, `--dur-2`, `--ease-out`. Only `tran
 - No idle loop: `frameloop="demand"`, frames only while something animates (interaction, intro, pointer response with damping).
 - Gate: ≥ 1024px, WebGL2, `hardwareConcurrency ≥ 4`, no reduced motion, no Save-Data, `enable_3d_hero`. Quality tiers: **high** (transmission glass), **low** (cheaper physical glass, no transmission pass). Else and on mobile: **AVIF stills rendered from the same scene** (front + ¾), also used as poster and for future AMORIS product cards.
 - ≤ **300KB gz** chunk, dynamic import after first paint, client-only, absent from the SSR bundle; DPR ≤ 1.5; paused off-screen; disposal + context-loss handling. LCP is never the canvas (the still is painted first).
+
+- **P01d update:** drei `MeshTransmissionMaterial` + Lightformer studio on HIGH; MID/LOW per §10 tiers. Chunk budget for 3D + post + particles **≤ 450 KB gz**, loaded after LCP; the SSR poster AVIF (rendered from the same scene) is the LCP and the canvas cross-fades in. `frameloop` runs only while a shot, scroll scrub or damped input is active, then returns to `demand`. The ≥ 1024px gate is replaced by the tier detection (MID runs on phones).
 
 ## 12. Imagery
 - **AMORIS house line (P01c):** product imagery comes from the 3D scene's AVIF stills until studio photos exist.

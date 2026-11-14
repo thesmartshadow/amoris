@@ -25,8 +25,17 @@ Route::prefix('{locale}')
             Route::get('design-lab/signature/product/{product}', fn (string $product) => Inertia::render('design-lab/signature-product', ['productId' => $product]))
                 ->whereAlphaNumeric('product')
                 ->name('design-lab.signature-product');
+            Route::inertia('design-lab/night', 'design-lab/night')->name('design-lab.night');
+            Route::get('design-lab/night/collection/{gender}', fn (string $gender) => Inertia::render('design-lab/night', ['collection' => $gender]))
+                ->whereIn('gender', ['men', 'women'])
+                ->name('design-lab.night-collection');
         }
     });
+
+// Dev-only tooling (phone telemetry for the night lab): never registered outside local.
+if (app()->isLocal()) {
+    require __DIR__.'/dev.php';
+}
 
 Route::middleware(['auth'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""P01c progress gallery: docs/design/progress/index.html (newest first).
+"""Design progress gallery (P01c, P01d): docs/design/progress/index.html (newest first).
 
 Usage: python3 -I scripts/design/progress.py "<caption>" <image> [<image> ...]
 Images are copied into docs/design/progress/ with a timestamp prefix; entries live in
@@ -18,7 +18,7 @@ DB = DIR / 'entries.json'
 
 PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AMORIS P01c progress</title>
+<title>AMORIS design progress</title>
 <style>
   body {{ margin: 0; background: #f6f1ea; color: #1b1a1f; font: 15px/1.5 system-ui, sans-serif; }}
   header {{ background: #162443; color: #f6f1ea; padding: 20px 24px; border-bottom: 1px solid #c8a588; }}
@@ -30,7 +30,7 @@ PAGE = """<!doctype html>
   .imgs a {{ display: block; }}
   .imgs img {{ max-height: 520px; max-width: 100%; border: 1px solid #d9cfc2; background: #fff; }}
 </style></head>
-<body><header><h1>AMORIS — P01c signature experience · progress (newest first)</h1></header>
+<body><header><h1>AMORIS — design progress (P01d AMORIS Night, then P01c) · newest first</h1></header>
 <main>{entries}</main></body></html>
 """
 

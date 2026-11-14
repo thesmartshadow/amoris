@@ -1,5 +1,47 @@
 [
   {
+    "time": "2026-11-04 18:12",
+    "caption": "P01d M5 — after build review round 2 (director 7/6/7/7/8/8/6, critic 7/10): re-rendered posters and chapter stills, gender-coded S4 cards, pour without a pop, LOW/reduced with chapter bands and a CSS-ombré collection header. Final round 3 running.",
+    "images": [
+      "20261104-181238-0-desktop-1440-ar-1s.png",
+      "20261104-181238-1-pour-desktop-1440-ar-100ms.png",
+      "20261104-181238-2-low-1440-ar-1s.png",
+      "20261104-181238-3-mobile-390-ar-mid-1s.png"
+    ]
+  },
+  {
+    "time": "2026-11-04 13:37",
+    "caption": "P01d M4 — full journeys on the real GPU (prod build): desktop AR/EN, mobile 390 MID, LOW, reduced motion — S0 → unboxing → seam → shoulder / base / notes as the double Λ → 13:3:13 plinths → pour → collection. Fixed: the shared transmission buffer was never cleared (EffectComposer autoClear off) and kept the closed lid, which read as lacquer glass. 1 s contact sheets.",
+    "images": [
+      "20261104-133744-0-desktop-1440-ar-1s.png",
+      "20261104-133744-1-mobile-390-ar-mid-1s.png",
+      "20261104-133744-2-low-1440-ar-1s.png",
+      "20261104-133744-3-reduced-1440-ar-1s.png"
+    ]
+  },
+  {
+    "time": "2026-11-04 12:54",
+    "caption": "P01d M3 — S2 rest after creative-director r3 (7/5/7/6/7/7/7): ombré now reads coating → clear, thick base bends a light line against a lit card, print no longer doubled by the transmission pass, words fade in with their masks (no orphan marks), Latin label added, parallel headline lines; pour + collection page wired.",
+    "images": [
+      "20261104-125406-0-p01d-m3-s2-rest-1440-ar.png"
+    ]
+  },
+  {
+    "time": "2026-11-04 12:45",
+    "caption": "P01d M2 — S0 preloader → S1 (real GPU, 60 fps-capable tab capture, one frame per 250 ms): foil filaments draw the monogram as the 3D chunk, fonts and first frame arrive (min 1.1 s), stamp, hand-off to the 3D foil stamp at the same size, unboxing, word-by-word headline.",
+    "images": [
+      "20261104-124559-0-p01d-m2-s0-s1-250ms.png"
+    ]
+  },
+  {
+    "time": "2026-11-04 09:12",
+    "caption": "P01d M1 — S1 unboxing + S2 rest on the real GPU (Radeon 780M, HIGH tier, headed Chrome): pinstripe lid with foil stamp, flaps hinge on the spine, bottles hinge up from their cradles, word-by-word headline, flaps hand over to the seam. Storyboard v3 after creative-director rounds 1–2 (REVISE 7/6/6/7/7/8/6 → 7/7/7/8/8/8/7).",
+    "images": [
+      "20261104-091203-0-p01d-m1-s1-unboxing-1440-ar.png",
+      "20261104-091203-1-p01d-m1-s2-rest-1440-ar.png"
+    ]
+  },
+  {
     "time": "2026-11-04 04:30",
     "caption": "Critic round 1 fixes — intro rebuilt as the box (front face framed lockup drawn in foil, side face wordmark, spine tuck slots, wine box, the boxes slide apart); opaque ombré stops (no grey band); receded side no longer dims (AA); mirrored copy; tap variant shows both CTAs; card band + quick add below on touch; sticky product CTA on phones; collar/caps/print/fade retuned.",
     "images": [

@@ -47,9 +47,13 @@ export function nameForTransition(el: HTMLElement | null, id: number): void {
 export function SignatureCard({
     product,
     featured = false,
+    wide = false,
 }: {
     product: ProductFixture | HouseFixture;
     featured?: boolean;
+    /** night lab rail (round 4d): spans two columns of a one-row rail but keeps the
+     *  siblings' frame height, bottle scale and text, so frames and brand baselines align */
+    wide?: boolean;
 }) {
     const t = useT();
     const { locale } = usePage().props;
@@ -74,7 +78,11 @@ export function SignatureCard({
             data-gender={product.gender}
             className={cn(
                 'group relative grid gap-3',
-                featured ? 'h-full grid-rows-[1fr_auto]' : 'content-start',
+                featured
+                    ? 'h-full grid-rows-[1fr_auto]'
+                    : wide
+                      ? 'content-start lg:h-full lg:grid-rows-[1fr_auto]'
+                      : 'content-start',
             )}
         >
             {/* frame + quick add: the bar slides up over the frame's base on hover devices,
@@ -85,7 +93,9 @@ export function SignatureCard({
                         'foil-sheen relative overflow-hidden border-t border-g-line bg-g-tint ombre-soft outline outline-1 -outline-offset-8 outline-g-line/50',
                         featured
                             ? 'aspect-4/5 lg:aspect-auto lg:min-h-0'
-                            : 'aspect-4/5',
+                            : wide
+                              ? 'aspect-4/5 lg:aspect-auto lg:h-full lg:min-h-0'
+                              : 'aspect-4/5',
                     )}
                 >
                     <div
@@ -96,7 +106,25 @@ export function SignatureCard({
                         )}
                         style={{ transformOrigin: 'bottom center' }}
                     >
-                        <div ref={morph} className="h-full">
+                        <div ref={morph} className="relative h-full">
+                            {house && (
+                                // the placeholders' floor ellipse (same token, opacity, size),
+                                // so every image source stands on the same floor (critic r4d)
+                                <svg
+                                    aria-hidden
+                                    viewBox="0 0 120 10"
+                                    className="absolute inset-x-0 -bottom-[2%] w-full text-g-field"
+                                >
+                                    <ellipse
+                                        cx="60"
+                                        cy="5"
+                                        rx="46"
+                                        ry="5"
+                                        fill="currentColor"
+                                        fillOpacity="0.14"
+                                    />
+                                </svg>
+                            )}
                             {house ? (
                                 <BottleStill
                                     side={product.gender}
@@ -104,7 +132,7 @@ export function SignatureCard({
                                     sizes={featured ? '320px' : '200px'}
                                     alt=""
                                     className={cn(
-                                        'h-full w-auto',
+                                        'relative h-full w-auto',
                                         !inStock && 'opacity-55',
                                     )}
                                 />

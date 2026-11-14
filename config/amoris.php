@@ -12,6 +12,13 @@ return [
     |
     */
 
+    /*
+    | Business timezone: the database and the app stay in UTC; dates shown to people and the
+    | order-number year use the store's local time.
+    */
+
+    'timezone' => env('STORE_TIMEZONE', 'Asia/Baghdad'),
+
     'owner' => [
         'name' => env('OWNER_NAME', 'Store Owner'),
         'email' => env('OWNER_EMAIL'),

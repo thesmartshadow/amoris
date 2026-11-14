@@ -19,7 +19,7 @@ class ProductFactory extends Factory
      */
     public function definition(): array
     {
-        $name = ucfirst(implode(' ', fake()->unique()->words(2)));
+        $name = ucfirst(fake()->unique()->word().' '.fake()->word());
 
         return [
             'brand_id' => Brand::factory(),

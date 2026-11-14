@@ -1,10 +1,11 @@
 <?php
 
+use App\Http\Controllers\Store\RedirectToDefaultLocale;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::redirect('/', '/'.config('app.locale'))->name('home');
+Route::get('/', RedirectToDefaultLocale::class)->name('home');
 
 Route::prefix('{locale}')
     ->where(['locale' => implode('|', config('app.supported_locales'))])

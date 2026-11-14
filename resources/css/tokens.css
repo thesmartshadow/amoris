@@ -44,6 +44,64 @@
     --stripe-angle: 27deg;
     --stripe-period: 7px;
     --stripe-opacity: 3.5%;
+    /* P01c — the ombré (DESIGN §1b): colour top → clear bottom, measured from the house bottles */
+    --ombre-start: 62%;
+    --ombre-mid: 73%;
+    --ombre-end: 86%;
+    /* opaque stops over paper (critic r1): an alpha fade over ivory greyed out into a fog band */
+    --ombre-men-mid: color-mix(in oklch, var(--navy-600) 58%, var(--ivory-50));
+    --ombre-men-end: color-mix(in oklch, var(--navy-600) 12%, var(--ivory-50));
+    --ombre-women-mid: color-mix(
+        in oklch,
+        var(--wine-600) 52%,
+        var(--ivory-50)
+    );
+    --ombre-women-end: color-mix(
+        in oklch,
+        var(--wine-600) 10%,
+        var(--ivory-50)
+    );
+    --ombre-unisex-mid: color-mix(
+        in oklch,
+        var(--ink-600) 55%,
+        var(--ivory-50)
+    );
+    --ombre-unisex-end: color-mix(
+        in oklch,
+        var(--ink-600) 10%,
+        var(--ivory-50)
+    );
+    --ombre-men: linear-gradient(
+        180deg,
+        var(--navy-950) 0%,
+        var(--navy-900) 30% var(--ombre-start),
+        var(--ombre-men-mid) var(--ombre-mid),
+        var(--ombre-men-end) var(--ombre-end),
+        var(--ivory-50)
+    );
+    --ombre-women: linear-gradient(
+        180deg,
+        var(--wine-950) 0%,
+        var(--wine-900) 30% var(--ombre-start),
+        var(--ombre-women-mid) var(--ombre-mid),
+        var(--ombre-women-end) var(--ombre-end),
+        var(--ivory-50)
+    );
+    --ombre-unisex: linear-gradient(
+        180deg,
+        var(--ink-900) 0% var(--ombre-start),
+        var(--ombre-unisex-mid) var(--ombre-mid),
+        var(--ombre-unisex-end) var(--ombre-end),
+        var(--ivory-50)
+    );
+    /* P01c — house bottle materials for the 3D scene (measured: collar median #f0bb7a lit,
+       women cap #3f3d43 lit, men cap #3d3e42 with grain up to #848891) */
+    --bottle-gold: #dca563;
+    /* men's glass body: the photo navy (#041b44 through glass) is more saturated than --navy-900 */
+    --bottle-glass-men: #0a2152;
+    --bottle-cap-women: #1d1c20;
+    --bottle-cap-men: #4a4e57; /* ← critic r1: photo mid-charcoal #575c67 */
+    --bottle-grain: #8e939c;
     /* motion */
     --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
     --dur-1: 180ms;
@@ -52,16 +110,46 @@
     --dur-4: 900ms;
 }
 [data-gender='men'] {
+    --g-ombre: var(--ombre-men);
+    /* card backdrop (P01c, critic r1): the pour as a short band at the frame's shoulder,
+       then the flat tint — not a pastel tile */
+    --g-ombre-soft: linear-gradient(
+        180deg,
+        var(--g-field) 0 48px,
+        color-mix(in oklch, var(--g-field) 55%, var(--g-tint)) 64px,
+        color-mix(in oklch, var(--g-field) 12%, var(--g-tint)) 104px,
+        var(--g-tint) 150px
+    );
     --g-field: var(--navy-900);
     --g-line: var(--navy-600);
     --g-tint: color-mix(in oklch, var(--navy-600) 12%, var(--ivory-50));
 }
 [data-gender='women'] {
+    --g-ombre: var(--ombre-women);
+    /* card backdrop (P01c, critic r1): the pour as a short band at the frame's shoulder,
+       then the flat tint — not a pastel tile */
+    --g-ombre-soft: linear-gradient(
+        180deg,
+        var(--g-field) 0 48px,
+        color-mix(in oklch, var(--g-field) 55%, var(--g-tint)) 64px,
+        color-mix(in oklch, var(--g-field) 12%, var(--g-tint)) 104px,
+        var(--g-tint) 150px
+    );
     --g-field: var(--wine-900);
     --g-line: var(--wine-600);
     --g-tint: color-mix(in oklch, var(--wine-900) 10%, var(--ivory-50));
 }
 [data-gender='unisex'] {
+    --g-ombre: var(--ombre-unisex);
+    /* card backdrop (P01c, critic r1): the pour as a short band at the frame's shoulder,
+       then the flat tint — not a pastel tile */
+    --g-ombre-soft: linear-gradient(
+        180deg,
+        var(--g-field) 0 48px,
+        color-mix(in oklch, var(--g-field) 55%, var(--g-tint)) 64px,
+        color-mix(in oklch, var(--g-field) 12%, var(--g-tint)) 104px,
+        var(--g-tint) 150px
+    );
     --g-field: var(--ink-900);
     --g-line: var(--foil-ink);
     --g-tint: color-mix(in oklch, var(--foil-500) 29%, var(--ivory-50));
@@ -121,6 +209,13 @@
         color-mix(in oklch, var(--ivory-50) var(--stripe-opacity), transparent)
             calc(var(--stripe-period) - 1px) var(--stripe-period)
     );
+}
+/* The ombré field (DESIGN §1b): the gender colour poured from the top, clear at the bottom. */
+@utility ombre {
+    background-image: var(--g-ombre);
+}
+@utility ombre-soft {
+    background-image: var(--g-ombre-soft);
 }
 /* Foil material for rules, frames, monogram, CTA fills — never body text, never on light for small text. */
 @utility foil {
@@ -207,4 +302,80 @@
     --text-3xl--line-height: 1.45;
     --text-4xl--line-height: 1.4;
     --text-5xl--line-height: 1.35;
+}
+
+/* P01c: card → product View Transitions (Inertia `viewTransition`): the named bottle
+   travels, the page crossfades. Reduced motion: no transition animation at all. */
+::view-transition-group(*) {
+    animation-duration: var(--dur-3);
+    animation-timing-function: var(--ease-inout);
+}
+/* the page fades out, then in, overlapping by half (no double exposure, no flash: the gap
+   is paper); the announcement bar and header stay put and above the travelling bottle */
+::view-transition {
+    background-color: var(--ivory-50);
+}
+::view-transition-old(root) {
+    animation: var(--dur-1) var(--ease-out) both vt-fade-out;
+}
+::view-transition-new(root) {
+    animation: var(--dur-2) var(--ease-out) calc(var(--dur-1) / 2) both
+        vt-fade-in;
+}
+::view-transition-group(site-header),
+::view-transition-old(site-header),
+::view-transition-new(site-header),
+::view-transition-group(site-announcement),
+::view-transition-old(site-announcement),
+::view-transition-new(site-announcement) {
+    animation: none;
+}
+::view-transition-group(site-header),
+::view-transition-group(site-announcement) {
+    z-index: 2;
+}
+@keyframes vt-fade-out {
+    to {
+        opacity: 0;
+    }
+}
+@keyframes vt-fade-in {
+    from {
+        opacity: 0;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none;
+    }
+}
+[data-motion='reduced'] .foil-sheen::after {
+    display: none;
+}
+@keyframes intro-failsafe {
+    to {
+        visibility: hidden;
+    }
+}
+/* the lab's live reduced-motion setting (useMotionSafe) reaches CSS too, not only the OS query */
+[data-motion='reduced'] *,
+[data-motion='reduced'] *::before,
+[data-motion='reduced'] *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+}
+:root[data-motion='reduced']::view-transition-group(*),
+:root[data-motion='reduced']::view-transition-old(*),
+:root[data-motion='reduced']::view-transition-new(*) {
+    animation: none;
+}
+/* cart count tick (header): the new number rises into place */
+@keyframes count-tick {
+    from {
+        transform: translateY(100%);
+        opacity: 0;
+    }
 }

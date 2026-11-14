@@ -3,9 +3,10 @@
 One phase = one Claude Code session (or a few), one branch `phase/NN-name`, merged only when its **Definition of Done** passes and `/code-review` findings are resolved. Prompts are in `prompts/`; model and effort for each are in `docs/TOOLING.md` and at the top of each prompt.
 
 ```
-P00 Bootstrap+tooling ─▶ P01a Brand foundation ─▶ P01b Design directions ★ ─▶ P02 Domain+settings
+P00 Bootstrap+tooling ─▶ P01a Brand foundation ─▶ P01b Design directions ★ ─▶ P01c Signature experience ★
+ ─▶ P02 Domain+settings
  ─▶ P03 Admin ─▶ P04 Store shell+home ─▶ P05 Catalog+product ─▶ P06 Accounts ─▶ P07 Cart+checkout ★
- ─▶ P08 Motion+3D ─▶ P09 Hardening ─▶ P10 E2E+launch
+ ─▶ P08 Integrate+harden P01c ─▶ P09 Hardening ─▶ P10 E2E+launch
 ★ = hard gate (human approval)     ◆ Photo gate: when real product photos arrive, re-run P01b card screenshots (any phase)
 ```
 
@@ -29,6 +30,13 @@ P00 Bootstrap+tooling ─▶ P01a Brand foundation ─▶ P01b Design directions
 - Playwright screenshots (390×844, 1440×900, AR/EN, reduced motion) → `docs/design/screens/`.
 - `design-critic` review loop until APPROVE; owner chooses a direction.
 **DoD:** owner approval recorded; fonts and tokens frozen in DESIGN.md; design-guard clean. No storefront pages before this.
+
+## P01c — Signature experience (motion + 3D) ★
+- New reference: the AMORIS house bottles (`docs/brand/bottles/`). Measure them (script), write the bottle spec + the **ombré** motif into DESIGN.md.
+- `/design-lab/signature` (local only, AR + EN, desktop + mobile): procedural R3F bottles (+ AVIF stills), the unboxing intro, widening Two Boxes hero with ombré panels, scroll story (ScrollTrigger, no scroll-jacking), product card motion + add-to-cart flight + card → product transition, live dev toggles for the `experience.*` settings.
+- Budgets (DevTools, 4× CPU): LCP never the canvas and ≤ +10% vs the P01b lab baseline, CLS < 0.05, INP < 200ms, 60fps hero on desktop, 3D chunk ≤ 300KB gz and absent from SSR, motion libs code-split.
+- Evidence: progress gallery `docs/design/progress/`, Playwright videos `docs/design/videos/`, `design-critic` loop (≤ 3 rounds).
+**DoD:** critic APPROVE, budget table, owner approval at the ★ gate. Lab only — the storefront integration is P08.
 
 ## P02 — Domain, data and settings
 - Migrations/models/enums/policies per DOMAIN.md §1–§3; `pg_trgm` + normalizer; order state machine; PostgreSQL order-number sequence.
@@ -58,9 +66,9 @@ P00 Bootstrap+tooling ─▶ P01a Brand foundation ─▶ P01b Design directions
 - Cart, checkout (auth), `PlaceOrder`, `ConfirmOrder` (handles `on_confirm` stock mode), `CancelOrder`, delivery fee modes, idempotency, emails after commit.
 **DoD:** all DOMAIN.md §3–§4 tests incl. real concurrency, both stock modes, settings changed mid-life don't affect existing orders; `security-auditor` pass; human diff review.
 
-## P08 — Motion and 3D
-- Motion system + four signature moments; 3D monogram hero with gates and fallback; settings toggles respected.
-**DoD:** LCP within +10% of P04 baseline, CLS < 0.05, 3D chunk ≤ 250KB gz, not in SSR bundle; reduced-motion + mobile fallback proven; `design-critic` pass.
+## P08 — Integrate + harden P01c
+- Move the P01c lab work (motion module, intro, hero, scroll story, card motion, 3D bottles) into the real storefront pages; wire the dev toggles to the real `experience.*` settings (P02); real product images instead of stills where they exist.
+**DoD:** LCP within +10% of P04 baseline, CLS < 0.05, INP < 200ms, 3D chunk ≤ 300KB gz, not in SSR bundle; reduced-motion + mobile fallback proven; `design-critic` pass.
 
 ## P09 — SEO, performance, accessibility, security
 - Audit first (findings list), then fixes. Sitemap/hreflang/JSON-LD, caching, images, axe AR/EN, keyboard checkout, CSP/headers/rate limits/uploads/audits.

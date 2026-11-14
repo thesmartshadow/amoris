@@ -1,0 +1,170 @@
+{
+  "women": {
+    "photo": "docs/brand/bottles/amoris-bottle-women.jpg",
+    "body_px": [
+      288,
+      575
+    ],
+    "body_h_over_w": 1.997,
+    "corner_radius_over_w": 0.02,
+    "base_thickness_over_h": 0.207,
+    "side_wall_over_w": 0.148,
+    "collar": {
+      "w_over_body_w": 0.431,
+      "h_over_body_h": 0.09
+    },
+    "cap": {
+      "w_over_body_w": 0.889,
+      "h_over_body_h": 0.221
+    },
+    "total_h_over_body_w": 2.635,
+    "ombre": {
+      "top_color_through_glass": "#3d0102",
+      "fade_start": 0.69,
+      "fade_mid": 0.779,
+      "fade_end": 0.901,
+      "saturation_plateau_clear": [
+        0.98,
+        0.5
+      ]
+    },
+    "print": {
+      "mono": {
+        "cx": 0.524,
+        "top": 0.12,
+        "width": 0.299,
+        "height": 0.155
+      },
+      "wordmark": {
+        "cx": 0.524,
+        "top": 0.31,
+        "width": 0.562,
+        "height": 0.047
+      },
+      "fragrance": {
+        "cx": 0.514,
+        "top": 0.374,
+        "width": 0.507,
+        "height": 0.03
+      },
+      "edp": {
+        "cx": 0.514,
+        "top": 0.79,
+        "width": 0.375,
+        "height": 0.028
+      },
+      "ml": {
+        "cx": 0.512,
+        "top": 0.83,
+        "width": 0.344,
+        "height": 0.028
+      }
+    },
+    "print_color_measured": "#f4c9b2",
+    "edges_px": {
+      "cap": [
+        185,
+        441,
+        152,
+        279
+      ],
+      "collar": [
+        247,
+        371,
+        279,
+        331
+      ],
+      "body": [
+        164,
+        452,
+        336,
+        911
+      ],
+      "cavity_floor_y": 792
+    }
+  },
+  "men": {
+    "photo": "docs/brand/bottles/amoris-bottle-men.jpg",
+    "body_px": [
+      342,
+      669
+    ],
+    "body_h_over_w": 1.956,
+    "corner_radius_over_w": 0.02,
+    "base_thickness_over_h": 0.205,
+    "side_wall_over_w": 0.152,
+    "collar": {
+      "w_over_body_w": 0.345,
+      "h_over_body_h": 0.097
+    },
+    "cap": {
+      "w_over_body_w": 0.86,
+      "h_over_body_h": 0.297
+    },
+    "total_h_over_body_w": 2.538,
+    "ombre": {
+      "top_color_through_glass": "#05123b",
+      "fade_start": 0.559,
+      "fade_mid": 0.679,
+      "fade_end": 0.818,
+      "saturation_plateau_clear": [
+        0.92,
+        0.2
+      ]
+    },
+    "print": {
+      "mono": {
+        "cx": 0.478,
+        "top": 0.108,
+        "width": 0.284,
+        "height": 0.139
+      },
+      "wordmark": {
+        "cx": 0.478,
+        "top": 0.284,
+        "width": 0.541,
+        "height": 0.043
+      },
+      "fragrance": {
+        "cx": 0.475,
+        "top": 0.347,
+        "width": 0.5,
+        "height": 0.022
+      },
+      "edp": {
+        "cx": 0.477,
+        "top": 0.758,
+        "width": 0.398,
+        "height": 0.021
+      },
+      "ml": {
+        "cx": 0.493,
+        "top": 0.797,
+        "width": 0.348,
+        "height": 0.021
+      }
+    },
+    "print_color_measured": "#e3ebf3",
+    "edges_px": {
+      "cap": [
+        158,
+        452,
+        54,
+        253
+      ],
+      "collar": [
+        264,
+        382,
+        191,
+        256
+      ],
+      "body": [
+        149,
+        491,
+        253,
+        922
+      ],
+      "cavity_floor_y": 785
+    }
+  }
+}

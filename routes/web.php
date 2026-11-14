@@ -21,6 +21,10 @@ Route::prefix('{locale}')
                 ->whereIn('direction', ['two-boxes'])
                 ->name('design-lab.direction');
             Route::inertia('design-lab/components', 'design-lab/components')->name('design-lab.components');
+            Route::inertia('design-lab/signature', 'design-lab/signature')->name('design-lab.signature');
+            Route::get('design-lab/signature/product/{product}', fn (string $product) => Inertia::render('design-lab/signature-product', ['productId' => $product]))
+                ->whereAlphaNumeric('product')
+                ->name('design-lab.signature-product');
         }
     });
 

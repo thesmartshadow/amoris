@@ -20,15 +20,19 @@ function IconAction({
     label,
     href,
     children,
+    cartTarget = false,
 }: {
     label: string;
     href: string;
     children: ReactNode;
+    /** the add-to-cart flight lands here (P01c) */
+    cartTarget?: boolean;
 }) {
     return (
         <Link
             href={href}
             aria-label={label}
+            data-cart-target={cartTarget ? '' : undefined}
             className={cn(
                 'relative grid min-h-11 min-w-11 place-items-center px-1 text-ivory-50 hover:text-foil-500',
                 focus,
@@ -61,7 +65,7 @@ export function SiteHeader({
     return (
         <header
             className={cn(
-                'grid grid-cols-[1fr_auto_1fr] items-center field-navy px-2 text-ivory-50 lg:px-8',
+                'grid grid-cols-[1fr_auto_1fr] items-center field-navy px-2 text-ivory-50 [view-transition-name:site-header] lg:px-8',
                 compact ? 'min-h-14' : 'min-h-14 lg:min-h-20',
             )}
         >
@@ -159,16 +163,23 @@ export function SiteHeader({
                 <IconAction
                     label={t('store.header.cart_count', { count: cartCount })}
                     href={`${home}#cart`}
+                    cartTarget
                 >
-                    {/* the count sits beside the bag, never on it */}
+                    {/* the count sits beside the bag, never on it; it ticks up when it changes */}
                     <span className="flex items-center gap-1">
                         <ShoppingBagIcon className="size-5" />
                         {cartCount > 0 && (
                             <span
                                 aria-hidden="true"
-                                className="price text-xs text-foil-500"
+                                className="relative inline-grid h-4 overflow-hidden"
                             >
-                                {cartCount}
+                                {/* keyed: each new count rises into place (CSS, keeps Motion out of the shared header) */}
+                                <span
+                                    key={cartCount}
+                                    className="animate-[count-tick_var(--dur-2)_var(--ease-out)] price text-xs leading-4 text-foil-500 motion-reduce:animate-none"
+                                >
+                                    {cartCount}
+                                </span>
                             </span>
                         )}
                     </span>

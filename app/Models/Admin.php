@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Spatie\Permission\Traits\HasRoles;
 
 /**
  * Store staff and owner accounts. Separate table and `admin` guard: a customer
@@ -32,7 +33,10 @@ use Illuminate\Support\Carbon;
 class Admin extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<AdminFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, HasRoles, Notifiable;
+
+    /** Spatie permissions live on the `admin` guard. */
+    protected string $guard_name = 'admin';
 
     public function canAccessPanel(Panel $panel): bool
     {

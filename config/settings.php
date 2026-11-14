@@ -75,7 +75,7 @@ return [
          * When enabled, uses Laravel's memoized cache driver (requires Laravel 12.9+)
          * to keep resolved values in memory during a single request.
          */
-        'memo' => env('SETTINGS_CACHE_MEMO', true),
+        'memo' => env('SETTINGS_CACHE_MEMO', false),
     ],
 
     /*

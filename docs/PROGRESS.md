@@ -140,6 +140,7 @@
 - 2026-11-15 — P02: empty user carts pruned after 1 day (not immediately) so an add-to-cart in flight never races the prune; cart items touch their cart — Claude
 - 2026-11-15 — P02: sample catalog uses fictional houses + AMORIS (no real third-party products with invented notes); local/testing only — Claude
 - 2026-11-15 — P02: Iraq seeded with 19 governorates (Halabja included), fees null (= by phone) until the owner sets them — Claude
+- 2026-11-15 — P02 /code-review (high): fixed self-edit of admin accounts (policy + owner hard deny), settings memo off by default (queue workers must see owner changes), audit rows written only after a successful save, null section settings → {}, search_text rebuilt only when indexed attributes change. Kept: hand-written migrations/policies (artisan stubs would be fully replaced) and the standard Laravel folders app/Observers, app/Listeners, app/Policies, app/Settings — Claude
 - 2026-11-03 — `ProfileController` uses `$request->user('web')` — two guards make `user()` Admin|User for Larastan — Claude
 
 
@@ -222,6 +223,9 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 - P06 (from P02): phone form rule via `App\Domain\Phone\IraqiPhone` (models already normalize; DB CHECK rejects the rest).
 - P07 (from P02): PlaceOrder/ConfirmOrder/CancelOrder use `StockLedger::apply()` with the order (locks in id order); order number via `OrderNumberGenerator::next()` inside the placement transaction; snapshot customer_name/email.
 - P10 (from P02): deploy runs `php artisan settings:clear-cache` after settings migrations (settings cache is on); scheduler must run for the daily cart prune.
+- P03 (from P02 review): settings page warns when `orders.notification_emails` is empty (OWNER_EMAIL unset at migration time → no new-order emails).
+- P03 (from P02 review): admins edit their own name/password on a profile page; the Admin resource cannot edit/delete the signed-in account (policy + owner bypass hard deny).
+- P10 (from P02 review): bulk imports/updates through the query builder must call `ProductSearchIndexer::reindex()` (search_text is observer-maintained; price_from/in_stock are trigger-maintained).
 - P10: composer `setup`/`dev` scripts from the kit assume sqlite/host PHP; replace with Docker-based commands.
 
 - P08 (from P01d): remove or gate the lab hooks `window.__nightStore` / `window.__nightThree` / `window.__night` before the night scene reaches the storefront.

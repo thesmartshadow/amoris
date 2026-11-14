@@ -9,8 +9,9 @@ use App\Models\User;
 use App\Policies\Concerns\AuthorizesAdmins;
 
 /**
- * Admin accounts and their permissions. Nobody can delete or demote the account they are signed
- * in with, and only an owner edits an owner.
+ * Admin accounts and their permissions. Nobody edits (role, permissions, activity) or deletes the
+ * account they are signed in with — own name/password belong to a separate profile page — and only
+ * an owner edits an owner.
  */
 class AdminPolicy
 {
@@ -33,7 +34,9 @@ class AdminPolicy
 
     public function update(User|Admin $actor, Admin $admin): bool
     {
-        return $admin->role !== AdminRole::Owner && $this->adminMay($actor, AdminPermission::AdminsManage);
+        return $admin->role !== AdminRole::Owner
+            && $actor->isNot($admin)
+            && $this->adminMay($actor, AdminPermission::AdminsManage);
     }
 
     public function delete(User|Admin $actor, Admin $admin): bool

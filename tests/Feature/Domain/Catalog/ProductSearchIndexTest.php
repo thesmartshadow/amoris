@@ -41,3 +41,12 @@ it('finds a product by a differently spelled Arabic query through the trigram in
     expect($found)->toHaveCount(1)
         ->and($found->first()?->getTranslation('name', 'en'))->toBe('Arab Princess');
 });
+
+it('does not rebuild the index when only a flag changes', function () {
+    $product = Product::factory()->create();
+    Product::query()->whereKey($product->id)->update(['search_text' => 'sentinel']);
+
+    $product->refresh()->update(['is_bestseller' => true]);
+
+    expect($product->refresh()->search_text)->toBe('sentinel');
+});

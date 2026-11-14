@@ -51,7 +51,7 @@ class HomeSection extends Model
     {
         return Attribute::make(
             get: fn (?string $value): array => is_string($value) && is_array($decoded = json_decode($value, true)) ? $decoded : [],
-            set: fn (array $value): string => json_encode($value === [] ? new stdClass : $value, JSON_THROW_ON_ERROR),
+            set: fn (?array $value): string => json_encode($value === null || $value === [] ? new stdClass : $value, JSON_THROW_ON_ERROR),
         );
     }
 

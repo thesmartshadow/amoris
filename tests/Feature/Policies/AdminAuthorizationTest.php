@@ -78,10 +78,18 @@ test('nobody deletes an order, not even the owner', function (string $ability) {
     expect(Gate::forUser($owner)->denies($ability, Order::factory()->create()))->toBeTrue();
 })->with(['delete', 'forceDelete', 'restore']);
 
-test('the owner cannot delete their own account', function () {
+test('the owner cannot edit or delete their own admin account', function (string $ability) {
     $owner = Admin::factory()->create(['role' => AdminRole::Owner]);
 
-    expect(Gate::forUser($owner)->denies('delete', $owner))->toBeTrue();
+    expect(Gate::forUser($owner)->denies($ability, $owner))->toBeTrue();
+})->with(['update', 'delete']);
+
+test('an admin manager cannot edit their own account or permissions', function () {
+    $manager = staffMember();
+    $manager->givePermissionTo(AdminPermission::AdminsManage->value);
+
+    expect(Gate::forUser($manager->fresh())->denies('update', $manager))->toBeTrue()
+        ->and(Gate::forUser($manager->fresh())->allows('update', staffMember()))->toBeTrue();
 });
 
 test('a deactivated admin is denied everything, owner included', function (AdminRole $role) {

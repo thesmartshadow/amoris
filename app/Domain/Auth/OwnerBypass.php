@@ -8,7 +8,7 @@ use App\Models\Order;
 
 /**
  * Gate::before rule: inactive admins are denied everything; the owner is allowed everything except
- * a few abilities no one may use (deleting orders, deleting their own account). Returning null hands
+ * a few abilities no one may use (deleting orders, editing or deleting their own admin account). Returning null hands
  * the decision to the policy.
  */
 final class OwnerBypass
@@ -45,6 +45,6 @@ final class OwnerBypass
             return true;
         }
 
-        return $ability === 'delete' && $subject instanceof Admin && $subject->is($actor);
+        return in_array($ability, ['update', 'delete'], true) && $subject instanceof Admin && $subject->is($actor);
     }
 }

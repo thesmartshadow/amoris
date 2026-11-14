@@ -23,6 +23,7 @@ use App\Settings\StoreSettings;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Spatie\LaravelSettings\Events\SavingSettings;
+use Spatie\LaravelSettings\Events\SettingsSaved;
 use Spatie\LaravelSettings\Settings;
 
 /**
@@ -120,8 +121,18 @@ it('audits nested values such as the announcement object', function () {
 it('compares against the stored values when the saving event carries no originals', function () {
     $settings = app(OrderSettings::class);
 
-    (new AuditSettingsChanges)->handle(new SavingSettings(new Collection(['number_prefix' => 'AMR', 'padding' => 6]), null, $settings));
+    $listener = new AuditSettingsChanges;
+    $listener->handleSaving(new SavingSettings(new Collection(['number_prefix' => 'AMR', 'padding' => 6]), null, $settings));
+    $listener->handleSaved(new SettingsSaved($settings));
 
     expect(SettingsAudit::query()->sole())
         ->only(['name', 'old_value', 'new_value'])->toBe(['name' => 'number_prefix', 'old_value' => 'AM', 'new_value' => 'AMR']);
+});
+
+it('writes no audit row when the save never completes', function () {
+    $settings = app(OrderSettings::class);
+
+    app(AuditSettingsChanges::class)->handleSaving(new SavingSettings(new Collection(['number_prefix' => 'AMR']), null, $settings));
+
+    expect(SettingsAudit::query()->count())->toBe(0);
 });

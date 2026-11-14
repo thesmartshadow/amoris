@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Domain\Auth\OwnerBypass;
+use App\Listeners\AuditSettingsChanges;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Holds the diff between SavingSettings and SettingsSaved.
+        $this->app->singleton(AuditSettingsChanges::class);
     }
 
     /**

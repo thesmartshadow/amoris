@@ -132,6 +132,15 @@ test('each night scene exists at most once on the home page', function (HomeSect
         ->toThrow(QueryException::class, 'home_sections_one_per_scene');
 })->with([HomeSectionType::Hero, HomeSectionType::NightStory, HomeSectionType::NightCollection]);
 
+test('a cleared section settings value is stored as an empty object', function () {
+    $section = HomeSection::factory()->create(['settings' => ['source' => 'flag']]);
+
+    $section->update(['settings' => null]);
+
+    expect($section->refresh()->settings)->toBe([])
+        ->and(DB::table('home_sections')->where('id', $section->id)->value('settings'))->toBe('{}');
+});
+
 test('ordinary product sections may repeat', function () {
     HomeSection::factory()->ofType(HomeSectionType::CustomProducts)->count(2)->create();
 

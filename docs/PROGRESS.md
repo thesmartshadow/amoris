@@ -30,7 +30,7 @@
 | P01b Design directions ★ | ✅ approved 2026-11-03 | phase/01b-design → main, tag p01b-done | Opus 5.5 | **The Two Boxes** approved by Ali; tokens + fonts frozen in DESIGN.md §2/§5; rejected directions' code removed (screenshots kept). |
 | P01c Signature experience ★ | ✅ approved by the owner 2026-11-15 | phase/01c-signature → main (--no-ff), tag p01d-done | Opus 5.5 | design-critic APPROVE (round 3, after 2 blocker fixes); budgets: LCP regression and mobile long tasks fail (see below); gate doc docs/design/P01C-GATE.md |
 | P01d AMORIS Night ★ | ✅ approved by the owner 2026-11-15 (tested on his Android phone over Wi-Fi: smooth). Design FINAL; closing fixes without review rounds (P01D-GATE §Close) | phase/01d-night → main (--no-ff), tag p01d-done | Opus 5.5 | see docs/design/P01D-GATE.md §R4 + §Close |
-| P02 Domain & settings | ⬜ | | | |
+| P02 Domain & settings | ✅ done 2026-11-15 | phase/02-domain-settings → main (--no-ff), tag p02-done | Opus 5.5 | schema plan approved by Ali; Pest 353 ✓ (3 skipped, pre-existing), PHPStan/Pint/lint/types/build ✓, Playwright smoke 5 ✓; /code-review (high) + security-auditor findings fixed or moved to Later; composer audit needs Ali |
 | P03 Admin | ⬜ | | | |
 | P04 Store shell | ⬜ | | | |
 | P05 Catalog | ⬜ | | | |

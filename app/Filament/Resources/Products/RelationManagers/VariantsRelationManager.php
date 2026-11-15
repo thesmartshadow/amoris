@@ -14,6 +14,7 @@ use App\Models\ProductVariant;
 use App\Models\StockMovement;
 use App\Settings\CommerceSettings;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -110,7 +111,7 @@ class VariantsRelationManager extends RelationManager
             ->pluralModelLabel(__('admin.variants.plural'))
             ->recordTitleAttribute('sku')
             ->columns([
-                TextColumn::make('size_ml')->label(__('admin.variants.size_ml'))->suffix(' ml'),
+                TextColumn::make('size_ml')->label(__('admin.variants.size_ml'))->suffix(' '.__('admin.units.ml')),
                 TextColumn::make('sku')->label(__('admin.variants.sku'))->searchable()->copyable(),
                 TextColumn::make('price')->label(__('admin.variants.price'))->numeric(),
                 TextColumn::make('compare_at_price')->label(__('admin.variants.compare_at_price'))->numeric()->placeholder('—'),
@@ -126,32 +127,34 @@ class VariantsRelationManager extends RelationManager
             ])
             ->recordActions([
                 $this->adjustStockAction(),
-                Action::make('history')
-                    ->label(__('admin.stock.history'))
-                    ->icon(Heroicon::OutlinedClock)
-                    ->color('gray')
-                    ->modalSubmitAction(false)
-                    ->modalCancelActionLabel(__('filament-actions::modal.actions.close.label'))
-                    ->modalHeading(fn (ProductVariant $record): string => __('admin.stock.history').' — '.$record->sku)
-                    ->modalContent(fn (ProductVariant $record): View => view('filament.stock.history', [
-                        'movements' => StockMovement::query()->with(['admin', 'order'])->where('variant_id', $record->id)->latest('id')->limit(100)->get(),
-                    ]))
-                    ->visible(fn (): bool => Gate::forUser(Panel::admin())->allows('viewAny', StockMovement::class)),
-                EditAction::make()
-                    ->using(fn (ProductVariant $record, array $data): ProductVariant => app(UpdateVariant::class)(Panel::admin(), $record, [
-                        'size_ml' => (int) $data['size_ml'],
-                        'sku' => (string) $data['sku'],
-                        'price' => (int) $data['price'],
-                        'compare_at_price' => filled($data['compare_at_price'] ?? null) ? (int) $data['compare_at_price'] : null,
-                        'is_active' => (bool) ($data['is_active'] ?? true),
-                        'sort' => (int) ($data['sort'] ?? 0),
-                    ])),
-                DeleteAction::make()
-                    ->using(function (ProductVariant $record): bool {
-                        app(DeleteVariant::class)(Panel::admin(), $record);
+                ActionGroup::make([
+                    Action::make('history')
+                        ->label(__('admin.stock.history'))
+                        ->icon(Heroicon::OutlinedClock)
+                        ->color('gray')
+                        ->modalSubmitAction(false)
+                        ->modalCancelActionLabel(__('filament-actions::modal.actions.close.label'))
+                        ->modalHeading(fn (ProductVariant $record): string => __('admin.stock.history').' — '.$record->sku)
+                        ->modalContent(fn (ProductVariant $record): View => view('filament.stock.history', [
+                            'movements' => StockMovement::query()->with(['admin', 'order'])->where('variant_id', $record->id)->latest('id')->limit(100)->get(),
+                        ]))
+                        ->visible(fn (): bool => Gate::forUser(Panel::admin())->allows('viewAny', StockMovement::class)),
+                    EditAction::make()
+                        ->using(fn (ProductVariant $record, array $data): ProductVariant => app(UpdateVariant::class)(Panel::admin(), $record, [
+                            'size_ml' => (int) $data['size_ml'],
+                            'sku' => (string) $data['sku'],
+                            'price' => (int) $data['price'],
+                            'compare_at_price' => filled($data['compare_at_price'] ?? null) ? (int) $data['compare_at_price'] : null,
+                            'is_active' => (bool) ($data['is_active'] ?? true),
+                            'sort' => (int) ($data['sort'] ?? 0),
+                        ])),
+                    DeleteAction::make()
+                        ->using(function (ProductVariant $record): bool {
+                            app(DeleteVariant::class)(Panel::admin(), $record);
 
-                        return true;
-                    }),
+                            return true;
+                        }),
+                ]),
             ]);
     }
 

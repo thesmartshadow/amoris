@@ -31,7 +31,7 @@
 | P01c Signature experience ★ | ✅ approved by the owner 2026-11-15 | phase/01c-signature → main (--no-ff), tag p01d-done | Opus 5.5 | design-critic APPROVE (round 3, after 2 blocker fixes); budgets: LCP regression and mobile long tasks fail (see below); gate doc docs/design/P01C-GATE.md |
 | P01d AMORIS Night ★ | ✅ approved by the owner 2026-11-15 (tested on his Android phone over Wi-Fi: smooth). Design FINAL; closing fixes without review rounds (P01D-GATE §Close) | phase/01d-night → main (--no-ff), tag p01d-done | Opus 5.5 | see docs/design/P01D-GATE.md §R4 + §Close |
 | P02 Domain & settings | ✅ done 2026-11-15 | phase/02-domain-settings → main (--no-ff), tag p02-done | Opus 5.5 | schema plan approved by Ali; Pest 353 ✓ (3 skipped, pre-existing), PHPStan/Pint/lint/types/build ✓, Playwright smoke 5 ✓; /code-review (high) + security-auditor findings fixed or moved to Later; composer audit needs Ali |
-| P03 Admin | ✅ done 2026-11-15 | phase/03-admin → main (--no-ff), tag p03-done | Opus 5.5 | Pest 471 ✓ (3 skipped, pre-existing), PHPStan/Pint/lint/types/build ✓, Playwright smoke 5 ✓ + P03 screens; /code-review (high) 6/8 fixed; security-auditor: no Critical/High, F1–F4 fixed; composer audit clean |
+| P03 Admin | ✅ done 2026-11-15 | phase/03-admin → main (--no-ff), tag p03-done | Opus 5.5 | Pest 472 ✓ (3 skipped, pre-existing), PHPStan/Pint/lint/types/build ✓, Playwright smoke 5 ✓ + P03 screens; /code-review (high) 6/8 fixed; security-auditor: no Critical/High, F1–F4 fixed; composer audit clean |
 | P04 Store shell | ⬜ | | | |
 | P05 Catalog | ⬜ | | | |
 | P06 Accounts | ⬜ | | | |
@@ -183,6 +183,7 @@
 - 2026-11-15 — P03 security-auditor F2: a paid order cannot be cancelled (button hidden + TransitionOrder refuses); "collected" excludes cancelled orders. Option B (unbuilt): owner-only "unmark paid" with a history entry, then cancel — Claude
 - 2026-11-15 — P03 security-auditor F3: SEO share image FileUpload uses preventFilePathTampering (a posted path to a private original is not stored) — Claude
 - 2026-11-15 — P03 security-auditor F4: only the owner changes another account's email or password (policy changeCredentials; field hidden/disabled for admins.manage staff) — no impersonation of colleagues — Claude
+- 2026-11-15 — P03 EN screenshots: sidebar groups are registered as closures keyed by enum case (enum labels were resolved once at boot → Arabic in the English panel); resources keep sentence-case labels ($hasTitleCaseModelLabel = false); size rows show Adjust stock inline + the rest in a menu; ml unit translated (مل) — Claude
 
 ## P01c budget results (2026-11-04, prod build + SSR, Chrome 4× CPU, no network throttle)
 | Budget | Result | Status |
@@ -246,7 +247,7 @@ Owner (`admins.role = owner`) holds every permission, inside the policies: struc
 - **AMORIS notes per scent (P01d, new):** the night lab shows top / heart / base notes for the two house bottles — the values are **lab placeholders** (no data sheet). Which notes does each AMORIS scent have?
 
 ## P03 — gate summary
-Screens: docs/design/screens/p03/ (AR, 1440 + 390; spec tests/visual/p03-admin.spec.ts, needs `php artisan db:seed --class=AdminDemoSeeder` locally). Tests: tests/Feature/Admin/* (owner powers, accounts, catalog, orders, settings, home content, dashboard/notifications), tests/Unit/AdminThemeTest.
+Screens: docs/design/screens/p03/ (AR 1440 + 390, EN switch 1440 + 390; spec tests/visual/p03-admin.spec.ts, needs `php artisan db:seed --class=AdminDemoSeeder` locally). Tests: tests/Feature/Admin/* (owner powers, accounts, catalog, orders, settings, home content, dashboard/notifications), tests/Unit/AdminThemeTest.
 
 ## P01d — gate summary
 See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, scores per round, decisions, one-more-round list.
@@ -317,6 +318,7 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 - P09 (P03 audit H2): SafeLink accepts percent-encoded paths such as `/%2F%2Fevil.com` (harmless as a same-site link); any future server-side redirect must not decode-and-follow a stored link.
 - P07 (P03 audit F2): customer cancel must apply the same "never cancel a paid order" rule.
 
+- P03 (EN panel): Arabic text fields keep the page direction (LTR in the English panel) — consider dir="auto" on the Arabic locale tabs; history notes (delivery fee entries) are stored in the language of the admin who wrote them.
 ## Deviations from spec (must be approved)
 - P01b / Two Boxes — **approved by Ali 2026-11-03** (recorded in DESIGN.md §4/§9):
   - DESIGN §9 says a panel *widens* on hover/focus → built as a whole-panel link whose bottles lift (layout-stable, transform-only motion).

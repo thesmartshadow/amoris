@@ -19,7 +19,7 @@
                         <div class="font-medium">{{ $item->product_name_snapshot[$locale] ?? $item->product_name_snapshot['ar'] ?? '' }}</div>
                         <div class="text-gray-500">{{ $item->brand_name_snapshot[$locale] ?? $item->brand_name_snapshot['ar'] ?? '' }} · <span dir="ltr">{{ $item->sku }}</span></div>
                     </td>
-                    <td class="py-2 tabular-nums">{{ $item->size_ml }} ml</td>
+                    <td class="py-2 tabular-nums">{{ $item->size_ml }} {{ __('admin.units.ml') }}</td>
                     <td class="py-2 tabular-nums">{{ $item->qty }}</td>
                     <td class="py-2 tabular-nums">
                         {{ number_format($item->unit_price) }}

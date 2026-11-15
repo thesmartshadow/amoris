@@ -27,6 +27,9 @@ class CustomerResource extends Resource
 {
     protected static ?string $model = User::class;
 
+    /** Our labels are written as sentences (and Arabic has no case). */
+    protected static bool $hasTitleCaseModelLabel = false;
+
     protected static ?string $slug = 'customers';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;

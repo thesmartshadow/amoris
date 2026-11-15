@@ -29,6 +29,9 @@ class BannerResource extends Resource
 {
     protected static ?string $model = Banner::class;
 
+    /** Our labels are written as sentences (and Arabic has no case). */
+    protected static bool $hasTitleCaseModelLabel = false;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPhoto;
 
     protected static string|UnitEnum|null $navigationGroup = AdminNavigationGroup::Content;

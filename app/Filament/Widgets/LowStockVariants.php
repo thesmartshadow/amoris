@@ -45,7 +45,7 @@ class LowStockVariants extends TableWidget
             ->recordUrl(fn (ProductVariant $record): string => ProductResource::getUrl('view', ['record' => $record->product_id]))
             ->columns([
                 TextColumn::make('product.name')->label(__('admin.dashboard.product')),
-                TextColumn::make('size_ml')->label(__('admin.variants.size_ml'))->suffix(' ml'),
+                TextColumn::make('size_ml')->label(__('admin.variants.size_ml'))->suffix(' '.__('admin.units.ml')),
                 TextColumn::make('sku')->label(__('admin.variants.sku')),
                 TextColumn::make('stock')->label(__('admin.variants.stock'))->badge()
                     ->color(fn (int $state): string => $state === 0 ? 'danger' : 'warning'),

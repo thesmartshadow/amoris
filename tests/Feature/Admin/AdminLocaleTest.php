@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Admin;
+use Database\Seeders\PermissionSeeder;
 
 // Filament renders <html> attributes on separate lines, hence the regex.
 test('the admin panel is arabic and rtl even when the app default is english', function () {
@@ -43,4 +44,15 @@ test('a session value that is not a supported locale falls back to arabic', func
 
     $response = $this->withSession(['admin_locale' => 'xx'])->get('/admin')->assertOk();
     expect($response->getContent())->toMatch('/<html\s[^>]*lang="ar"\s+dir="rtl"/');
+});
+
+test('after the english switch the sidebar groups are english too', function () {
+    $this->seed(PermissionSeeder::class);
+    $this->actingAs(owner(), 'admin');
+
+    $this->post('/admin/locale', ['locale' => 'en']);
+    $this->get('/admin')->assertOk()->assertSee('Store content')->assertDontSee('محتوى المتجر')->assertSee('Governorates and delivery fees');
+
+    $this->post('/admin/locale', ['locale' => 'ar']);
+    $this->get('/admin')->assertOk()->assertSee('محتوى المتجر');
 });

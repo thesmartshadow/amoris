@@ -216,6 +216,8 @@ return [
         'opening_note' => 'Opening stock',
     ],
 
+    'units' => ['ml' => 'ml'],
+
     'money' => ['iqd' => 'IQD'],
 
     'orders' => [

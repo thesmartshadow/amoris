@@ -35,6 +35,9 @@ class OrderResource extends Resource
 {
     protected static ?string $model = Order::class;
 
+    /** Our labels are written as sentences (and Arabic has no case). */
+    protected static bool $hasTitleCaseModelLabel = false;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingBag;
 
     protected static string|UnitEnum|null $navigationGroup = AdminNavigationGroup::Orders;

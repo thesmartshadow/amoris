@@ -13,6 +13,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -57,7 +58,10 @@ class AdminPanelProvider extends PanelProvider
             // New-order bell (NewOrderForAdmin), polled.
             ->databaseNotifications()
             ->databaseNotificationsPolling('30s')
-            ->navigationGroups(AdminNavigationGroup::class)
+            // Keyed by enum case; labels are closures so they follow the per-request locale (EN switch).
+            ->navigationGroups(collect(AdminNavigationGroup::cases())->mapWithKeys(fn (AdminNavigationGroup $group): array => [
+                $group->name => NavigationGroup::make(fn (): string => $group->getLabel()),
+            ])->all())
             ->plugins([
                 TranslatableFieldsPlugin::make()
                     ->supportedLocales(fn (): array => ['ar' => __('admin.common.arabic'), 'en' => __('admin.common.english')])

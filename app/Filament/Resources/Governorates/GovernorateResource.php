@@ -26,6 +26,9 @@ class GovernorateResource extends Resource
 {
     protected static ?string $model = Governorate::class;
 
+    /** Our labels are written as sentences (and Arabic has no case). */
+    protected static bool $hasTitleCaseModelLabel = false;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMapPin;
 
     protected static string|UnitEnum|null $navigationGroup = AdminNavigationGroup::Orders;

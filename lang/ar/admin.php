@@ -216,6 +216,8 @@ return [
         'opening_note' => 'كمية افتتاحية',
     ],
 
+    'units' => ['ml' => 'مل'],
+
     'money' => ['iqd' => 'د.ع'],
 
     'orders' => [

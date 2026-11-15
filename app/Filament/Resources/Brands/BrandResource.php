@@ -29,6 +29,9 @@ class BrandResource extends Resource
 {
     protected static ?string $model = Brand::class;
 
+    /** Our labels are written as sentences (and Arabic has no case). */
+    protected static bool $hasTitleCaseModelLabel = false;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;
 
     protected static string|UnitEnum|null $navigationGroup = AdminNavigationGroup::Catalog;

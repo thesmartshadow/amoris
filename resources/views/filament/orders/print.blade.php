@@ -53,7 +53,7 @@
             @foreach ($items as $item)
                 <tr>
                     <td>{{ $item->product_name_snapshot[$locale] ?? $item->product_name_snapshot['ar'] ?? '' }} — {{ $item->brand_name_snapshot[$locale] ?? $item->brand_name_snapshot['ar'] ?? '' }} <span class="muted" dir="ltr">{{ $item->sku }}</span></td>
-                    <td class="num">{{ $item->size_ml }} ml</td>
+                    <td class="num">{{ $item->size_ml }} {{ __('admin.units.ml') }}</td>
                     <td class="num">{{ $item->qty }}</td>
                     <td class="num">{{ number_format($item->unit_price) }}</td>
                     <td class="num">{{ number_format($item->line_total) }}</td>

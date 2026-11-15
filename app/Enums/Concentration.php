@@ -2,8 +2,13 @@
 
 namespace App\Enums;
 
-enum Concentration: string
+use App\Enums\Concerns\HasAdminLabel;
+use Filament\Support\Contracts\HasLabel;
+
+enum Concentration: string implements HasLabel
 {
+    use HasAdminLabel;
+
     case Parfum = 'parfum';
     case Extrait = 'extrait';
     case Edp = 'edp';

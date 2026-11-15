@@ -104,10 +104,12 @@ final class StockLedger
             throw new InvalidArgumentException('Stock cannot be negative.');
         }
 
+        // Same lock order as apply(): parent product first, then the variant.
         return DB::transaction(function () use ($variant, $stock, $reason, $admin, $note): ?StockMovement {
+            Product::query()->whereKey($variant->product_id)->lockForUpdate()->pluck('id');
             $current = (int) ProductVariant::query()->whereKey($variant->id)->lockForUpdate()->value('stock');
 
             return $this->adjust($variant, $stock - $current, $reason, admin: $admin, note: $note);
-        });
+        }, attempts: 3);
     }
 }

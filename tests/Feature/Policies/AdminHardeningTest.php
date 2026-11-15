@@ -64,9 +64,11 @@ test('nobody bulk-deletes, creates or replicates orders', function (Closure $act
     'staff' => fn () => staffWith(),
 ])->with(['deleteAny', 'forceDeleteAny', 'restoreAny', 'create']);
 
-test('bulk delete of products needs products.delete', function () {
+// P03: bulk delete would skip the per-product "never ordered" check, so nobody bulk-deletes products.
+test('nobody bulk-deletes products, even with products.delete', function () {
     expect(Gate::forUser(staffWith())->denies('deleteAny', Product::class))->toBeTrue()
-        ->and(Gate::forUser(staffWith(AdminPermission::ProductsDelete))->allows('deleteAny', Product::class))->toBeTrue();
+        ->and(Gate::forUser(staffWith(AdminPermission::ProductsDelete))->denies('deleteAny', Product::class))->toBeTrue()
+        ->and(Gate::forUser(owner())->denies('deleteAny', Product::class))->toBeTrue();
 });
 
 test('the ledger and the settings audit stay append-only for the owner too', function (string $ability, Closure $subject) {

@@ -25,6 +25,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Outerweb\FilamentTranslatableFields\TranslatableFieldsPlugin;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -53,6 +54,11 @@ class AdminPanelProvider extends PanelProvider
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->sidebarCollapsibleOnDesktop()
             ->navigationGroups(AdminNavigationGroup::class)
+            ->plugins([
+                TranslatableFieldsPlugin::make()
+                    ->supportedLocales(fn (): array => ['ar' => __('admin.common.arabic'), 'en' => __('admin.common.english')])
+                    ->defaultLocale('ar'),
+            ])
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): View => view('filament.locale-switch'))
             ->authenticatedRoutes(function (): void {
                 Route::post('locale', SwitchAdminLocale::class)->name('locale');

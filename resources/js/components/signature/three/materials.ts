@@ -149,8 +149,19 @@ export async function labelTexture(scale = 1): Promise<CanvasTexture> {
     const caps = 0.024 * H;
     ctx.font = `400 ${caps}px "Josefin Sans"`;
     ctx.letterSpacing = `${caps * 0.08}px`; // design-ok: latin-only print
-    ctx.fillText('EAU DE PARFUM', W / 2, 0.8 * H);
-    ctx.fillText('50 ml    1.7 FL.OZ.', W / 2, 0.84 * H);
+    // P04 (critic r3 §3.4): the lower print sits on the clear glass (≈ 1.2 : 1 against the lit
+    // floor). A soft ink halo under it (printMaterial emits through the map, so the halo stays
+    // dark) lifts it to the photo's legibility; the strokes themselves are unchanged.
+    const lower = () => {
+        ctx.fillText('EAU DE PARFUM', W / 2, 0.8 * H);
+        ctx.fillText('50 ml    1.7 FL.OZ.', W / 2, 0.84 * H);
+    };
+    ctx.save();
+    ctx.shadowColor = `${cssVar('--ink-900')}b3`; // 70 % alpha (hex token)
+    ctx.shadowBlur = 0.014 * H;
+    lower();
+    ctx.restore();
+    lower();
 
     return texture(el);
 }
@@ -280,6 +291,8 @@ export function printMaterial(
 ): MeshStandardMaterial {
     return new MeshStandardMaterial({
         map,
+        // the print glows only where it is printed (the lower lines' ink halo stays dark)
+        emissiveMap: map,
         transparent: true,
         depthWrite: false,
         color: tokenColor(

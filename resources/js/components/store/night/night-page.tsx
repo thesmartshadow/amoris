@@ -11,6 +11,7 @@ import { nightConfig } from '@/components/night/config';
 import { whenIdle } from '@/lib/client-only';
 import { useT } from '@/lib/i18n';
 import { useMotionSafe } from '@/lib/motion/experience';
+import { SAFE_SIDES } from '@/components/store/chrome';
 import { cn } from '@/lib/utils';
 import {
     loadScene,
@@ -40,12 +41,6 @@ export type NightPageContext = {
     storyGender: BottleGender;
     setStoryGender: (gender: BottleGender) => void;
 };
-
-/** viewport-fit=cover: fixed bars keep clear of a landscape notch (physical sides) */
-export const SAFE_SIDES = {
-    paddingLeft: 'max(var(--bar-gutter, 0px), env(safe-area-inset-left))',
-    paddingRight: 'max(var(--bar-gutter, 0px), env(safe-area-inset-right))',
-} as const;
 
 /** ms after the page clip starts rising until it has passed the title (≈ 45 % height) */
 const TITLE_AFTER_CLIP = 260;
@@ -401,6 +396,9 @@ export function NightPage({
                                 navy?.cancel();
                                 pre.destroy();
                                 release();
+                                // the S0 is over: a later re-run of this effect must not
+                                // treat the page as still under its cover
+                                delete root.dataset.night;
                             });
                         },
                     });

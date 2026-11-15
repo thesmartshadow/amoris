@@ -2,7 +2,6 @@ import { Head } from '@inertiajs/react';
 import { PlaceholderPattern } from '@/components/ui/placeholder-pattern';
 import { dashboard } from '@/routes';
 import AppLayout from '@/layouts/app-layout';
-import type { ReactNode } from 'react';
 
 export default function Dashboard() {
     return (
@@ -28,8 +27,8 @@ export default function Dashboard() {
     );
 }
 
-// the kit's layout, set by the page itself (app.tsx imports no layout: the store bundle
-// never loads the kit's navigation and its route helpers)
+// the kit's layout + its props, set by the page itself (persistent component layouts; app.tsx
+// imports no layout, so the store bundle never loads the kit's navigation and route helpers)
 const layoutProps = {
     breadcrumbs: [
         {
@@ -39,6 +38,4 @@ const layoutProps = {
     ],
 };
 
-Dashboard.layout = (page: ReactNode) => (
-    <AppLayout {...layoutProps}>{page}</AppLayout>
-);
+Dashboard.layout = [AppLayout, layoutProps];

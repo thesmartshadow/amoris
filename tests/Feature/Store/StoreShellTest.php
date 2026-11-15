@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Settings\ContentSettings;
 use App\Settings\DisplaySettings;
 use App\Settings\PolicySettings;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -120,4 +121,15 @@ test('the admin panel keeps its own error responses', function () {
     expect($response->status())->toBeIn([302, 404])
         ->and($response->headers->get('X-Inertia'))->toBeNull();
     expect((string) $response->getContent())->not->toContain('store/error');
+});
+
+test('a database failure gets Laravel\'s static 500, never a brand page that needs the database', function () {
+    config(['app.debug' => false]);
+    Route::middleware('web')->get('/ar/__db-down', fn () => throw new QueryException('pgsql', 'select 1', [], new PDOException('connection refused')));
+
+    $response = $this->get('/ar/__db-down')->assertStatus(500);
+
+    expect($response->headers->get('X-Inertia'))->toBeNull()
+        ->and((string) $response->getContent())->not->toContain('store/error')
+        ->not->toContain('connection refused');
 });

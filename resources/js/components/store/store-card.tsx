@@ -73,7 +73,7 @@ export function StoreCard({
 }) {
     const t = useT();
     const format = useFormat();
-    const { auth } = usePage().props;
+    const { auth, locale } = usePage().props;
     const { reduced } = useMotionSafe();
     const morph = useRef<HTMLDivElement>(null);
     const shown = shownSize(product);
@@ -81,7 +81,7 @@ export function StoreCard({
     const sizes = product.sizes
         .map((s) => format.number(s.ml))
         .join(format.digits === 'arabic_indic' ? '، ' : ' · ');
-    const signIn = auth.user ? wishlist() : login();
+    const signIn = auth.user ? wishlist({ locale }) : login();
     const bottle = cn(
         'relative h-full w-auto',
         !product.inStock && 'opacity-55',

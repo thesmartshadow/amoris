@@ -9,7 +9,6 @@ import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/security';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
-import type { ReactNode } from 'react';
 
 // oxfmt-ignore
 type Props = {
@@ -125,8 +124,8 @@ export default function Security(props: Props) {
     );
 }
 
-// the kit's layout, set by the page itself (app.tsx imports no layout: the store bundle
-// never loads the kit's navigation and its route helpers)
+// the kit's layout + its props, set by the page itself (persistent component layouts; app.tsx
+// imports no layout, so the store bundle never loads the kit's navigation and route helpers)
 const layoutProps = {
     breadcrumbs: [
         {
@@ -136,8 +135,4 @@ const layoutProps = {
     ],
 };
 
-Security.layout = (page: ReactNode) => (
-    <AppLayout {...layoutProps}>
-        <SettingsLayout>{page}</SettingsLayout>
-    </AppLayout>
-);
+Security.layout = [[AppLayout, layoutProps], SettingsLayout];

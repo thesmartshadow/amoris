@@ -6,7 +6,7 @@ import { usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { AnnouncementBar } from '@/components/store/announcement-bar';
-import { SAFE_SIDES } from '@/components/store/night/night-page';
+import { SAFE_SIDES } from '@/components/store/chrome';
 import { SiteFooter } from '@/components/store/site-footer';
 import { SiteHeader } from '@/components/store/site-header';
 import { useT } from '@/lib/i18n';
@@ -54,13 +54,23 @@ export function StoreLayout({
         if (!el || !host || typeof ResizeObserver === 'undefined') {
             return;
         }
-        const write = () =>
-            host.style.setProperty('--announce-h', `${el.offsetHeight}px`);
+        // on <html> too: its scroll-padding keeps anchors clear of the chrome
+        const write = () => {
+            for (const target of [host, document.documentElement]) {
+                target.style.setProperty(
+                    '--announce-h',
+                    `${el.offsetHeight}px`,
+                );
+            }
+        };
         const observer = new ResizeObserver(write);
         observer.observe(el);
         write();
 
-        return () => observer.disconnect();
+        return () => {
+            observer.disconnect();
+            document.documentElement.style.removeProperty('--announce-h');
+        };
     }, [announcement]);
 
     return (

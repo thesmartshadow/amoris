@@ -4,9 +4,12 @@ namespace App\Http;
 
 use App\Domain\Storefront\StoreShell;
 use App\Settings\DisplaySettings;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\URL;
 use Inertia\ExceptionResponse;
+use PDOException;
+use RedisException;
 use Throwable;
 
 /**
@@ -29,15 +32,33 @@ final class StoreErrorPages
             || ! $request->isMethodSafe()
             || $request->expectsJson() && ! $request->header('X-Inertia')
             || $request->is('admin', 'admin/*', 'livewire*', 'up', '__dev/*', 'storage/*', 'build/*')
-            || ($status >= 500 && config('app.debug'))) {
+            || ($status >= 500 && config('app.debug'))
+            // the brand page reads settings, the session user and the cart from the database and
+            // Redis: when those are what failed, Laravel's static error page is the safe answer
+            || self::isInfrastructureFailure($response->exception)) {
             return null;
         }
 
         App::setLocale($this->locale($request->segment(1)));
         URL::defaults(['locale' => App::getLocale()]);
-        StoreShell::share();
+        try {
+            StoreShell::share();
+        } catch (Throwable) {
+            // no settings shell: the page renders with the layout's defaults
+        }
 
         return $response->render('store/error', ['status' => $status])->withSharedData();
+    }
+
+    private static function isInfrastructureFailure(Throwable $exception): bool
+    {
+        for ($e = $exception; $e !== null; $e = $e->getPrevious()) {
+            if ($e instanceof QueryException || $e instanceof PDOException || $e instanceof RedisException) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function locale(?string $segment): string

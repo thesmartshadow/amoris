@@ -12,7 +12,6 @@ import type { Auth } from '@/types';
 import { send } from '@/routes/verification';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
-import type { ReactNode } from 'react';
 
 type PageProps = {
     auth: Auth;
@@ -131,8 +130,8 @@ export default function Profile({
     );
 }
 
-// the kit's layout, set by the page itself (app.tsx imports no layout: the store bundle
-// never loads the kit's navigation and its route helpers)
+// the kit's layout + its props, set by the page itself (persistent component layouts; app.tsx
+// imports no layout, so the store bundle never loads the kit's navigation and route helpers)
 const layoutProps = {
     breadcrumbs: [
         {
@@ -142,8 +141,4 @@ const layoutProps = {
     ],
 };
 
-Profile.layout = (page: ReactNode) => (
-    <AppLayout {...layoutProps}>
-        <SettingsLayout>{page}</SettingsLayout>
-    </AppLayout>
-);
+Profile.layout = [[AppLayout, layoutProps], SettingsLayout];

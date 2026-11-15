@@ -193,3 +193,14 @@ test('the collection page lists the gender with the house line first', function 
 
     $this->get('/ar/collections/kids')->assertNotFound();
 });
+
+test('when every pick has gone, the section falls back to the flags instead of disappearing', function () {
+    $gone = sellable();
+    $flagged = sellable(['is_bestseller' => true]);
+    section(HomeSectionType::Bestsellers, 1, picks: [$gone]);
+    $gone->update(['is_active' => false]);
+
+    $this->get('/en')->assertInertia(fn (Assert $page) => $page
+        ->has('sections.0.products', 1)
+        ->where('sections.0.products.0.id', $flagged->id));
+});

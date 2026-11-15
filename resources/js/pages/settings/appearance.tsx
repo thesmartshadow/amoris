@@ -4,7 +4,6 @@ import Heading from '@/components/heading';
 import { edit as editAppearance } from '@/routes/appearance';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
-import type { ReactNode } from 'react';
 
 export default function Appearance() {
     return (
@@ -25,8 +24,8 @@ export default function Appearance() {
     );
 }
 
-// the kit's layout, set by the page itself (app.tsx imports no layout: the store bundle
-// never loads the kit's navigation and its route helpers)
+// the kit's layout + its props, set by the page itself (persistent component layouts; app.tsx
+// imports no layout, so the store bundle never loads the kit's navigation and route helpers)
 const layoutProps = {
     breadcrumbs: [
         {
@@ -36,8 +35,4 @@ const layoutProps = {
     ],
 };
 
-Appearance.layout = (page: ReactNode) => (
-    <AppLayout {...layoutProps}>
-        <SettingsLayout>{page}</SettingsLayout>
-    </AppLayout>
-);
+Appearance.layout = [[AppLayout, layoutProps], SettingsLayout];

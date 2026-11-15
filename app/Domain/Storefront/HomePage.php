@@ -87,6 +87,8 @@ final class HomePage
     {
         $pickedIds = $section->products()->pluck('products.id')->all();
 
+        $products = collect();
+
         if ($pickedIds !== []) {
             /** @var Collection<int, Product> $found */
             $found = $this->catalog->visible()
@@ -97,12 +99,13 @@ final class HomePage
                 ->keyBy('id');
             // The owner's order (pivot sort), minus picks that are no longer visible.
             $products = collect($pickedIds)->map(fn (int $id): ?Product => $found->get($id))->filter()->take($limit);
-        } elseif ($fallback !== null) {
+        }
+
+        // Nothing picked, or every pick has gone (drafted, sold out, brand off): the flags.
+        if ($products->isEmpty() && $fallback !== null) {
             $query = $this->catalog->visible();
             $fallback($query);
             $products = $this->catalog->ordered($query)->limit($limit)->get();
-        } else {
-            return null;
         }
 
         if ($products->isEmpty()) {

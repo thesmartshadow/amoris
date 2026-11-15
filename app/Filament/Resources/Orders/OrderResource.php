@@ -94,8 +94,7 @@ class OrderResource extends Resource
                         ->helperText(fn (Order $record): string => $record->customer_email),
                     TextEntry::make('shipping_recipient_name')->label(__('admin.orders.recipient')),
                     TextEntry::make('shipping_phone')->label(__('admin.orders.phone'))
-                        ->url(fn (Order $record): string => 'tel:'.$record->shipping_phone)
-                        ->extraAttributes(['dir' => 'ltr']),
+                        ->url(fn (Order $record): string => 'tel:'.$record->shipping_phone),
                     TextEntry::make('shipping_governorate_name')->label(__('admin.orders.governorate'))
                         ->state(fn (Order $record): string => $record->shipping_governorate_name[app()->getLocale()] ?? $record->shipping_governorate_name['ar'] ?? ''),
                     TextEntry::make('shipping_area')->label(__('admin.orders.area')),

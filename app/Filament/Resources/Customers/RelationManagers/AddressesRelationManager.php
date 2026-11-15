@@ -31,7 +31,7 @@ class AddressesRelationManager extends RelationManager
             ->modifyQueryUsing(fn ($query) => $query->with('governorate'))
             ->columns([
                 TextColumn::make('recipient_name')->label(__('admin.orders.recipient')),
-                TextColumn::make('phone')->label(__('admin.orders.phone'))->extraAttributes(['dir' => 'ltr']),
+                TextColumn::make('phone')->label(__('admin.orders.phone')),
                 TextColumn::make('governorate.name')->label(__('admin.orders.governorate')),
                 TextColumn::make('area')->label(__('admin.orders.area')),
                 TextColumn::make('address_line')->label(__('admin.orders.address'))->wrap(),

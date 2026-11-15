@@ -105,6 +105,8 @@ class VariantsRelationManager extends RelationManager
         $threshold = app(CommerceSettings::class)->low_stock_threshold;
 
         return $table
+            ->modelLabel(__('admin.variants.label'))
+            ->pluralModelLabel(__('admin.variants.plural'))
             ->recordTitleAttribute('sku')
             ->columns([
                 TextColumn::make('size_ml')->label(__('admin.variants.size_ml'))->suffix(' ml'),
@@ -170,6 +172,7 @@ class VariantsRelationManager extends RelationManager
             ->color('primary')
             ->visible(fn (ProductVariant $record): bool => Gate::forUser(Panel::admin())->allows('updateStock', $record))
             ->modalDescription(fn (ProductVariant $record): string => __('admin.stock.current', ['stock' => $record->stock]))
+            ->modalSubmitActionLabel(__('admin.stock.adjust'))
             ->schema([
                 TextInput::make('delta')
                     ->label(__('admin.stock.delta'))
@@ -178,6 +181,8 @@ class VariantsRelationManager extends RelationManager
                     ->integer()
                     ->minValue(-AdjustStock::MAX_DELTA)
                     ->maxValue(AdjustStock::MAX_DELTA)
+                    // A signed number reads correctly only left-to-right ("-2", not "2-").
+                    ->extraInputAttributes(['dir' => 'ltr'])
                     ->notIn(['0']),
                 Select::make('reason')
                     ->label(__('admin.stock.reason'))

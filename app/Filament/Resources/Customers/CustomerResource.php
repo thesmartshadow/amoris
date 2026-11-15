@@ -51,7 +51,7 @@ class CustomerResource extends Resource
             Section::make()->columns(4)->schema([
                 TextEntry::make('name')->label(__('admin.customers.name')),
                 TextEntry::make('email')->label(__('admin.customers.email'))->copyable(),
-                TextEntry::make('phone')->label(__('admin.customers.phone'))->placeholder('—')->extraAttributes(['dir' => 'ltr']),
+                TextEntry::make('phone')->label(__('admin.customers.phone'))->placeholder('—'),
                 TextEntry::make('created_at')->label(__('admin.customers.joined'))->date('Y-m-d', 'Asia/Baghdad'),
             ]),
         ]);

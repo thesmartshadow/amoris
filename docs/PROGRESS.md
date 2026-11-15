@@ -184,6 +184,7 @@
 - 2026-11-15 — P03 security-auditor F3: SEO share image FileUpload uses preventFilePathTampering (a posted path to a private original is not stored) — Claude
 - 2026-11-15 — P03 security-auditor F4: only the owner changes another account's email or password (policy changeCredentials; field hidden/disabled for admins.manage staff) — no impersonation of colleagues — Claude
 - 2026-11-15 — P03 EN screenshots: sidebar groups are registered as closures keyed by enum case (enum labels were resolved once at boot → Arabic in the English panel); resources keep sentence-case labels ($hasTitleCaseModelLabel = false); size rows show Adjust stock inline + the rest in a menu; ml unit translated (مل) — Claude
+- 2026-11-15 — **Owner (Ali) decisions at P04 start:** (a) paid orders can't be cancelled — APPROVED; owner-only "Unmark paid" built (UnmarkOrderPaid: policy `unmarkPaid` = active owner only, reason 1–500 chars mandatory, order row locked, history entry with the reason; afterwards normal rules, e.g. cancel). (b) only owners change other admins' email/password — APPROVED (in place since P03 F4). (c) product importer → P10 as an artisan command with `--dry-run`, no admin UI (PLAN P10). (d) demo data stays in dev: SampleCatalogSeeder and AdminDemoSeeder throw unless APP_ENV=local; DatabaseSeeder calls the demo catalog + test customer only in local (tests: DemoDataGuardTest); "delete demo data before real import" on the P10 checklist. MFA for owners → P09, REQUIRED before launch. — Ali
 
 ## P01c budget results (2026-11-04, prod build + SSR, Chrome 4× CPU, no network throttle)
 | Budget | Result | Status |
@@ -309,11 +310,11 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 - P07 (from P03): PlaceOrder dispatches `App\Events\OrderPlaced` after its transaction commits (bell + queued email are wired to it); customer cancel reuses TransitionOrder's stock-restore logic (or a shared service) so deduct/restore stays in one place.
 - P04 (from P03): home sections with empty picks (bestsellers / exclusive / new_arrivals / offers) fall back to the product flags; `night_collection` picks are house-brand only (validated in SaveHomeSection).
 - P04/P05 (from P03): policies are plain text (render paragraphs with white-space handling, never as HTML); announcement/banner links are SafeLink-validated (relative or https).
-- P03 → Ali: a CSV/Excel importer for the client's product data sheet is not built (not in SPEC §8). Option B ready: Filament ImporterAction (rows = sizes; product upsert by slug, opening stock through StockLedger reason import).
-- P03 local data: `AdminDemoSeeder` (local only) created `demo-owner@amoris.test` (owner, random password in storage/playwright/admin-demo.json) and 4 demo orders/customers `*@demo.amoris.test` in the dev DB for the screenshots — delete before any real data import.
+- ~~P03 → Ali: product importer~~ — Ali (P04 start): P10, artisan command with `--dry-run`, no admin UI (PLAN P10).
+- P03 local data: `AdminDemoSeeder` (local only) created `demo-owner@amoris.test` (owner, random password in storage/playwright/admin-demo.json) and 4 demo orders/customers `*@demo.amoris.test` in the dev DB for the screenshots — delete before any real data import (P10 checklist).
 - P03: the bell notification is stored rendered in the panel default language (Arabic); an admin on the English switch still sees it in Arabic.
 - P09 (from P03): Filament `getNavigationBadge()` on Orders runs one count query per panel render; fine at this scale, revisit if the panel feels slow.
-- **Needs Ali (P03 audit I2):** enable Filament multi-factor authentication for owner accounts (Filament v5 has it built in; adds a step at sign-in). Not enabled without your OK.
+- P09 (P03 audit I2): Filament multi-factor authentication for owner accounts — Ali: "not now" (2026-11-15) → P09; **REQUIRED for owners before launch**.
 - P09 (P03 audit I1): audit trail for admin account changes (create/update/role/permissions/staff role) like settings_audits.
 - P09 (P03 audit H2): SafeLink accepts percent-encoded paths such as `/%2F%2Fevil.com` (harmless as a same-site link); any future server-side redirect must not decode-and-follow a stored link.
 - P07 (P03 audit F2): customer cancel must apply the same "never cancel a paid order" rule.

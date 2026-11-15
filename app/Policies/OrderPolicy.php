@@ -54,6 +54,12 @@ class OrderPolicy
         return $this->adminMay($actor, AdminPermission::PaymentsUpdate);
     }
 
+    /** Correcting a wrong "paid" record is the owner's call only (P04 owner decision). */
+    public function unmarkPaid(User|Admin $actor, Order $order): bool
+    {
+        return $this->isOwner($actor);
+    }
+
     public function delete(User|Admin $actor, Order $order): bool
     {
         return false;

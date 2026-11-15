@@ -3,6 +3,7 @@
 use App\Actions\Orders\MarkOrderPaid;
 use App\Actions\Orders\SetDeliveryFee;
 use App\Actions\Orders\TransitionOrder;
+use App\Actions\Orders\UnmarkOrderPaid;
 use App\Domain\Auth\AdminPermission;
 use App\Domain\Catalog\Exceptions\InsufficientStock;
 use App\Domain\Catalog\StockLedger;
@@ -280,4 +281,38 @@ test('a paid order cannot be cancelled, and cancelled orders never count as coll
 
     $this->actingAs(owner(), 'admin');
     Livewire::test(ViewOrder::class, ['record' => $order->id])->assertActionHidden('to_cancelled');
+});
+
+test('only the owner can unmark a paid order, with a mandatory reason kept in the history', function () {
+    $order = placedOrder();
+    app(TransitionOrder::class)(owner(), $order, OrderStatus::Confirmed);
+    app(MarkOrderPaid::class)(owner(), $order);
+
+    $cashier = staffWith(AdminPermission::PaymentsUpdate, AdminPermission::OrdersUpdate);
+    $this->actingAs($cashier, 'admin');
+    Livewire::test(ViewOrder::class, ['record' => $order->id])->assertActionHidden('unmarkPaid');
+    expect(fn () => app(UnmarkOrderPaid::class)($cashier, $order, 'wrong order'))->toThrow(AuthorizationException::class);
+
+    $owner = owner();
+    $this->actingAs($owner, 'admin');
+    Livewire::test(ViewOrder::class, ['record' => $order->id])
+        ->callAction('unmarkPaid', ['reason' => ''])
+        ->assertHasFormErrors(['reason' => 'required']);
+    expect($order->refresh()->payment_status)->toBe(PaymentStatus::Paid);
+    expect(fn () => app(UnmarkOrderPaid::class)($owner, $order, '   '))->toThrow(InvalidArgumentException::class);
+
+    Livewire::test(ViewOrder::class, ['record' => $order->id])
+        ->callAction('unmarkPaid', ['reason' => 'Marked the wrong order'])
+        ->assertHasNoFormErrors();
+
+    $order->refresh();
+    $entry = $order->statusHistory()->reorder()->latest('id')->first();
+    expect($order->payment_status)->toBe(PaymentStatus::Unpaid)
+        ->and($order->paid_at)->toBeNull()
+        ->and($entry->admin_id)->toBe($owner->id)
+        ->and($entry->note)->toContain('Marked the wrong order');
+
+    // Back to the normal rules: an unpaid order may be cancelled again.
+    app(TransitionOrder::class)($owner, $order, OrderStatus::Cancelled, 'customer refused');
+    expect($order->refresh()->status)->toBe(OrderStatus::Cancelled);
 });

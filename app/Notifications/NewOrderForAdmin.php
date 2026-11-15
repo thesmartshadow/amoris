@@ -11,7 +11,8 @@ use Illuminate\Notifications\Notification;
 use Illuminate\Support\Number;
 
 /**
- * In-panel bell notification for a new order (database channel, read by Filament's polling).
+ * In-panel bell notification for a new order (database channel, read by Filament's polling),
+ * rendered in the panel's default language.
  * Holds only the number and total — no customer address or phone.
  */
 class NewOrderForAdmin extends Notification
@@ -33,14 +34,17 @@ class NewOrderForAdmin extends Notification
      */
     public function toDatabase(object $notifiable): array
     {
+        // Stored rendered, so in the panel's default language (the per-session EN switch is not known here).
+        $locale = (string) config('app.admin_locale', 'ar');
+
         return FilamentNotification::make()
-            ->title(__('admin.notifications.new_order_title', ['number' => $this->order->number], 'ar'))
-            ->body(__('admin.notifications.new_order_body', ['total' => Number::format($this->order->total).' '.__('admin.money.iqd', locale: 'ar')], 'ar'))
+            ->title(__('admin.notifications.new_order_title', ['number' => $this->order->number], $locale))
+            ->body(__('admin.notifications.new_order_body', ['total' => Number::format($this->order->total).' '.__('admin.money.iqd', locale: $locale)], $locale))
             ->icon('heroicon-o-shopping-bag')
             ->iconColor('warning')
             ->actions([
                 Action::make('view')
-                    ->label(__('admin.notifications.open', locale: 'ar'))
+                    ->label(__('admin.notifications.open', locale: $locale))
                     ->url(OrderResource::getUrl('view', ['record' => $this->order], panel: 'admin'))
                     ->markAsRead(),
             ])

@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Actions\Admins\UpdateStaffRolePermissions;
 use App\Domain\Auth\AdminPermission;
 use App\Filament\Support\AdminNavigationGroup;
+use App\Filament\Support\Panel;
 use App\Models\Admin;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -95,13 +96,10 @@ class StaffPermissions extends Page
 
     public function save(): void
     {
-        $actor = Filament::auth()->user();
-        abort_unless($actor instanceof Admin, 403);
-
         $state = $this->form->getState();
         $names = is_array($state['permissions'] ?? null) ? $state['permissions'] : [];
 
-        app(UpdateStaffRolePermissions::class)($actor, array_values(array_filter(array_map(
+        app(UpdateStaffRolePermissions::class)(Panel::admin(), array_values(array_filter(array_map(
             fn (mixed $name): ?AdminPermission => is_string($name) ? AdminPermission::tryFrom($name) : null,
             $names,
         ))));

@@ -4,8 +4,8 @@ namespace App\Filament\Resources\Admins\Schemas;
 
 use App\Domain\Auth\AdminPermission;
 use App\Enums\AdminRole;
+use App\Filament\Support\Panel;
 use App\Models\Admin;
-use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -52,7 +52,7 @@ class AdminForm
                         ->helperText(__('admin.admins.role_help'))
                         ->options(AdminRole::class)
                         ->required()
-                        ->visible(fn (?Admin $record): bool => $record !== null && Gate::forUser(self::actor())->allows('changeRole', $record)),
+                        ->visible(fn (?Admin $record): bool => $record !== null && Gate::forUser(Panel::admin())->allows('changeRole', $record)),
                 ]),
             Section::make(__('admin.admins.extra_permissions'))
                 ->description(__('admin.admins.extra_permissions_help'))
@@ -67,20 +67,9 @@ class AdminForm
                     CheckboxList::make('extra_permissions')
                         ->hiddenLabel()
                         ->options(fn (): array => array_diff_key(AdminPermission::options(), array_flip(AdminPermission::staffRolePermissionNames())))
-                        ->disableOptionWhen(fn (string $value): bool => ! self::actor()->holds(AdminPermission::from($value)))
+                        ->disableOptionWhen(fn (string $value): bool => ! Panel::admin()->holds(AdminPermission::from($value)))
                         ->columns(2),
                 ]),
         ]);
-    }
-
-    private static function actor(): Admin
-    {
-        $actor = Filament::auth()->user();
-
-        if (! $actor instanceof Admin) {
-            abort(403);
-        }
-
-        return $actor;
     }
 }

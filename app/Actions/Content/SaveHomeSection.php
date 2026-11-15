@@ -11,6 +11,7 @@ use App\Models\Admin;
 use App\Models\HomeSection;
 use App\Models\Product;
 use BackedEnum;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -46,6 +47,21 @@ final class SaveHomeSection
         $this->checkPicks($type, $productIds);
         $settings = $this->settingsFor($type, $data['settings'] ?? []);
 
+        try {
+            return $this->save($section, $type, $data, $settings, $productIds);
+        } catch (UniqueConstraintViolationException) {
+            // Another admin created the same scene at the same moment (partial unique index).
+            throw new InvalidHomeSection('type', __('admin.home.errors.scene_exists'));
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $settings
+     * @param  list<int>  $productIds
+     */
+    private function save(?HomeSection $section, HomeSectionType $type, array $data, array $settings, array $productIds): HomeSection
+    {
         return DB::transaction(function () use ($section, $type, $data, $settings, $productIds): HomeSection {
             if ($type->isScene() && HomeSection::query()->where('type', $type)->when($section, fn ($query) => $query->whereKeyNot($section?->id))->lockForUpdate()->exists()) {
                 throw new InvalidHomeSection('type', __('admin.home.errors.scene_exists'));

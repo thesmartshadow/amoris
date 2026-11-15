@@ -159,3 +159,21 @@ test('an admins.manage staff member cannot grant or revoke a permission they do 
     expect(fn () => app(UpdateAdmin::class)($manager, $target, [], [AdminPermission::SettingsManage, AdminPermission::PaymentsUpdate]))
         ->toThrow(AuthorizationException::class);
 });
+
+test('an admins.manage staff member cannot edit or delete an account holding permissions they lack', function () {
+    $manager = staffWith(AdminPermission::AdminsManage);
+    $stronger = staffWith(AdminPermission::SettingsManage);
+    $peer = staffWith();
+
+    // Setting a new password on the stronger account would be a takeover of settings.manage.
+    expect(fn () => app(UpdateAdmin::class)($manager, $stronger, ['password' => 'taken-Over-passw0rd']))->toThrow(AuthorizationException::class)
+        ->and(fn () => app(DeleteAdmin::class)($manager, $stronger))->toThrow(AuthorizationException::class)
+        ->and(Hash::check('password', $stronger->refresh()->password))->toBeTrue();
+
+    app(UpdateAdmin::class)($manager, $peer, ['name' => 'Peer']);
+    expect($peer->refresh()->name)->toBe('Peer');
+
+    // The owner may edit anyone but themselves.
+    app(UpdateAdmin::class)(owner(), $stronger, ['name' => 'Renamed']);
+    expect($stronger->refresh()->name)->toBe('Renamed');
+});

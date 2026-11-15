@@ -16,6 +16,7 @@ class AdminsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn ($query) => $query->with(['roles.permissions', 'permissions']))
             ->columns([
                 TextColumn::make('name')->label(__('admin.admins.name'))->searchable()->sortable(),
                 TextColumn::make('email')->label(__('admin.admins.email'))->searchable(),

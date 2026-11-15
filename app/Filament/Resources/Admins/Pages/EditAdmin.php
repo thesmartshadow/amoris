@@ -9,11 +9,12 @@ use App\Domain\Auth\AdminPermission;
 use App\Domain\Auth\Exceptions\LastActiveOwner;
 use App\Enums\AdminRole;
 use App\Filament\Resources\Admins\AdminResource;
+use App\Filament\Support\Panel;
 use App\Models\Admin;
 use Filament\Actions\DeleteAction;
-use Filament\Facades\Filament;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
@@ -40,7 +41,7 @@ class EditAdmin extends EditRecord
         return [
             DeleteAction::make()
                 ->using(function (Admin $record): bool {
-                    app(DeleteAdmin::class)($this->actor(), $record);
+                    app(DeleteAdmin::class)(Panel::admin(), $record);
 
                     return true;
                 }),
@@ -73,7 +74,7 @@ class EditAdmin extends EditRecord
             abort(404);
         }
 
-        $actor = $this->actor();
+        $actor = Panel::admin();
 
         try {
             $attributes = array_intersect_key($data, array_flip(['name', 'email', 'password', 'is_active']));
@@ -81,25 +82,20 @@ class EditAdmin extends EditRecord
                 ? self::permissionsFrom($data)
                 : null;
 
-            app(UpdateAdmin::class)($actor, $record, $attributes, $permissions);
-
             $role = isset($data['role']) ? AdminRole::tryFrom((string) ($data['role'] instanceof AdminRole ? $data['role']->value : $data['role'])) : null;
 
-            if ($role !== null && $role !== $record->role && Gate::forUser($actor)->allows('changeRole', $record)) {
-                app(ChangeAdminRole::class)($actor, $record, $role);
-            }
+            // One transaction: a refused role change never leaves the other edits half-saved.
+            DB::transaction(function () use ($actor, $record, $attributes, $permissions, $role): void {
+                app(UpdateAdmin::class)($actor, $record, $attributes, $permissions);
+
+                if ($role !== null && $role !== $record->role && Gate::forUser($actor)->allows('changeRole', $record)) {
+                    app(ChangeAdminRole::class)($actor, $record, $role);
+                }
+            });
         } catch (LastActiveOwner) {
             throw ValidationException::withMessages(['data.is_active' => __('admin.admins.last_owner')]);
         }
 
         return $record;
-    }
-
-    private function actor(): Admin
-    {
-        $actor = Filament::auth()->user();
-        abort_unless($actor instanceof Admin, 403);
-
-        return $actor;
     }
 }

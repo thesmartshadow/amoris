@@ -1,5 +1,8 @@
 <?php
 
+use App\Domain\Auth\AdminPermission;
+use App\Enums\AdminRole;
+use App\Models\Admin;
 use Tests\TestCase;
 
 /*
@@ -42,7 +45,22 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * An active owner account (seed PermissionSeeder first when staff are involved).
+ */
+function owner(): Admin
 {
-    // ..
+    return Admin::factory()->owner()->create();
+}
+
+/**
+ * An active staff account with the shared staff role plus the given extra permissions.
+ */
+function staffWith(AdminPermission ...$extra): Admin
+{
+    $staff = Admin::factory()->create(['role' => AdminRole::Staff]);
+    $staff->assignRole(AdminPermission::STAFF_ROLE);
+    $staff->givePermissionTo(array_map(fn (AdminPermission $permission) => $permission->value, $extra));
+
+    return $staff->fresh() ?? $staff;
 }

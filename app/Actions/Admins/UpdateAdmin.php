@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Actions\Admins;
+
+use App\Domain\Auth\ActiveOwnerGuard;
+use App\Domain\Auth\AdminPermission;
+use App\Domain\Auth\Exceptions\LastActiveOwner;
+use App\Enums\AdminRole;
+use App\Models\Admin;
+use Illuminate\Support\Facades\Gate;
+
+/**
+ * Edits another admin's account (name, email, password, active) and extra permissions. Never the
+ * signed-in account (that is the profile page) and never the last active owner's activity.
+ */
+final class UpdateAdmin
+{
+    public function __construct(private ActiveOwnerGuard $owners, private SyncAdminPermissions $syncPermissions) {}
+
+    /**
+     * @param  array{name?: string, email?: string, password?: string|null, is_active?: bool}  $data
+     * @param  list<AdminPermission>|null  $extraPermissions  null = leave unchanged
+     *
+     * @throws LastActiveOwner
+     */
+    public function __invoke(Admin $actor, Admin $admin, array $data, ?array $extraPermissions = null): Admin
+    {
+        Gate::forUser($actor)->authorize('update', $admin);
+
+        $attributes = array_intersect_key($data, array_flip(['name', 'email', 'password', 'is_active']));
+
+        if (($attributes['password'] ?? null) === null || $attributes['password'] === '') {
+            unset($attributes['password']);
+        }
+
+        $changesEmail = array_key_exists('email', $attributes) && $attributes['email'] !== $admin->email;
+
+        if ($changesEmail || array_key_exists('password', $attributes)) {
+            Gate::forUser($actor)->authorize('changeCredentials', $admin);
+        }
+
+        $deactivates = array_key_exists('is_active', $attributes) && $attributes['is_active'] === false;
+        $removesActiveOwner = $deactivates && $admin->role === AdminRole::Owner && $admin->is_active;
+
+        return $this->owners->guard($admin, $removesActiveOwner, function () use ($actor, $admin, $attributes, $extraPermissions): Admin {
+            $admin->fill($attributes)->save();
+
+            if ($extraPermissions !== null) {
+                ($this->syncPermissions)($actor, $admin, $extraPermissions);
+            }
+
+            return $admin;
+        });
+    }
+}

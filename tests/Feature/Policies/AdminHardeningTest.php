@@ -38,20 +38,6 @@ beforeEach(function () {
     $this->seed(PermissionSeeder::class);
 });
 
-function owner(): Admin
-{
-    return Admin::factory()->create(['role' => AdminRole::Owner]);
-}
-
-function staffWith(AdminPermission ...$extra): Admin
-{
-    $staff = Admin::factory()->create(['role' => AdminRole::Staff]);
-    $staff->assignRole(AdminPermission::STAFF_ROLE);
-    $staff->givePermissionTo(array_map(fn (AdminPermission $permission) => $permission->value, $extra));
-
-    return $staff->fresh() ?? $staff;
-}
-
 test('the admin panel runs in strict authorization mode', function () {
     expect(Filament::getPanel('admin')->isAuthorizationStrict())->toBeTrue();
 });
@@ -78,9 +64,11 @@ test('nobody bulk-deletes, creates or replicates orders', function (Closure $act
     'staff' => fn () => staffWith(),
 ])->with(['deleteAny', 'forceDeleteAny', 'restoreAny', 'create']);
 
-test('bulk delete of products needs products.delete', function () {
+// P03: bulk delete would skip the per-product "never ordered" check, so nobody bulk-deletes products.
+test('nobody bulk-deletes products, even with products.delete', function () {
     expect(Gate::forUser(staffWith())->denies('deleteAny', Product::class))->toBeTrue()
-        ->and(Gate::forUser(staffWith(AdminPermission::ProductsDelete))->allows('deleteAny', Product::class))->toBeTrue();
+        ->and(Gate::forUser(staffWith(AdminPermission::ProductsDelete))->denies('deleteAny', Product::class))->toBeTrue()
+        ->and(Gate::forUser(owner())->denies('deleteAny', Product::class))->toBeTrue();
 });
 
 test('the ledger and the settings audit stay append-only for the owner too', function (string $ability, Closure $subject) {

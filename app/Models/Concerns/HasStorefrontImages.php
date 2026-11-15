@@ -31,6 +31,13 @@ trait HasStorefrontImages
 
     public function registerMediaConversions(?Media $media = null): void
     {
+        // Small preview for the admin panel (originals are private and never served). Not queued,
+        // so the panel can show it right after upload.
+        $this->addMediaConversion('thumb')
+            ->nonQueued()
+            ->format('webp')
+            ->fit(Fit::Max, 480, 960);
+
         foreach (['avif', 'webp'] as $format) {
             $this->addMediaConversion($format)
                 ->withResponsiveImages()

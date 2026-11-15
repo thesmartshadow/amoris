@@ -2,6 +2,7 @@
 
 namespace App\Listeners;
 
+use App\Domain\Settings\SettingsActor;
 use App\Models\SettingsAudit;
 use BackedEnum;
 use Illuminate\Support\Collection;
@@ -24,7 +25,7 @@ class AuditSettingsChanges
         $group = $event->settings::group();
         $original = $event->originalValues
             ?? new Collection($event->settings->getRepository()->getPropertiesInGroup($group));
-        $adminId = auth('admin')->id();
+        $adminId = app(SettingsActor::class)->adminId() ?? auth('admin')->id();
         $changes = [];
 
         foreach ($event->properties as $name => $value) {

@@ -36,11 +36,22 @@ class AdminPolicy
         return $this->adminMay($actor, AdminPermission::AdminsManage);
     }
 
+    /**
+     * Editing an account (incl. its password) is taking it over, so a non-owner may only edit
+     * accounts that hold nothing beyond what the editor holds.
+     */
     public function update(User|Admin $actor, Admin $admin): bool
     {
         return $actor->isNot($admin)
             && ($admin->role !== AdminRole::Owner || $this->isOwner($actor))
-            && $this->adminMay($actor, AdminPermission::AdminsManage);
+            && $this->adminMay($actor, AdminPermission::AdminsManage)
+            && $this->holdsEverythingOf($actor, $admin);
+    }
+
+    /** Email and password of another account: owner only (anything else would allow impersonation). */
+    public function changeCredentials(User|Admin $actor, Admin $admin): bool
+    {
+        return $this->isOwner($actor) && $this->update($actor, $admin);
     }
 
     public function changeRole(User|Admin $actor, Admin $admin): bool
@@ -59,6 +70,28 @@ class AdminPolicy
     {
         return $admin->role !== AdminRole::Owner
             && $actor->isNot($admin)
-            && $this->adminMay($actor, AdminPermission::AdminsManage);
+            && $this->adminMay($actor, AdminPermission::AdminsManage)
+            && $this->holdsEverythingOf($actor, $admin);
+    }
+
+    private function holdsEverythingOf(User|Admin $actor, Admin $admin): bool
+    {
+        if ($this->isOwner($actor)) {
+            return true;
+        }
+
+        if (! $actor instanceof Admin) {
+            return false;
+        }
+
+        foreach ($admin->getAllPermissions() as $permission) {
+            $known = AdminPermission::tryFrom((string) $permission->getAttribute('name'));
+
+            if ($known !== null && ! $actor->holds($known)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

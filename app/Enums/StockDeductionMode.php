@@ -2,8 +2,13 @@
 
 namespace App\Enums;
 
-enum StockDeductionMode: string
+use App\Enums\Concerns\HasAdminLabel;
+use Filament\Support\Contracts\HasLabel;
+
+enum StockDeductionMode: string implements HasLabel
 {
+    use HasAdminLabel;
+
     case OnPlace = 'on_place';
     case OnConfirm = 'on_confirm';
 }

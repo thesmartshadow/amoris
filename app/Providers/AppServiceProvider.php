@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Domain\Auth\AdminGate;
+use App\Domain\Settings\SettingsActor;
 use App\Listeners\AuditSettingsChanges;
 use App\Policies\MediaPolicy;
 use App\Policies\PermissionPolicy;
@@ -27,6 +28,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // Holds the diff between SavingSettings and SettingsSaved.
         $this->app->singleton(AuditSettingsChanges::class);
+        // Who is saving settings (SaveSettings); scoped so it never leaks between requests/jobs.
+        $this->app->scoped(SettingsActor::class);
     }
 
     /**

@@ -2,8 +2,13 @@
 
 namespace App\Enums;
 
-enum MotionLevel: string
+use App\Enums\Concerns\HasAdminLabel;
+use Filament\Support\Contracts\HasLabel;
+
+enum MotionLevel: string implements HasLabel
 {
+    use HasAdminLabel;
+
     case Full = 'full';
     case Reduced = 'reduced';
 }

@@ -2,11 +2,16 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasAdminLabel;
+use Filament\Support\Contracts\HasLabel;
+
 /**
  * Until which status a customer may cancel their own order (setting orders.customer_cancel_until).
  */
-enum CancelPolicy: string
+enum CancelPolicy: string implements HasLabel
 {
+    use HasAdminLabel;
+
     case None = 'none';
     case New = 'new';
     case Confirmed = 'confirmed';

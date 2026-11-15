@@ -2,11 +2,16 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasAdminLabel;
+use Filament\Support\Contracts\HasLabel;
+
 /**
  * Home page blocks the owner shows, hides and reorders (spec §3 + the AMORIS Night scenes, DOMAIN.md §1).
  */
-enum HomeSectionType: string
+enum HomeSectionType: string implements HasLabel
 {
+    use HasAdminLabel;
+
     /** S0 preloader + S1 unboxing intro + S2 two worlds, or the static Two Boxes hero. */
     case Hero = 'hero';
     case Bestsellers = 'bestsellers';

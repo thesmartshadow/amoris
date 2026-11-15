@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\Translatable\HasTranslations;
 
@@ -80,6 +81,16 @@ class Product extends Model implements HasMedia
     public function variants(): HasMany
     {
         return $this->hasMany(ProductVariant::class)->orderBy('sort')->orderBy('size_ml');
+    }
+
+    /**
+     * Every stock movement of every size of this product (the ledger keeps the SKU when a size is deleted).
+     *
+     * @return HasManyThrough<StockMovement, ProductVariant, $this>
+     */
+    public function stockMovements(): HasManyThrough
+    {
+        return $this->hasManyThrough(StockMovement::class, ProductVariant::class, 'product_id', 'variant_id');
     }
 
     /**

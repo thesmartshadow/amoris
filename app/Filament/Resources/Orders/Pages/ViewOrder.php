@@ -84,6 +84,7 @@ class ViewOrder extends ViewRecord
             ->icon($icon)
             ->color($color)
             ->visible(fn (): bool => $this->order()->status->canTransitionTo($to)
+                && ! ($cancel && $this->order()->payment_status === PaymentStatus::Paid)
                 && Gate::forUser(Panel::admin())->allows($cancel ? 'cancel' : 'update', $this->order()))
             ->requiresConfirmation()
             ->modalDescription(fn (): ?string => $to === OrderStatus::Confirmed

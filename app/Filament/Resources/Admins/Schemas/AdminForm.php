@@ -33,7 +33,8 @@ class AdminForm
                         ->email()
                         ->required()
                         ->maxLength(255)
-                        ->unique(Admin::class, 'email', ignoreRecord: true),
+                        ->unique(Admin::class, 'email', ignoreRecord: true)
+                        ->disabled(fn (?Admin $record): bool => $record !== null && Gate::forUser(Panel::admin())->denies('changeCredentials', $record)),
                     TextInput::make('password')
                         ->label(__('admin.admins.password'))
                         ->password()
@@ -42,7 +43,8 @@ class AdminForm
                         ->rule(Password::default())
                         ->required(fn (string $operation): bool => $operation === 'create')
                         ->helperText(fn (string $operation): ?string => $operation === 'edit' ? (string) __('admin.admins.password_help_edit') : null)
-                        ->dehydrated(fn (?string $state): bool => filled($state)),
+                        ->dehydrated(fn (?string $state): bool => filled($state))
+                        ->visible(fn (?Admin $record): bool => $record === null || Gate::forUser(Panel::admin())->allows('changeCredentials', $record)),
                     Toggle::make('is_active')
                         ->label(__('admin.admins.is_active'))
                         ->helperText(__('admin.admins.is_active_help'))

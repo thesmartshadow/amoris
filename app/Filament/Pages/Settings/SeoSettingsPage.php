@@ -42,6 +42,8 @@ class SeoSettingsPage extends StoreSettingsPage
                     ->disk('public')
                     ->directory('seo')
                     ->visibility('public')
+                    // Only files uploaded through this field, never a posted path (P03 audit F3).
+                    ->preventFilePathTampering()
                     ->image()
                     ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                     ->maxSize(5 * 1024)

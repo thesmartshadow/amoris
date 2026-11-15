@@ -50,6 +50,7 @@ class FinanceOverview extends StatsOverviewWidget
 
         $collected = (int) Order::query()
             ->where('payment_status', PaymentStatus::Paid)
+            ->where('status', '!=', OrderStatus::Cancelled)
             ->whereBetween('paid_at', [$now->startOfMonth()->utc(), $now->utc()])
             ->sum('total');
         $uncollected = (int) Order::query()

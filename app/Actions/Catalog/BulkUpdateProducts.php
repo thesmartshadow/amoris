@@ -36,10 +36,18 @@ final class BulkUpdateProducts
      */
     private function each(Admin $actor, iterable $products, callable $change): int
     {
-        return DB::transaction(function () use ($actor, $products, $change): int {
+        $byId = [];
+        foreach ($products as $product) {
+            $byId[$product->id] = $product;
+        }
+        ksort($byId);
+
+        return DB::transaction(function () use ($actor, $byId, $change): int {
+            // Lock in id order (as StockLedger does) so concurrent bulk edits cannot deadlock.
+            Product::query()->whereKey(array_keys($byId))->orderBy('id')->lockForUpdate()->pluck('id');
             $count = 0;
 
-            foreach ($products as $product) {
+            foreach ($byId as $product) {
                 Gate::forUser($actor)->authorize('update', $product);
                 $change($product);
                 $product->save();

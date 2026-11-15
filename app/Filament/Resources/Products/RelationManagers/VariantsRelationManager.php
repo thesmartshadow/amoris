@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Products\RelationManagers;
 use App\Actions\Catalog\AdjustStock;
 use App\Actions\Catalog\CreateVariant;
 use App\Actions\Catalog\DeleteVariant;
+use App\Actions\Catalog\UpdateVariant;
 use App\Domain\Catalog\Exceptions\InsufficientStock;
 use App\Enums\StockMovementReason;
 use App\Filament\Support\Panel;
@@ -136,7 +137,15 @@ class VariantsRelationManager extends RelationManager
                         'movements' => StockMovement::query()->with(['admin', 'order'])->where('variant_id', $record->id)->latest('id')->limit(100)->get(),
                     ]))
                     ->visible(fn (): bool => Gate::forUser(Panel::admin())->allows('viewAny', StockMovement::class)),
-                EditAction::make(),
+                EditAction::make()
+                    ->using(fn (ProductVariant $record, array $data): ProductVariant => app(UpdateVariant::class)(Panel::admin(), $record, [
+                        'size_ml' => (int) $data['size_ml'],
+                        'sku' => (string) $data['sku'],
+                        'price' => (int) $data['price'],
+                        'compare_at_price' => filled($data['compare_at_price'] ?? null) ? (int) $data['compare_at_price'] : null,
+                        'is_active' => (bool) ($data['is_active'] ?? true),
+                        'sort' => (int) ($data['sort'] ?? 0),
+                    ])),
                 DeleteAction::make()
                     ->using(function (ProductVariant $record): bool {
                         app(DeleteVariant::class)(Panel::admin(), $record);

@@ -24,9 +24,11 @@ use App\Rules\SafeLink;
 use App\Settings\CommerceSettings;
 use App\Settings\ContentSettings;
 use App\Settings\OrderSettings;
+use App\Settings\SeoSettings;
 use App\Settings\StoreSettings;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -182,3 +184,14 @@ test('the safe link rule', function (mixed $value, bool $httpsOnly, bool $ok) {
     ['/\\evil.example', false, false],
     [null, false, false],
 ]);
+
+test('the SEO share image keeps only files uploaded through the field', function () {
+    Storage::fake('public');
+    $this->actingAs(owner(), 'admin');
+
+    Livewire::test(SeoSettingsPage::class)
+        ->set('data.og_image_path', ['x' => 'media/some-private-uuid/original.jpg'])
+        ->call('save');
+
+    expect(app(SeoSettings::class)->og_image_path)->not->toBe('media/some-private-uuid/original.jpg');
+});

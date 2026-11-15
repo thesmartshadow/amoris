@@ -269,3 +269,15 @@ test('governorate delivery fees are edited with governorates.manage only', funct
 
     expect($governorate->refresh()->delivery_fee)->toBe(6000);
 });
+
+test('a paid order cannot be cancelled, and cancelled orders never count as collected cash', function () {
+    $order = placedOrder();
+    app(TransitionOrder::class)(owner(), $order, OrderStatus::Confirmed);
+    app(MarkOrderPaid::class)(owner(), $order);
+
+    expect(fn () => app(TransitionOrder::class)(owner(), $order, OrderStatus::Cancelled, 'x'))->toThrow(IllegalOrderChange::class);
+    expect($order->refresh()->status)->toBe(OrderStatus::Confirmed)->and(variantOf($order)->stock)->toBe(3);
+
+    $this->actingAs(owner(), 'admin');
+    Livewire::test(ViewOrder::class, ['record' => $order->id])->assertActionHidden('to_cancelled');
+});

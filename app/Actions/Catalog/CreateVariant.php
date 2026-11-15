@@ -32,6 +32,9 @@ final class CreateVariant
         }
 
         return DB::transaction(function () use ($actor, $product, $data, $openingStock): ProductVariant {
+            // Product row first, as StockLedger does (the variants trigger writes it).
+            Product::query()->whereKey($product->id)->lockForUpdate()->pluck('id');
+
             $variant = new ProductVariant;
             $variant->fill([
                 'size_ml' => $data['size_ml'],

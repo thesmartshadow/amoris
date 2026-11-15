@@ -48,6 +48,12 @@ class AdminPolicy
             && $this->holdsEverythingOf($actor, $admin);
     }
 
+    /** Email and password of another account: owner only (anything else would allow impersonation). */
+    public function changeCredentials(User|Admin $actor, Admin $admin): bool
+    {
+        return $this->isOwner($actor) && $this->update($actor, $admin);
+    }
+
     public function changeRole(User|Admin $actor, Admin $admin): bool
     {
         return $this->isOwner($actor) && $actor->isNot($admin);

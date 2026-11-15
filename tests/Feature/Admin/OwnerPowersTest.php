@@ -177,3 +177,18 @@ test('an admins.manage staff member cannot edit or delete an account holding per
     app(UpdateAdmin::class)(owner(), $stronger, ['name' => 'Renamed']);
     expect($stronger->refresh()->name)->toBe('Renamed');
 });
+
+test('only the owner changes another account’s email or password', function () {
+    $manager = staffWith(AdminPermission::AdminsManage);
+    $peer = staffWith();
+
+    expect(fn () => app(UpdateAdmin::class)($manager, $peer, ['password' => 'new-Passw0rd-123']))->toThrow(AuthorizationException::class)
+        ->and(fn () => app(UpdateAdmin::class)($manager, $peer, ['email' => 'mine@amoris.test']))->toThrow(AuthorizationException::class);
+
+    // Same email posted back unchanged is fine (name edits keep working).
+    app(UpdateAdmin::class)($manager, $peer, ['name' => 'Peer', 'email' => $peer->email]);
+    expect($peer->refresh()->name)->toBe('Peer');
+
+    app(UpdateAdmin::class)(owner(), $peer, ['email' => 'peer@amoris.test', 'password' => 'new-Passw0rd-123']);
+    expect($peer->refresh()->email)->toBe('peer@amoris.test')->and(Hash::check('new-Passw0rd-123', $peer->password))->toBeTrue();
+});

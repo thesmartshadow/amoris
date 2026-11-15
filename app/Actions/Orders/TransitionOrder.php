@@ -6,6 +6,7 @@ use App\Domain\Catalog\Exceptions\InsufficientStock;
 use App\Domain\Catalog\StockLedger;
 use App\Domain\Orders\Exceptions\IllegalOrderChange;
 use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
 use App\Enums\StockDeductionMode;
 use App\Enums\StockMovementReason;
 use App\Models\Admin;
@@ -45,6 +46,11 @@ final class TransitionOrder
 
             if (! $from->canTransitionTo($to)) {
                 throw IllegalOrderChange::transition($from, $to);
+            }
+
+            // Collected cash and a cancelled, restocked order cannot both be true (P03 audit F2).
+            if ($to === OrderStatus::Cancelled && $locked->payment_status === PaymentStatus::Paid) {
+                throw IllegalOrderChange::because('A paid order cannot be cancelled.');
             }
 
             $now = now();

@@ -33,6 +33,12 @@ final class UpdateAdmin
             unset($attributes['password']);
         }
 
+        $changesEmail = array_key_exists('email', $attributes) && $attributes['email'] !== $admin->email;
+
+        if ($changesEmail || array_key_exists('password', $attributes)) {
+            Gate::forUser($actor)->authorize('changeCredentials', $admin);
+        }
+
         $deactivates = array_key_exists('is_active', $attributes) && $attributes['is_active'] === false;
         $removesActiveOwner = $deactivates && $admin->role === AdminRole::Owner && $admin->is_active;
 

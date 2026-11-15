@@ -31,7 +31,7 @@
 | P01c Signature experience ★ | ✅ approved by the owner 2026-11-15 | phase/01c-signature → main (--no-ff), tag p01d-done | Opus 5.5 | design-critic APPROVE (round 3, after 2 blocker fixes); budgets: LCP regression and mobile long tasks fail (see below); gate doc docs/design/P01C-GATE.md |
 | P01d AMORIS Night ★ | ✅ approved by the owner 2026-11-15 (tested on his Android phone over Wi-Fi: smooth). Design FINAL; closing fixes without review rounds (P01D-GATE §Close) | phase/01d-night → main (--no-ff), tag p01d-done | Opus 5.5 | see docs/design/P01D-GATE.md §R4 + §Close |
 | P02 Domain & settings | ✅ done 2026-11-15 | phase/02-domain-settings → main (--no-ff), tag p02-done | Opus 5.5 | schema plan approved by Ali; Pest 353 ✓ (3 skipped, pre-existing), PHPStan/Pint/lint/types/build ✓, Playwright smoke 5 ✓; /code-review (high) + security-auditor findings fixed or moved to Later; composer audit needs Ali |
-| P03 Admin | 🔄 in progress | phase/03-admin | Opus 5.5 | plan below (§ P03 plan) |
+| P03 Admin | ✅ done 2026-11-15 | phase/03-admin → main (--no-ff), tag p03-done | Opus 5.5 | Pest 471 ✓ (3 skipped, pre-existing), PHPStan/Pint/lint/types/build ✓, Playwright smoke 5 ✓ + P03 screens; /code-review (high) 6/8 fixed; security-auditor: no Critical/High, F1–F4 fixed; composer audit clean |
 | P04 Store shell | ⬜ | | | |
 | P05 Catalog | ⬜ | | | |
 | P06 Accounts | ⬜ | | | |
@@ -179,6 +179,10 @@
 - 2026-11-15 — P03: new-order notifications hang off an `OrderPlaced` event (P07's PlaceOrder dispatches it after commit): database bell for every active admin holding orders.view (number + total only, no address/phone) and one queued, after-commit email (Arabic) to NewOrderRecipients; panel polls every 30 s. notifications.data is jsonb (Filament filters on data->>'format'). — Claude
 - 2026-11-15 — P03: dashboard = OrdersOverview (orders.view, counts by open status + unknown fee), FinanceOverview (dashboard.finance: sales today/week/month excl. cancelled by placed_at, collected this month by paid_at, completed-but-unpaid), LatestOrders (totals column only with dashboard.finance), LowStockVariants (products.view or stock.update; active sizes of active products ≤ threshold). Periods are Baghdad calendar; week starts Saturday (Iraq). — Claude
 - 2026-11-15 — P03 /code-review (high): a non-owner may only edit/delete admin accounts that hold nothing beyond their own permissions (a password reset is a takeover); admin edit + role change in one transaction; concurrent duplicate scene → form error; bell rendered in config(app.admin_locale); admin list eager-loads permissions. Skipped: house-only filter in the Collection picker (server rule + help text already), print-sheet colours (standalone print page) — Claude
+- 2026-11-15 — P03 security-auditor F1: editing a size goes through UpdateVariant (locks product then variant, like StockLedger); CreateVariant locks the product first; bulk product edits lock all selected products in id order — the product_variants trigger writes the product row, so the inverse order deadlocked (replayed in SQL by the auditor) — Claude, auditor-reviewed
+- 2026-11-15 — P03 security-auditor F2: a paid order cannot be cancelled (button hidden + TransitionOrder refuses); "collected" excludes cancelled orders. Option B (unbuilt): owner-only "unmark paid" with a history entry, then cancel — Claude
+- 2026-11-15 — P03 security-auditor F3: SEO share image FileUpload uses preventFilePathTampering (a posted path to a private original is not stored) — Claude
+- 2026-11-15 — P03 security-auditor F4: only the owner changes another account's email or password (policy changeCredentials; field hidden/disabled for admins.manage staff) — no impersonation of colleagues — Claude
 
 ## P01c budget results (2026-11-04, prod build + SSR, Chrome 4× CPU, no network throttle)
 | Budget | Result | Status |
@@ -240,6 +244,9 @@ Owner (`admins.role = owner`) holds every permission, inside the policies: struc
 - House bottle details: men's print colour (white/silver vs gold), exact dimensions (LOGO-QUESTIONS #17–18).
 
 - **AMORIS notes per scent (P01d, new):** the night lab shows top / heart / base notes for the two house bottles — the values are **lab placeholders** (no data sheet). Which notes does each AMORIS scent have?
+
+## P03 — gate summary
+Screens: docs/design/screens/p03/ (AR, 1440 + 390; spec tests/visual/p03-admin.spec.ts, needs `php artisan db:seed --class=AdminDemoSeeder` locally). Tests: tests/Feature/Admin/* (owner powers, accounts, catalog, orders, settings, home content, dashboard/notifications), tests/Unit/AdminThemeTest.
 
 ## P01d — gate summary
 See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, scores per round, decisions, one-more-round list.
@@ -305,6 +312,10 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 - P03 local data: `AdminDemoSeeder` (local only) created `demo-owner@amoris.test` (owner, random password in storage/playwright/admin-demo.json) and 4 demo orders/customers `*@demo.amoris.test` in the dev DB for the screenshots — delete before any real data import.
 - P03: the bell notification is stored rendered in the panel default language (Arabic); an admin on the English switch still sees it in Arabic.
 - P09 (from P03): Filament `getNavigationBadge()` on Orders runs one count query per panel render; fine at this scale, revisit if the panel feels slow.
+- **Needs Ali (P03 audit I2):** enable Filament multi-factor authentication for owner accounts (Filament v5 has it built in; adds a step at sign-in). Not enabled without your OK.
+- P09 (P03 audit I1): audit trail for admin account changes (create/update/role/permissions/staff role) like settings_audits.
+- P09 (P03 audit H2): SafeLink accepts percent-encoded paths such as `/%2F%2Fevil.com` (harmless as a same-site link); any future server-side redirect must not decode-and-follow a stored link.
+- P07 (P03 audit F2): customer cancel must apply the same "never cancel a paid order" rule.
 
 ## Deviations from spec (must be approved)
 - P01b / Two Boxes — **approved by Ali 2026-11-03** (recorded in DESIGN.md §4/§9):

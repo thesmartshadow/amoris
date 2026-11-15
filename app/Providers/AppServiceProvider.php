@@ -2,14 +2,21 @@
 
 namespace App\Providers;
 
-use App\Domain\Auth\OwnerBypass;
+use App\Domain\Auth\AdminGate;
 use App\Listeners\AuditSettingsChanges;
+use App\Policies\MediaPolicy;
+use App\Policies\PermissionPolicy;
+use App\Policies\RolePolicy;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,7 +36,10 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
 
-        Gate::before(OwnerBypass::decide(...));
+        Gate::before(AdminGate::before(...));
+        Gate::policy(Role::class, RolePolicy::class);
+        Gate::policy(Permission::class, PermissionPolicy::class);
+        Gate::policy(Media::class, MediaPolicy::class);
     }
 
     /**
@@ -38,6 +48,9 @@ class AppServiceProvider extends ServiceProvider
     protected function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
+
+        // Writing a non-fillable attribute (money, status, role…) throws instead of being dropped.
+        Model::preventSilentlyDiscardingAttributes(! app()->isProduction());
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),

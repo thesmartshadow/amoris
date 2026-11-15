@@ -5,9 +5,12 @@ namespace App\Policies;
 use App\Models\Admin;
 use App\Models\CartItem;
 use App\Models\User;
+use App\Policies\Concerns\DeniesBulkAndCopy;
 
 class CartItemPolicy
 {
+    use DeniesBulkAndCopy;
+
     public function update(User|Admin $actor, CartItem $item): bool
     {
         return $this->ownsCartOf($actor, $item);

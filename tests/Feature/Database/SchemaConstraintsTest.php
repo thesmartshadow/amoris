@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\ProductVariant;
 use App\Models\User;
+use Illuminate\Database\Eloquent\MassAssignmentException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
@@ -152,4 +153,26 @@ test('order numbers come from a database sequence', function () {
     $second = (int) DB::scalar("SELECT nextval('order_number_seq')");
 
     expect($second)->toBe($first + 1);
+});
+
+test('order money, status and ownership cannot be mass-assigned', function (string $attribute, mixed $value) {
+    expect(fn () => Order::factory()->create()->fill([$attribute => $value]))
+        ->toThrow(MassAssignmentException::class);
+})->with([
+    'total' => ['total', 1],
+    'payment status' => ['payment_status', 'paid'],
+    'owner' => ['user_id', 1],
+    'status' => ['status', 'completed'],
+]);
+
+test('order lines cannot be mass-assigned at all', function () {
+    expect(fn () => (new OrderItem)->fill(['unit_price' => 1]))
+        ->toThrow(MassAssignmentException::class);
+});
+
+test('a rules snapshot of an unknown version is rejected by the database', function () {
+    $order = Order::factory()->create();
+
+    expect(fn () => DB::table('orders')->where('id', $order->id)->update(['rules_snapshot' => json_encode(['v' => 2])]))
+        ->toThrow(QueryException::class, 'orders_rules_snapshot_v1');
 });

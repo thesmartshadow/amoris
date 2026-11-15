@@ -7,10 +7,11 @@ use App\Models\Admin;
 use App\Models\User;
 use App\Models\WishlistItem;
 use App\Policies\Concerns\AuthorizesAdmins;
+use App\Policies\Concerns\DeniesBulkAndCopy;
 
 class WishlistItemPolicy
 {
-    use AuthorizesAdmins;
+    use AuthorizesAdmins, DeniesBulkAndCopy;
 
     public function viewAny(User|Admin $actor): bool
     {
@@ -29,6 +30,12 @@ class WishlistItemPolicy
     public function create(User|Admin $actor): bool
     {
         return $actor instanceof User;
+    }
+
+    /** A wishlist entry has nothing to edit. */
+    public function update(User|Admin $actor, WishlistItem $item): bool
+    {
+        return false;
     }
 
     public function delete(User|Admin $actor, WishlistItem $item): bool

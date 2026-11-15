@@ -52,10 +52,14 @@ final readonly class RulesSnapshot implements Castable
 
         $flatFee = $data['flat_fee'] ?? null;
 
+        if ($flatFee !== null && ! is_int($flatFee)) {
+            throw new InvalidArgumentException('Rules snapshot has an invalid flat fee.');
+        }
+
         return new self(
             stockDeduction: StockDeductionMode::from(self::string($data, 'stock_deduction')),
             deliveryFeeMode: DeliveryFeeMode::from(self::string($data, 'delivery_fee_mode')),
-            flatFee: is_int($flatFee) ? $flatFee : null,
+            flatFee: $flatFee,
             customerCancelUntil: CancelPolicy::from(self::string($data, 'customer_cancel_until')),
         );
     }
@@ -82,10 +86,10 @@ final readonly class RulesSnapshot implements Castable
     {
         return new class implements CastsAttributes
         {
-            public function get(Model $model, string $key, mixed $value, array $attributes): ?RulesSnapshot
+            public function get(Model $model, string $key, mixed $value, array $attributes): RulesSnapshot
             {
                 if (! is_string($value)) {
-                    return null;
+                    throw new InvalidArgumentException('Order has no rules snapshot.');
                 }
 
                 try {

@@ -6,15 +6,17 @@ use App\Domain\Catalog\Exceptions\InsufficientStock;
 use App\Enums\StockMovementReason;
 use App\Models\Admin;
 use App\Models\Order;
+use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\StockMovement;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
- * The only writer of `product_variants.stock`. Each change locks the variant rows (in id order, so
- * concurrent multi-line changes cannot deadlock), updates stock and appends a stock_movements row in
- * one transaction. Σ delta per variant always equals its stock; products.price_from / in_stock follow
+ * The only writer of `product_variants.stock`. Each change locks the parent product rows, then the
+ * variant rows, both in id order — the product_variants trigger updates the product row, so every
+ * stock or variant write path must take product locks first or concurrent checkouts deadlock. Then
+ * it updates stock and appends a stock_movements row, all in one transaction. Σ delta per variant always equals its stock; products.price_from / in_stock follow
  * through the product_variants trigger inside the same transaction.
  */
 final class StockLedger
@@ -37,6 +39,9 @@ final class StockLedger
         }
 
         return DB::transaction(function () use ($deltas, $reason, $order, $admin, $note): array {
+            $productIds = ProductVariant::query()->whereKey(array_keys($deltas))->distinct()->orderBy('product_id')->pluck('product_id')->all();
+            Product::query()->whereKey($productIds)->orderBy('id')->lockForUpdate()->pluck('id');
+
             $variants = ProductVariant::query()
                 ->whereKey(array_keys($deltas))
                 ->orderBy('id')
@@ -79,7 +84,7 @@ final class StockLedger
             }
 
             return $movements;
-        });
+        }, attempts: 3);
     }
 
     /**

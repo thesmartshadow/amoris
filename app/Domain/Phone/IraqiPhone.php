@@ -7,7 +7,8 @@ namespace App\Domain\Phone;
  */
 final class IraqiPhone
 {
-    public const string PATTERN = '/^07[3-9]\d{8}$/';
+    /** `\z`, not `$`: `$` also matches before a trailing newline. */
+    public const string PATTERN = '/^07[3-9]\d{8}\z/';
 
     /** The same rule as a PostgreSQL CHECK (POSIX regex). */
     public const string SQL_PATTERN = '^07[3-9][0-9]{8}$';

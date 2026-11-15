@@ -3,40 +3,26 @@
 namespace App\Policies;
 
 use App\Domain\Auth\AdminPermission;
-use App\Models\Admin;
-use App\Models\Brand;
-use App\Models\User;
-use App\Policies\Concerns\AuthorizesAdmins;
 
-/**
- * Admin panel only: customers are always denied.
- */
-class BrandPolicy
+class BrandPolicy extends AdminResourcePolicy
 {
-    use AuthorizesAdmins;
-
-    public function viewAny(User|Admin $actor): bool
+    protected function viewPermission(): AdminPermission
     {
-        return $this->adminMay($actor, AdminPermission::ProductsView);
+        return AdminPermission::ProductsView;
     }
 
-    public function view(User|Admin $actor, Brand $model): bool
+    protected function createPermission(): AdminPermission
     {
-        return $this->adminMay($actor, AdminPermission::ProductsView);
+        return AdminPermission::CatalogManage;
     }
 
-    public function create(User|Admin $actor): bool
+    protected function updatePermission(): AdminPermission
     {
-        return $this->adminMay($actor, AdminPermission::CatalogManage);
+        return AdminPermission::CatalogManage;
     }
 
-    public function update(User|Admin $actor, Brand $model): bool
+    protected function deletePermission(): AdminPermission
     {
-        return $this->adminMay($actor, AdminPermission::CatalogManage);
-    }
-
-    public function delete(User|Admin $actor, Brand $model): bool
-    {
-        return $this->adminMay($actor, AdminPermission::CatalogManage);
+        return AdminPermission::CatalogManage;
     }
 }

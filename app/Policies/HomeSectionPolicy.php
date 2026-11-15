@@ -3,40 +3,26 @@
 namespace App\Policies;
 
 use App\Domain\Auth\AdminPermission;
-use App\Models\Admin;
-use App\Models\HomeSection;
-use App\Models\User;
-use App\Policies\Concerns\AuthorizesAdmins;
 
-/**
- * Admin panel only: customers are always denied.
- */
-class HomeSectionPolicy
+class HomeSectionPolicy extends AdminResourcePolicy
 {
-    use AuthorizesAdmins;
-
-    public function viewAny(User|Admin $actor): bool
+    protected function viewPermission(): AdminPermission
     {
-        return $this->adminMay($actor, AdminPermission::ContentManage);
+        return AdminPermission::ContentManage;
     }
 
-    public function view(User|Admin $actor, HomeSection $model): bool
+    protected function createPermission(): AdminPermission
     {
-        return $this->adminMay($actor, AdminPermission::ContentManage);
+        return AdminPermission::ContentManage;
     }
 
-    public function create(User|Admin $actor): bool
+    protected function updatePermission(): AdminPermission
     {
-        return $this->adminMay($actor, AdminPermission::ContentManage);
+        return AdminPermission::ContentManage;
     }
 
-    public function update(User|Admin $actor, HomeSection $model): bool
+    protected function deletePermission(): AdminPermission
     {
-        return $this->adminMay($actor, AdminPermission::ContentManage);
-    }
-
-    public function delete(User|Admin $actor, HomeSection $model): bool
-    {
-        return $this->adminMay($actor, AdminPermission::ContentManage);
+        return AdminPermission::ContentManage;
     }
 }

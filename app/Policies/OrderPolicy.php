@@ -8,6 +8,7 @@ use App\Models\Admin;
 use App\Models\Order;
 use App\Models\User;
 use App\Policies\Concerns\AuthorizesAdmins;
+use App\Policies\Concerns\DeniesBulkAndCopy;
 
 /**
  * Customers see and cancel only their own orders; nobody deletes an order (the owner bypass
@@ -15,7 +16,7 @@ use App\Policies\Concerns\AuthorizesAdmins;
  */
 class OrderPolicy
 {
-    use AuthorizesAdmins;
+    use AuthorizesAdmins, DeniesBulkAndCopy;
 
     public function viewAny(User|Admin $actor): bool
     {
@@ -64,6 +65,12 @@ class OrderPolicy
     }
 
     public function forceDelete(User|Admin $actor, Order $order): bool
+    {
+        return false;
+    }
+
+    /** Orders are placed by customers through checkout only. */
+    public function create(User|Admin $actor): bool
     {
         return false;
     }

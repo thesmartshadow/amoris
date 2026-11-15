@@ -6,42 +6,31 @@ use App\Domain\Auth\AdminPermission;
 use App\Models\Admin;
 use App\Models\ProductVariant;
 use App\Models\User;
-use App\Policies\Concerns\AuthorizesAdmins;
 
-/**
- * Admin panel only: customers are always denied.
- */
-class ProductVariantPolicy
+class ProductVariantPolicy extends AdminResourcePolicy
 {
-    use AuthorizesAdmins;
-
-    public function viewAny(User|Admin $actor): bool
+    protected function viewPermission(): AdminPermission
     {
-        return $this->adminMay($actor, AdminPermission::ProductsView);
+        return AdminPermission::ProductsView;
     }
 
-    public function view(User|Admin $actor, ProductVariant $model): bool
+    protected function createPermission(): AdminPermission
     {
-        return $this->adminMay($actor, AdminPermission::ProductsView);
+        return AdminPermission::ProductsUpdate;
     }
 
-    public function create(User|Admin $actor): bool
+    protected function updatePermission(): AdminPermission
     {
-        return $this->adminMay($actor, AdminPermission::ProductsUpdate);
+        return AdminPermission::ProductsUpdate;
     }
 
-    public function update(User|Admin $actor, ProductVariant $model): bool
+    protected function deletePermission(): AdminPermission
     {
-        return $this->adminMay($actor, AdminPermission::ProductsUpdate);
-    }
-
-    public function delete(User|Admin $actor, ProductVariant $model): bool
-    {
-        return $this->adminMay($actor, AdminPermission::ProductsDelete);
+        return AdminPermission::ProductsDelete;
     }
 
     /** Stock goes through StockLedger; this gates who may call it from the panel. */
-    public function updateStock(User|Admin $actor, ProductVariant $model): bool
+    public function updateStock(User|Admin $actor, ProductVariant $variant): bool
     {
         return $this->adminMay($actor, AdminPermission::StockUpdate);
     }

@@ -7,10 +7,11 @@ use App\Models\Admin;
 use App\Models\SettingsAudit;
 use App\Models\User;
 use App\Policies\Concerns\AuthorizesAdmins;
+use App\Policies\Concerns\DeniesBulkAndCopy;
 
 class SettingsAuditPolicy
 {
-    use AuthorizesAdmins;
+    use AuthorizesAdmins, DeniesBulkAndCopy;
 
     public function viewAny(User|Admin $actor): bool
     {

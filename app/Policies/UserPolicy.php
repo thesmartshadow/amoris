@@ -6,6 +6,7 @@ use App\Domain\Auth\AdminPermission;
 use App\Models\Admin;
 use App\Models\User;
 use App\Policies\Concerns\AuthorizesAdmins;
+use App\Policies\Concerns\DeniesBulkAndCopy;
 
 /**
  * Customer accounts as seen from the panel. Customers edit their own profile through the account
@@ -13,7 +14,7 @@ use App\Policies\Concerns\AuthorizesAdmins;
  */
 class UserPolicy
 {
-    use AuthorizesAdmins;
+    use AuthorizesAdmins, DeniesBulkAndCopy;
 
     public function viewAny(User|Admin $actor): bool
     {

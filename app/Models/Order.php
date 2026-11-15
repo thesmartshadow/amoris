@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * A placed order. Everything shown for it comes from its own snapshot columns, never from mutable
  * catalog or account data. Written only by the order Actions (P07); money is computed on the server.
+ * Only the customer-entered shipping fields are fillable: number, owner, status, money, snapshot and
+ * timestamps are set with forceFill inside the Actions.
  * `discount_total` is informational (savings against compare-at prices): total = subtotal + delivery fee.
  *
  * @property int $id
@@ -52,10 +54,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $paid_at
  */
 #[Fillable([
-    'number', 'user_id', 'customer_name', 'customer_email', 'status', 'payment_status',
-    'subtotal', 'discount_total', 'delivery_fee', 'total', 'idempotency_key', 'rules_snapshot',
     'shipping_recipient_name', 'shipping_phone', 'shipping_governorate_id', 'shipping_governorate_name',
-    'shipping_area', 'shipping_address_line', 'shipping_notes', 'customer_note', 'locale', 'placed_at',
+    'shipping_area', 'shipping_address_line', 'shipping_notes', 'customer_note',
 ])]
 class Order extends Model
 {

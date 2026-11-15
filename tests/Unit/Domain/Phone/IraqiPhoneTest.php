@@ -30,3 +30,8 @@ test('invalid numbers are rejected', function (string $input) {
 test('every Iraqi mobile operator prefix 073–079 is valid', function (string $prefix) {
     expect(IraqiPhone::normalize($prefix.'12345678'))->toBe($prefix.'12345678');
 })->with(['073', '074', '075', '076', '077', '078', '079']);
+
+test('the stored-format pattern does not accept a trailing newline', function () {
+    expect(preg_match(IraqiPhone::PATTERN, "07726230304\n"))->toBe(0)
+        ->and(preg_match(IraqiPhone::PATTERN, '07726230304'))->toBe(1);
+});

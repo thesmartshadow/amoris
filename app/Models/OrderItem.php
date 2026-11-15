@@ -4,13 +4,13 @@ namespace App\Models;
 
 use App\Enums\Gender;
 use Database\Factories\OrderItemFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Snapshot of one ordered line. `variant_id` / `product_id` become null when the catalog row is deleted.
+ * Snapshot of one ordered line. Nothing is fillable: the PlaceOrder Action builds lines with forceFill
+ * from server-side prices. `variant_id` / `product_id` become null when the catalog row is deleted.
  *
  * @property int $id
  * @property int $order_id
@@ -27,14 +27,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $line_total
  * @property string|null $image_path_snapshot
  */
-#[Fillable([
-    'variant_id', 'product_id', 'product_name_snapshot', 'brand_name_snapshot', 'gender_snapshot',
-    'size_ml', 'sku', 'unit_price', 'compare_at_price', 'qty', 'line_total', 'image_path_snapshot',
-])]
 class OrderItem extends Model
 {
     /** @use HasFactory<OrderItemFactory> */
     use HasFactory;
+
+    /** @var list<string> */
+    protected $fillable = [];
 
     /**
      * @return BelongsTo<Order, $this>

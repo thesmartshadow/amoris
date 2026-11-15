@@ -71,6 +71,7 @@ return new class extends Migration
             "orders_cancelled_has_cancelled_at CHECK ((status = 'cancelled') = (cancelled_at IS NOT NULL))",
             "orders_shipping_phone_format CHECK (shipping_phone ~ '".IraqiPhone::SQL_PATTERN."')",
             "orders_locale_supported CHECK (locale IN ('ar', 'en'))",
+            "orders_rules_snapshot_v1 CHECK (jsonb_typeof(rules_snapshot) = 'object' AND rules_snapshot->>'v' = '1')",
         ] as $constraint) {
             DB::statement("ALTER TABLE orders ADD CONSTRAINT {$constraint}");
         }
@@ -115,10 +116,17 @@ return new class extends Migration
 
             $table->index(['order_id', 'created_at']);
         });
+        DB::statement("ALTER TABLE order_status_history ADD CONSTRAINT order_status_history_to_valid CHECK (to_status IN ('new', 'confirmed', 'preparing', 'completed', 'cancelled'))");
+        DB::statement("ALTER TABLE order_status_history ADD CONSTRAINT order_status_history_from_valid CHECK (from_status IS NULL OR from_status IN ('new', 'confirmed', 'preparing', 'completed', 'cancelled'))");
+
+        // One placement / confirmation / cancellation movement per order line: a double deduction or
+        // double restore is rejected by the database even if an Action's idempotency check fails.
+        DB::statement('CREATE UNIQUE INDEX stock_movements_once_per_order_line ON stock_movements (order_id, variant_id, reason) WHERE order_id IS NOT NULL');
     }
 
     public function down(): void
     {
+        DB::statement('DROP INDEX IF EXISTS stock_movements_once_per_order_line');
         Schema::dropIfExists('order_status_history');
         Schema::table('stock_movements', function (Blueprint $table) {
             $table->dropForeign(['order_id']);

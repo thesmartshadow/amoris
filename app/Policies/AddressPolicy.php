@@ -7,10 +7,11 @@ use App\Models\Address;
 use App\Models\Admin;
 use App\Models\User;
 use App\Policies\Concerns\AuthorizesAdmins;
+use App\Policies\Concerns\DeniesBulkAndCopy;
 
 class AddressPolicy
 {
-    use AuthorizesAdmins;
+    use AuthorizesAdmins, DeniesBulkAndCopy;
 
     public function viewAny(User|Admin $actor): bool
     {

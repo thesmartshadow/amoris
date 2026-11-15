@@ -7,13 +7,14 @@ use App\Models\Admin;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Policies\Concerns\AuthorizesAdmins;
+use App\Policies\Concerns\DeniesBulkAndCopy;
 
 /**
  * The ledger is append-only: readable by stock handlers, never edited or deleted.
  */
 class StockMovementPolicy
 {
-    use AuthorizesAdmins;
+    use AuthorizesAdmins, DeniesBulkAndCopy;
 
     public function viewAny(User|Admin $actor): bool
     {

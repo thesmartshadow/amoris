@@ -141,6 +141,9 @@
 - 2026-11-15 — P02: sample catalog uses fictional houses + AMORIS (no real third-party products with invented notes); local/testing only — Claude
 - 2026-11-15 — P02: Iraq seeded with 19 governorates (Halabja included), fees null (= by phone) until the owner sets them — Claude
 - 2026-11-15 — P02 /code-review (high): fixed self-edit of admin accounts (policy + owner hard deny), settings memo off by default (queue workers must see owner changes), audit rows written only after a successful save, null section settings → {}, search_text rebuilt only when indexed attributes change. Kept: hand-written migrations/policies (artisan stubs would be fully replaced) and the standard Laravel folders app/Observers, app/Listeners, app/Policies, app/Settings — Claude
+- 2026-11-15 — P02 security-auditor: owner bypass (Gate::before → true) replaced by `AdminGate`: Gate::before only denies inactive admins and answers raw permission names; the owner holds every permission *inside* the policies, so structural rules (no order deletion, append-only ledger/audit, valid cancel transitions, no self-edit, customer-only abilities) bind the owner too. spatie `register_permission_check_method` off (its hook ran before ours and ignored is_active) — Claude, auditor-reviewed
+- 2026-11-15 — P02 security-auditor: Filament panel `strictAuthorization()`; every panel-reachable model (incl. spatie Role/Permission, Media, OrderItem, OrderStatusHistory) has a policy answering all 12 Filament abilities (arch test); Role/Permission owner-only; admins.manage cannot change roles, edit owners or grant permissions it does not hold; `admins.role` not fillable — Claude, auditor-reviewed
+- 2026-11-15 — P02 security-auditor: Order fillable = customer-entered shipping fields only, OrderItem none; `Model::preventSilentlyDiscardingAttributes()` outside production; StockLedger locks parent products then variants (id order) with 3 attempts — the listing trigger locks the product row, so variant-only locking could deadlock; DB backstops: rules_snapshot v1 CHECK, history status CHECKs, unique (order_id, variant_id, reason) movement per order line; IraqiPhone pattern uses `\z` — Claude, auditor-reviewed
 - 2026-11-03 — `ProfileController` uses `$request->user('web')` — two guards make `user()` Admin|User for Larastan — Claude
 
 
@@ -176,7 +179,7 @@ Source of truth: `App\Domain\Auth\AdminPermission`; seeded by `PermissionSeeder`
 | settings.manage | store settings + settings audit | — |
 | admins.manage | admin accounts and their permissions | — |
 
-Owner (`admins.role = owner`) passes every check except: deleting/restoring orders (nobody may) and deleting their own account. Inactive admins are denied everything.
+Owner (`admins.role = owner`) holds every permission, inside the policies: structural rules still apply (nobody deletes orders or edits the ledger/settings audit, cancel only from open statuses, no editing/deleting one's own admin account). Only the owner edits roles (incl. the `staff` role), changes an admin's role or edits an owner; a permission can only be granted by someone who holds it. Inactive admins are denied everything (including raw `can('permission')` checks).
 
 ## Open items with the client
 - Original vector logo (today: raster mockup only → logo is a reconstruction pending approval).
@@ -226,6 +229,12 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 - P03 (from P02 review): settings page warns when `orders.notification_emails` is empty (OWNER_EMAIL unset at migration time → no new-order emails).
 - P03 (from P02 review): admins edit their own name/password on a profile page; the Admin resource cannot edit/delete the signed-in account (policy + owner bypass hard deny).
 - P10 (from P02 review): bulk imports/updates through the query builder must call `ProductSearchIndexer::reindex()` (search_text is observer-maintained; price_from/in_stock are trigger-maintained).
+- P03 (from P02 audit): upload rule with max dimensions (e.g. 6000×6000) on every image field; consider a UUID media path generator (conversions of draft products are enumerable by media id).
+- P03 (from P02 audit): SaveSettings Action wraps `save()` in `DB::transaction` and passes the actor explicitly (audit admin_id is null in CLI/queue).
+- P03 (from P02 audit): resource tests per action for staff vs owner (strict mode makes a missing policy method an exception, not an allow); admin create/edit Actions set `role` with forceFill only via `changeRole`.
+- P07 (from P02 audit): replay of an idempotency_key filters by user_id; CancelOrder locks the order row before checking stock_restored_at / canTransitionTo; never use the sequential order number alone as a customer lookup key; parallel-worker deadlock test for StockLedger::apply across products; Σ line_total = subtotal asserted in PlaceOrder (no DB trigger).
+- P09 (from P02 audit): DOMAIN §6.8 headers (CSP, HSTS, frame-ancestors) are not set anywhere yet; SESSION_SECURE_COOKIE=true in prod.
+- **Needs Ali (from P02 audit): `composer audit` reports 14 advisories (laravel/framework 13.39.0, symfony/* incl. http-foundation trusted-proxy bypass); fix = `composer update laravel/framework "symfony/*"` — dependency change, not done without approval. `npm audit`: 6 low/moderate, all via the shadcn devDependency (build-time).**
 - P10: composer `setup`/`dev` scripts from the kit assume sqlite/host PHP; replace with Docker-based commands.
 
 - P08 (from P01d): remove or gate the lab hooks `window.__nightStore` / `window.__nightThree` / `window.__night` before the night scene reaches the storefront.

@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Models\Admin;
 use App\Models\Cart;
 use App\Models\User;
+use App\Policies\Concerns\DeniesBulkAndCopy;
 
 /**
  * A signed-in customer's own cart. Guest carts are resolved from the session token by the cart
@@ -12,6 +13,8 @@ use App\Models\User;
  */
 class CartPolicy
 {
+    use DeniesBulkAndCopy;
+
     public function view(User|Admin $actor, Cart $cart): bool
     {
         return $actor instanceof User && $cart->user_id === $actor->id;

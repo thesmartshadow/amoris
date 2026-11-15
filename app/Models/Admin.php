@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Auth\AdminPermission;
 use App\Enums\AdminRole;
 use Database\Factories\AdminFactory;
 use Filament\Models\Contracts\FilamentUser;
@@ -28,7 +29,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password', 'role', 'is_active'])]
+#[Fillable(['name', 'email', 'password', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
 class Admin extends Authenticatable implements FilamentUser
 {
@@ -37,6 +38,20 @@ class Admin extends Authenticatable implements FilamentUser
 
     /** Spatie permissions live on the `admin` guard. */
     protected string $guard_name = 'admin';
+
+    /**
+     * The owner holds every permission; staff hold what their roles/direct grants give them.
+     * `role` is not fillable: only the owner changes it (AdminPolicy::changeRole), via forceFill.
+     */
+    public function holds(AdminPermission $permission): bool
+    {
+        if (! $this->is_active) {
+            return false;
+        }
+
+        return $this->role === AdminRole::Owner
+            || $this->checkPermissionTo($permission->value, AdminPermission::GUARD);
+    }
 
     public function canAccessPanel(Panel $panel): bool
     {

@@ -4,7 +4,7 @@
 | Package | Version |
 |---|---|
 | PHP | 8.5.12 (Docker `php:8.5.12-fpm-trixie`; host CLI 8.4.24 is not used) |
-| Laravel | laravel/framework 13.39.0 (React starter kit @ `98d9b821ba`) |
+| Laravel | laravel/framework 13.42.0 (React starter kit @ `98d9b821ba`); symfony/* 8.1.11 (P03 step 0) |
 | inertiajs/inertia-laravel / @inertiajs/react / @inertiajs/vite | 3.7.0 / 3.11.0 / 3.11.0 |
 | React / TypeScript | 19.3.1 (pinned ~19.3: R3F 9.8 needs <19.4) / 5.9.3 |
 | Filament / Livewire | 5.11.1 / 4.4.8 |
@@ -31,7 +31,7 @@
 | P01c Signature experience ★ | ✅ approved by the owner 2026-11-15 | phase/01c-signature → main (--no-ff), tag p01d-done | Opus 5.5 | design-critic APPROVE (round 3, after 2 blocker fixes); budgets: LCP regression and mobile long tasks fail (see below); gate doc docs/design/P01C-GATE.md |
 | P01d AMORIS Night ★ | ✅ approved by the owner 2026-11-15 (tested on his Android phone over Wi-Fi: smooth). Design FINAL; closing fixes without review rounds (P01D-GATE §Close) | phase/01d-night → main (--no-ff), tag p01d-done | Opus 5.5 | see docs/design/P01D-GATE.md §R4 + §Close |
 | P02 Domain & settings | ✅ done 2026-11-15 | phase/02-domain-settings → main (--no-ff), tag p02-done | Opus 5.5 | schema plan approved by Ali; Pest 353 ✓ (3 skipped, pre-existing), PHPStan/Pint/lint/types/build ✓, Playwright smoke 5 ✓; /code-review (high) + security-auditor findings fixed or moved to Later; composer audit needs Ali |
-| P03 Admin | ⬜ | | | |
+| P03 Admin | 🔄 in progress | phase/03-admin | Opus 5.5 | plan below (§ P03 plan) |
 | P04 Store shell | ⬜ | | | |
 | P05 Catalog | ⬜ | | | |
 | P06 Accounts | ⬜ | | | |
@@ -160,6 +160,20 @@
 | Motion libs code-split | GSAP only via import(): DrawSVG chunk 28.5 KB gz (intro), ScrollTrigger chunk 17.9 KB gz (after idle); Motion only in the signature page chunk, not app.js | ✅ |
 Why LCP/long tasks fail: first-paint layout of the bigger DOM (63 vs 41 ms layout before FCP), larger hydration (both hero variants + more cards in the tree). Option B for P08 (unbuilt): render only one hero variant per breakpoint, lighter card markup, defer the below-fold sections' hydration.
 
+## P03 plan (autonomy mode — Ali: no plan approval stop)
+Commits, in order (each: targeted tests, full gates before commit):
+0. deps (done) · owner powers: Filament profile page (own name/email/password, current password required), `ActiveOwnerGuard` (locks active owners FOR UPDATE; refuses deactivate/demote/delete that would leave none) used by every admin-account Action + DB trigger backstop.
+1. Access: panel branding (logo, foil primary from tokens, Arabic RTL default + EN switch stored in session), login throttling (Filament 5/min) test, Admins resource (create/update/deactivate/role/extra permissions via Actions), Staff-role permissions page (owner-only), lang/{ar,en}/admin.php.
+2. Catalog: Brands, Categories, Products (AR/EN, gallery reorder, flags, SEO, notes TagsInput per locale), Variants relation manager (stock read-only, opening stock + "Adjust stock" → StockLedger::adjust via Actions), per-variant movements view; image upload max dims; search_text kept by Eloquent saves on bulk actions (test); no hard delete with orders.
+3. Governorates (fees) resource.
+4. Orders: filters, view from snapshots, transition Actions (Confirm/Prepare/Complete/Cancel, SetDeliveryFee, MarkPaid — lock order row, stock via StockLedger from rules_snapshot), history timeline, print view, rules_snapshot shown.
+5. Customers read-only (orders, addresses).
+6. Home content: Banners, Home sections (all types incl. hero intro full/short/off, night_story, night_collection house-only), reorder policies under content.manage; announcement on the content settings page.
+7. Settings: 11 pages through a SaveSettings Action (transaction, explicit actor), Arabic help text, `settings.manage`, audit list (owner), notification_emails fallback to active owners.
+8. Dashboard widgets (orders.view / dashboard.finance), new-order database notification + queued mail.
+9. security-auditor, /code-review, fixes, Playwright AR screenshots → docs/design/screens/p03/, merge --no-ff, tag p03-done.
+Permission matrix = "Admin permissions" table below; settings pages ↔ DOMAIN §9 groups 1:1.
+
 ## Admin permissions (P02, guard `admin`)
 Source of truth: `App\Domain\Auth\AdminPermission`; seeded by `PermissionSeeder`.
 
@@ -234,7 +248,7 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 - P03 (from P02 audit): resource tests per action for staff vs owner (strict mode makes a missing policy method an exception, not an allow); admin create/edit Actions set `role` with forceFill only via `changeRole`.
 - P07 (from P02 audit): replay of an idempotency_key filters by user_id; CancelOrder locks the order row before checking stock_restored_at / canTransitionTo; never use the sequential order number alone as a customer lookup key; parallel-worker deadlock test for StockLedger::apply across products; Σ line_total = subtotal asserted in PlaceOrder (no DB trigger).
 - P09 (from P02 audit): DOMAIN §6.8 headers (CSP, HSTS, frame-ancestors) are not set anywhere yet; SESSION_SECURE_COOKIE=true in prod.
-- **Needs Ali (from P02 audit): `composer audit` reports 14 advisories (laravel/framework 13.39.0, symfony/* incl. http-foundation trusted-proxy bypass); fix = `composer update laravel/framework "symfony/*"` — dependency change, not done without approval. `npm audit`: 6 low/moderate, all via the shadcn devDependency (build-time).**
+- ~~Needs Ali (from P02 audit): `composer audit` 14 advisories~~ — fixed in P03 step 0 (approved by Ali): `composer update laravel/framework "symfony/*" --with-dependencies` → framework 13.42.0, symfony 8.1.11 (+ transitive minors: guzzle 8.5.0, psr7 3.4.0, league/uri 7.10.0, ramsey/uuid 4.10.0, serializable-closure 2.2.0, prompts 0.3.27, termwind 2.4.1, doctrine/deprecations 1.2.0); `composer audit` → **no advisories** (2026-11-15). `npm audit`: 6 (2 low, 4 moderate), all via the shadcn devDependency (build-time) — logged, unchanged per Ali.
 - P10: composer `setup`/`dev` scripts from the kit assume sqlite/host PHP; replace with Docker-based commands.
 
 - P08 (from P01d): remove or gate the lab hooks `window.__nightStore` / `window.__nightThree` / `window.__night` before the night scene reaches the storefront.

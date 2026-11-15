@@ -38,20 +38,6 @@ beforeEach(function () {
     $this->seed(PermissionSeeder::class);
 });
 
-function owner(): Admin
-{
-    return Admin::factory()->create(['role' => AdminRole::Owner]);
-}
-
-function staffWith(AdminPermission ...$extra): Admin
-{
-    $staff = Admin::factory()->create(['role' => AdminRole::Staff]);
-    $staff->assignRole(AdminPermission::STAFF_ROLE);
-    $staff->givePermissionTo(array_map(fn (AdminPermission $permission) => $permission->value, $extra));
-
-    return $staff->fresh() ?? $staff;
-}
-
 test('the admin panel runs in strict authorization mode', function () {
     expect(Filament::getPanel('admin')->isAuthorizationStrict())->toBeTrue();
 });

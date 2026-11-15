@@ -497,4 +497,30 @@ return [
         'desktop' => 'صورة الحاسوب',
         'mobile' => 'صورة الهاتف',
     ],
+
+    'notifications' => [
+        'new_order_title' => 'طلب جديد :number',
+        'new_order_body' => 'الإجمالي :total',
+        'items_count' => 'عدد القطع: :count',
+        'open' => 'فتح الطلب',
+    ],
+
+    'dashboard' => [
+        'orders_new' => 'طلبات جديدة',
+        'orders_new_help' => 'بانتظار التأكيد',
+        'orders_confirmed' => 'مؤكدة',
+        'orders_preparing' => 'قيد التجهيز',
+        'orders_unknown_fee' => 'بانتظار تحديد أجور التوصيل',
+        'sales_today' => 'مبيعات اليوم',
+        'sales_week' => 'مبيعات هذا الأسبوع',
+        'sales_month' => 'مبيعات هذا الشهر',
+        'sales_help' => ':count طلب (بدون الملغاة)',
+        'collected_month' => 'المبالغ المستلمة هذا الشهر',
+        'collected_help' => 'طلبات سُجّل استلام مبلغها',
+        'uncollected' => 'مبالغ لم تُستلم بعد',
+        'uncollected_help' => 'طلبات مكتملة غير مدفوعة',
+        'latest_orders' => 'آخر الطلبات',
+        'low_stock' => 'مخزون منخفض (:threshold أو أقل)',
+        'product' => 'المنتج',
+    ],
 ];

@@ -54,6 +54,9 @@ class AdminPanelProvider extends PanelProvider
             ->font('Readex Pro', provider: LocalFontProvider::class)
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->sidebarCollapsibleOnDesktop()
+            // New-order bell (NewOrderForAdmin), polled.
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('30s')
             ->navigationGroups(AdminNavigationGroup::class)
             ->plugins([
                 TranslatableFieldsPlugin::make()

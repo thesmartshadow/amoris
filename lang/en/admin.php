@@ -497,4 +497,30 @@ return [
         'desktop' => 'Desktop image',
         'mobile' => 'Mobile image',
     ],
+
+    'notifications' => [
+        'new_order_title' => 'New order :number',
+        'new_order_body' => 'Total :total',
+        'items_count' => 'Items: :count',
+        'open' => 'Open order',
+    ],
+
+    'dashboard' => [
+        'orders_new' => 'New orders',
+        'orders_new_help' => 'Waiting for confirmation',
+        'orders_confirmed' => 'Confirmed',
+        'orders_preparing' => 'Preparing',
+        'orders_unknown_fee' => 'Waiting for a delivery fee',
+        'sales_today' => 'Sales today',
+        'sales_week' => 'Sales this week',
+        'sales_month' => 'Sales this month',
+        'sales_help' => ':count orders (excluding cancelled)',
+        'collected_month' => 'Cash collected this month',
+        'collected_help' => 'Orders marked paid',
+        'uncollected' => 'Not collected yet',
+        'uncollected_help' => 'Completed orders not marked paid',
+        'latest_orders' => 'Latest orders',
+        'low_stock' => 'Low stock (:threshold or fewer)',
+        'product' => 'Product',
+    ],
 ];

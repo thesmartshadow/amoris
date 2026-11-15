@@ -163,7 +163,7 @@ export function NightStage({
     const sceneTier = tier === 'high' || tier === 'mid' ? tier : null;
     const live = isClient && allow3d && view !== null && sceneTier !== null;
     useEffect(() => {
-        if (!live) {
+        if (import.meta.env.SSR || !live) {
             return;
         }
 

@@ -14,17 +14,27 @@ export function sectionIndex(n: number): string {
     return String(n).padStart(2, '0');
 }
 
+/** P04 perf: below every night scene (nothing measures their position), a section skips
+ *  style / layout / paint until it nears the viewport; it stays in the accessibility tree. */
+const DEFERRED =
+    '[content-visibility:auto] [contain-intrinsic-size:auto_44rem]';
+
 function PaperEdges({
     children,
     labelledBy,
+    deferred = false,
 }: {
     children: React.ReactNode;
     labelledBy: string;
+    deferred?: boolean;
 }) {
     return (
         <section
             aria-labelledby={labelledBy}
-            className="relative bg-ivory-50 pb-10 text-ink-900 lg:pb-12"
+            className={cn(
+                'relative bg-ivory-50 pb-10 text-ink-900 lg:pb-12',
+                deferred && DEFERRED,
+            )}
         >
             {/* the box edge: the same foil lip as the exit edge, so the paper reads as a fold
                 of the box sliding over the night, not a crop (critic r4c D3) */}
@@ -72,9 +82,12 @@ function Heading({
 export function ProductRail({
     section,
     index,
+    deferred = false,
 }: {
     section: ProductSection;
     index: number;
+    /** after the last night scene: render lazily (content-visibility) */
+    deferred?: boolean;
 }) {
     const [featured, ...rest] = section.products;
     const id = `section-${section.id}`;
@@ -83,7 +96,7 @@ export function ProductRail({
         'shrink-0 snap-start max-lg:w-[78%] max-lg:[@media(max-height:31rem)]:w-[22%] lg:min-w-0';
 
     return (
-        <PaperEdges labelledBy={id}>
+        <PaperEdges labelledBy={id} deferred={deferred}>
             <div
                 data-section={section.type}
                 className="mx-auto grid w-full max-w-[1360px] gap-6 px-4 lg:px-12"
@@ -117,14 +130,17 @@ export function ProductRail({
 export function LinkList({
     section,
     index,
+    deferred = false,
 }: {
     section: LinkListSection;
     index: number;
+    /** after the last night scene: render lazily (content-visibility) */
+    deferred?: boolean;
 }) {
     const id = `section-${section.id}`;
 
     return (
-        <PaperEdges labelledBy={id}>
+        <PaperEdges labelledBy={id} deferred={deferred}>
             <div
                 data-section={section.type}
                 className="mx-auto grid w-full max-w-[1360px] gap-6 px-4 lg:px-12"

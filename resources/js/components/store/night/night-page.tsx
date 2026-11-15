@@ -193,7 +193,8 @@ export function NightPage({
     // the film starts on the canvas's first complete frame; without a canvas the masks lift
     useEffect(() => {
         const root = document.documentElement;
-        if (tier === null) {
+        // client-only: the SSR build folds the drivers' imports away
+        if (import.meta.env.SSR || tier === null) {
             return;
         }
         if (freezeAt !== null) {
@@ -452,6 +453,9 @@ export function NightPage({
 
     /** S2.P — the pour to a collection or back to the night (links, and back/forward) */
     const pour = (href: string, to: NightView, replace = false) => {
+        if (import.meta.env.SSR) {
+            return;
+        }
         if (!live) {
             void domPour(href, to, replace);
 
@@ -633,6 +637,7 @@ export function NightPage({
     // S3/S4 scroll: Lenis + ScrollTrigger, only with a live canvas (no reduced motion, not LOW)
     useEffect(() => {
         if (
+            import.meta.env.SSR ||
             !liveStory ||
             collection ||
             !storyRef.current ||

@@ -46,7 +46,7 @@ export function SiteFooter() {
     return (
         <footer
             aria-label={t('store.footer.label')}
-            className="relative field-navy px-4 pt-14 pb-[max(2rem,env(safe-area-inset-bottom))] text-ivory-50 max-lg:pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:px-12"
+            className="relative field-navy px-4 pt-14 pb-[max(2rem,env(safe-area-inset-bottom))] text-ivory-50 [contain-intrinsic-size:auto_32rem] [content-visibility:auto] max-lg:pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:px-12"
         >
             <div className="mx-auto grid max-w-[1360px] gap-10 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-8">
                 <div className="grid content-start gap-4">

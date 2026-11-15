@@ -60,6 +60,16 @@ function Sections({
 }: Props & { context: NightPageContext }) {
     let paper = 1;
     const out: ReactNode[] = [];
+    // sections after the last night scene render lazily (nothing measures their position)
+    const lastScene = sections.reduce(
+        (last, s, i) =>
+            s.type === 'hero' ||
+            s.type === 'night_story' ||
+            s.type === 'night_collection'
+                ? i
+                : last,
+        -1,
+    );
 
     sections.forEach((section, i) => {
         switch (section.type) {
@@ -100,6 +110,7 @@ function Sections({
                         key={section.id}
                         section={section}
                         index={paper}
+                        deferred={i > lastScene}
                     />,
                 );
                 break;
@@ -110,6 +121,7 @@ function Sections({
                         key={section.id}
                         section={section}
                         index={paper}
+                        deferred={i > lastScene}
                     />,
                 );
         }

@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Support\AdminNavigationGroup;
 use App\Filament\Support\AmorisPalette;
+use App\Http\Controllers\Admin\PrintOrder;
 use App\Http\Controllers\Admin\SwitchAdminLocale;
 use App\Http\Middleware\SetAdminLocale;
 use Filament\FontProviders\LocalFontProvider;
@@ -62,6 +63,7 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): View => view('filament.locale-switch'))
             ->authenticatedRoutes(function (): void {
                 Route::post('locale', SwitchAdminLocale::class)->name('locale');
+                Route::get('orders/{order}/print', PrintOrder::class)->name('orders.print');
             })
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

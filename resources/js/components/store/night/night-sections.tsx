@@ -59,16 +59,18 @@ function World({
         <div
             data-gender={gender}
             className={cn(
-                'relative flex flex-col justify-end gap-4 px-4 pb-8 lg:justify-between lg:px-12 lg:pt-[calc(7rem+var(--announce-h,0px))] lg:pb-14',
+                // phones (critic P04 D5): both worlds share the hero's rows (subgrid), so the
+                // headlines start on one line and the CTAs sit on another, whatever the wrap
+                'relative px-4 pb-8 max-lg:row-span-3 max-lg:grid max-lg:grid-rows-subgrid max-lg:gap-y-4 lg:flex lg:flex-col lg:justify-between lg:gap-4 lg:px-12 lg:pt-[calc(7rem+var(--announce-h,0px))] lg:pb-14',
                 // each world's text hugs its outer edge; the bottles own the middle
-                gender === 'women' && 'items-end',
+                gender === 'women' && 'items-end max-lg:justify-items-end',
             )}
         >
             <h2
                 // the pour back to the night focuses this heading
                 tabIndex={-1}
                 className={cn(
-                    'w-max max-w-[min(15rem,30vw)] font-display text-[clamp(1.25rem,2.8vw,2.5rem)] leading-[1.3] font-medium text-balance text-ivory-50 outline-none max-lg:max-w-[40vw] [@media(max-height:31rem)]:max-w-[28vw]',
+                    'w-max max-w-[min(15rem,30vw)] font-display text-[clamp(1.25rem,2.8vw,2.5rem)] leading-[1.3] font-medium text-balance text-ivory-50 outline-none max-lg:row-start-2 max-lg:max-w-[40vw] max-lg:self-start [@media(max-height:31rem)]:max-w-[28vw]',
                     // each world's text aligns to its outer edge, so the two columns mirror
                     gender === 'women' ? 'text-end' : 'text-start',
                 )}
@@ -95,7 +97,7 @@ function World({
                     store.wake();
                 }}
                 // P04 (critic r3 §3.5): a wrapped label stays centred
-                className="inline-flex min-h-11 w-max max-w-full items-center justify-center border border-foil-500 px-5 text-center text-sm text-ivory-50 outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-foil-500 lg:px-7"
+                className="inline-flex min-h-11 w-max max-w-full items-center justify-center border border-foil-500 px-5 text-center text-sm text-ivory-50 outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-foil-500 max-lg:row-start-3 max-lg:min-w-[8.5rem] lg:px-7"
             >
                 {t(`store.night.${gender}.cta`)}
             </a>
@@ -166,7 +168,7 @@ export function NightHero({ context }: { context: NightPageContext }) {
                 opacity:
                     'clamp(0, calc(1 - var(--night-story, 0) * 10 - var(--night-hero, 0) * 10), 1)',
             }}
-            className="relative grid h-svh touch-pan-y grid-cols-2 overflow-x-clip"
+            className="relative grid h-svh touch-pan-y grid-cols-2 overflow-x-clip max-lg:grid-rows-[1fr_auto_auto]"
         >
             {/* the page's one h1 (spec §3 main heading), for readers and search engines */}
             <h1 id="night-hero-title" className="sr-only">
@@ -603,6 +605,10 @@ export function CollectionPageBody({
                     // in the coloured part above the ombré's clear end either way
                     'flex h-[78svh] flex-col justify-end gap-4 px-4 pb-[30svh] max-lg:h-[55svh] max-lg:pb-[21svh] lg:px-12',
                     !live && 'relative ombre',
+                    // §7 unisex = ink field + foil line: the box's foil lip where the pour
+                    // meets the paper (critic P04 D6)
+                    gender === 'unisex' &&
+                        'border-b-[1.5px] border-foil-500/70',
                 )}
             >
                 {!live && gender !== 'unisex' && (

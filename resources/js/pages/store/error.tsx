@@ -2,7 +2,6 @@
 // the foil monogram, a short reason and the way home. Rendered by App\Http\StoreErrorPages
 // with the real status code, in the URL's locale.
 import { Link, usePage } from '@inertiajs/react';
-import { Monogram } from '@/components/brand/logo';
 import { StoreHead } from '@/components/store/store-head';
 import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
@@ -29,7 +28,6 @@ export default function StoreError({ status }: Props) {
                 className={`grid min-h-[80svh] place-items-center field-navy px-4 ${CHROME_OFFSET}`}
             >
                 <div className="grid max-w-[34rem] justify-items-start gap-5 py-16">
-                    <Monogram title="" className="h-12 w-auto text-foil-500" />
                     <p className="text-sm text-foil-500">
                         <span aria-hidden>·</span>
                         {t('store.error.code', { code: format.number(code) })}

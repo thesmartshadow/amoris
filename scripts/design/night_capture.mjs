@@ -148,11 +148,12 @@ async function shot(name, path) {
     await browser.close();
 }
 
-/** poster: the S2 rest frame, canvas only (post included), for the SSR <img> (LCP). */
+/** poster: the S2 rest frame, canvas only (post included), for the SSR <img> (LCP).
+ *  P04: --tier picks the tier the poster stands in for (phones run MID: --tier mid). */
 async function poster(name) {
     const { browser, page } = await open();
     await page.goto(
-        `${BASE}/${locale}/design-lab/night?tier=high&film=0&capture=1`,
+        `${BASE}/${locale}/design-lab/night?tier=${tier}&film=0&capture=1`,
     );
     await waitReady(page);
     await page.mouse.move(-10, -10);

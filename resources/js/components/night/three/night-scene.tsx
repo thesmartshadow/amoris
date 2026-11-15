@@ -911,7 +911,10 @@ function Night({
                     geometry={floor}
                     rotation={[-Math.PI / 2, 0, 0]}
                 >
-                    {tier === 'high' ? (
+                    {/* P04 (critic D1): portrait framings (phone aspect) put the floor under
+                        the copy band — the mirrored print showed behind the headlines and in
+                        the CTAs; there the floor is the MID matte night, as approved */}
+                    {tier === 'high' && !rest.phone ? (
                         <MeshReflectorMaterial
                             resolution={1024}
                             blur={[400, 120]}

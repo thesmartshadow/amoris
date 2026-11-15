@@ -3,6 +3,8 @@
 // anchors instead of page fractions (the store home is longer than the lab):
 //   hero · rail (first paper section) · story:<0..1> (through the S3 scroll) · s4:<0..1> ·
 //   footer · top
+// The store has no tier switch: the host GPU auto-detects (HIGH on this laptop, including the
+// 390 captures; HIGH portrait framings use the matte floor since P04 D1).
 // Scrolls in steps so ScrollTrigger and the damped camera follow, then saves the viewport.
 //
 //   node scripts/design/store_stills.mjs <url> <out-prefix> <w>x<h> <dpr> <anchors,comma> [reduced]

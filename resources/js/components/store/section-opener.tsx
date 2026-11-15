@@ -43,7 +43,9 @@ export function SectionOpener({
         <div
             data-opener=""
             className={cn(
-                'grid grid-cols-[auto_1fr_auto] items-center gap-4',
+                // without an action the dimension line runs to the end edge (critic P04 D4)
+                'grid items-center gap-4',
+                action ? 'grid-cols-[auto_1fr_auto]' : 'grid-cols-[auto_1fr]',
                 className,
             )}
         >

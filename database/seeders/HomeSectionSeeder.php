@@ -17,7 +17,7 @@ class HomeSectionSeeder extends Seeder
         [HomeSectionType::Hero, null],
         [HomeSectionType::Bestsellers, ['ar' => 'الأكثر مبيعاً', 'en' => 'Bestsellers']],
         [HomeSectionType::NightStory, null],
-        [HomeSectionType::NightCollection, ['ar' => 'مجموعة أموريس', 'en' => 'The AMORIS Collection']],
+        [HomeSectionType::NightCollection, ['ar' => 'مجموعة أموريس', 'en' => 'The AMORIS collection']],
         [HomeSectionType::Exclusive, ['ar' => 'العطور الحصرية', 'en' => 'Exclusives']],
         [HomeSectionType::NewArrivals, ['ar' => 'وصل حديثاً', 'en' => 'New arrivals']],
         [HomeSectionType::Offers, ['ar' => 'العروض والتخفيضات', 'en' => 'Offers']],

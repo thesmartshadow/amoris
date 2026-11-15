@@ -2,6 +2,9 @@ import { Head } from '@inertiajs/react';
 import AppearanceTabs from '@/components/appearance-tabs';
 import Heading from '@/components/heading';
 import { edit as editAppearance } from '@/routes/appearance';
+import AppLayout from '@/layouts/app-layout';
+import SettingsLayout from '@/layouts/settings/layout';
+import type { ReactNode } from 'react';
 
 export default function Appearance() {
     return (
@@ -22,7 +25,9 @@ export default function Appearance() {
     );
 }
 
-Appearance.layout = {
+// the kit's layout, set by the page itself (app.tsx imports no layout: the store bundle
+// never loads the kit's navigation and its route helpers)
+const layoutProps = {
     breadcrumbs: [
         {
             title: 'Appearance settings',
@@ -30,3 +35,9 @@ Appearance.layout = {
         },
     ],
 };
+
+Appearance.layout = (page: ReactNode) => (
+    <AppLayout {...layoutProps}>
+        <SettingsLayout>{page}</SettingsLayout>
+    </AppLayout>
+);

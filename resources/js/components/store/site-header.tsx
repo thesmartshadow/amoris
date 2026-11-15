@@ -19,7 +19,9 @@ import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { dashboard, login } from '@/routes';
+// the sign-in page only (importing @/routes would pull every route definition into the store);
+// a signed-in visitor is sent on from /login (P06 builds the account pages)
+import { create as login } from '@/actions/Laravel/Fortify/Http/Controllers/AuthenticatedSessionController';
 import {
     brands,
     cart,
@@ -96,7 +98,7 @@ function useScrolled(): boolean {
 function MobileMenu() {
     const t = useT();
     const nav = useNav();
-    const { locale, auth, alternates } = usePage().props;
+    const { locale, alternates } = usePage().props;
     const other = locale === 'ar' ? 'en' : 'ar';
     const [open, setOpen] = useState(false);
     const row =
@@ -136,10 +138,7 @@ function MobileMenu() {
                             </Link>
                         </li>
                         <li>
-                            <Link
-                                href={auth.user ? dashboard.url() : login.url()}
-                                className={row}
-                            >
+                            <Link href={login.url()} className={row}>
                                 {t('store.header.account')}
                             </Link>
                         </li>
@@ -178,7 +177,7 @@ export function SiteHeader({
     const t = useT();
     const format = useFormat();
     const page = usePage().props;
-    const { locale, auth, alternates } = page;
+    const { locale, alternates } = page;
     const count = cartCount ?? page.cartCount ?? 0;
     const other = locale === 'ar' ? 'en' : 'ar';
     const nav = useNav();
@@ -268,7 +267,7 @@ export function SiteHeader({
                 <span className="hidden lg:contents">
                     <IconAction
                         label={t('store.header.account')}
-                        href={auth.user ? dashboard.url() : login.url()}
+                        href={login.url()}
                     >
                         <UserIcon className="size-5" />
                     </IconAction>

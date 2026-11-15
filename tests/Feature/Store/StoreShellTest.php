@@ -29,6 +29,7 @@ test('the shell carries the store settings the header and footer read, in the pa
         ->where('shell.experience.enable3d', true)
         ->where('shell.experience.motionLevel', 'full')
         ->where('shell.announcement', null)
+        ->where('shell.description', fn (string $text) => $text !== '')
         ->where('shell.policies', []));
 
     $this->get('/en')->assertInertia(fn (Assert $page) => $page

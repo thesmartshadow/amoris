@@ -7,6 +7,7 @@ use App\Settings\ContentSettings;
 use App\Settings\DisplaySettings;
 use App\Settings\ExperienceSettings;
 use App\Settings\PolicySettings;
+use App\Settings\SeoSettings;
 use App\Settings\StoreSettings;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -17,7 +18,7 @@ use Inertia\Inertia;
  * sent as an Inertia "once" prop keyed by its own hash, so a client re-receives it only after an
  * owner change.
  *
- * @phpstan-type Shell array{store: array<string, mixed>, display: array<string, string>, experience: array<string, mixed>, announcement: array<string, string|null>|null, policies: list<string>}
+ * @phpstan-type Shell array{store: array<string, mixed>, display: array<string, string>, experience: array<string, mixed>, announcement: array<string, string|null>|null, description: string, policies: list<string>}
  */
 final class StoreShell
 {
@@ -30,6 +31,7 @@ final class StoreShell
         private ExperienceSettings $experience,
         private ContentSettings $content,
         private PolicySettings $policies,
+        private SeoSettings $seo,
     ) {}
 
     /**
@@ -69,6 +71,8 @@ final class StoreShell
                 'motionLevel' => $this->experience->motion_level->value,
             ],
             'announcement' => $this->announcement($locale),
+            // meta description fallback for every store page (the owner's SEO default)
+            'description' => $this->localized($this->seo->default_description, $locale) ?? (string) __('store.hero.sub', [], $locale),
             'policies' => array_values(array_filter(self::POLICIES, fn (string $key): bool => $this->policy($key, $locale) !== null)),
         ];
     }

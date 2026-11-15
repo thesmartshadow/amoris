@@ -15,7 +15,8 @@ import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
 import { useMotionSafe } from '@/lib/motion/experience';
 import { cn } from '@/lib/utils';
-import { login } from '@/routes';
+// the sign-in page only (importing @/routes would pull every route definition into the store)
+import { create as login } from '@/actions/Laravel/Fortify/Http/Controllers/AuthenticatedSessionController';
 import { wishlist } from '@/routes/store';
 import type { Gender, StoreCard as Card } from '@/types/store';
 

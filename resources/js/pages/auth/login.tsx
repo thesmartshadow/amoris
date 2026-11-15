@@ -10,6 +10,8 @@ import { Spinner } from '@/components/ui/spinner';
 import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
+import AuthLayout from '@/layouts/auth-layout';
+import type { ReactNode } from 'react';
 
 type Props = {
     status?: string;
@@ -108,7 +110,13 @@ export default function Login({ status, canResetPassword }: Props) {
     );
 }
 
-Login.layout = {
+// the kit's layout, set by the page itself (app.tsx imports no layout: the store bundle
+// never loads the kit's navigation and its route helpers)
+const layoutProps = {
     title: 'Log in to your account',
     description: 'Enter your email and password below to log in',
 };
+
+Login.layout = (page: ReactNode) => (
+    <AuthLayout {...layoutProps}>{page}</AuthLayout>
+);

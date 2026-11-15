@@ -101,5 +101,7 @@ export type Shell = {
         link: string | null;
         color: 'navy' | 'wine' | 'ivory';
     } | null;
+    /** meta description fallback (seo.default_description) */
+    description: string;
     policies: string[];
 };

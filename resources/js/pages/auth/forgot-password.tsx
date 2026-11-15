@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { login } from '@/routes';
 import { email } from '@/routes/password';
+import AuthLayout from '@/layouts/auth-layout';
+import type { ReactNode } from 'react';
 
 export default function ForgotPassword({ status }: { status?: string }) {
     return (
@@ -63,7 +65,13 @@ export default function ForgotPassword({ status }: { status?: string }) {
     );
 }
 
-ForgotPassword.layout = {
+// the kit's layout, set by the page itself (app.tsx imports no layout: the store bundle
+// never loads the kit's navigation and its route helpers)
+const layoutProps = {
     title: 'Forgot password',
     description: 'Enter your email to receive a password reset link',
 };
+
+ForgotPassword.layout = (page: ReactNode) => (
+    <AuthLayout {...layoutProps}>{page}</AuthLayout>
+);

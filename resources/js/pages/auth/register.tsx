@@ -8,6 +8,8 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
+import AuthLayout from '@/layouts/auth-layout';
+import type { ReactNode } from 'react';
 
 type Props = {
     passwordRules: string;
@@ -114,7 +116,13 @@ export default function Register({ passwordRules }: Props) {
     );
 }
 
-Register.layout = {
+// the kit's layout, set by the page itself (app.tsx imports no layout: the store bundle
+// never loads the kit's navigation and its route helpers)
+const layoutProps = {
     title: 'Create an account',
     description: 'Enter your details below to create your account',
 };
+
+Register.layout = (page: ReactNode) => (
+    <AuthLayout {...layoutProps}>{page}</AuthLayout>
+);

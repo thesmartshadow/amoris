@@ -10,6 +10,9 @@ import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/profile';
 import type { Auth } from '@/types';
 import { send } from '@/routes/verification';
+import AppLayout from '@/layouts/app-layout';
+import SettingsLayout from '@/layouts/settings/layout';
+import type { ReactNode } from 'react';
 
 type PageProps = {
     auth: Auth;
@@ -128,7 +131,9 @@ export default function Profile({
     );
 }
 
-Profile.layout = {
+// the kit's layout, set by the page itself (app.tsx imports no layout: the store bundle
+// never loads the kit's navigation and its route helpers)
+const layoutProps = {
     breadcrumbs: [
         {
             title: 'Profile settings',
@@ -136,3 +141,9 @@ Profile.layout = {
         },
     ],
 };
+
+Profile.layout = (page: ReactNode) => (
+    <AppLayout {...layoutProps}>
+        <SettingsLayout>{page}</SettingsLayout>
+    </AppLayout>
+);

@@ -7,6 +7,9 @@ import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/security';
+import AppLayout from '@/layouts/app-layout';
+import SettingsLayout from '@/layouts/settings/layout';
+import type { ReactNode } from 'react';
 
 // oxfmt-ignore
 type Props = {
@@ -122,7 +125,9 @@ export default function Security(props: Props) {
     );
 }
 
-Security.layout = {
+// the kit's layout, set by the page itself (app.tsx imports no layout: the store bundle
+// never loads the kit's navigation and its route helpers)
+const layoutProps = {
     breadcrumbs: [
         {
             title: 'Security settings',
@@ -130,3 +135,9 @@ Security.layout = {
         },
     ],
 };
+
+Security.layout = (page: ReactNode) => (
+    <AppLayout {...layoutProps}>
+        <SettingsLayout>{page}</SettingsLayout>
+    </AppLayout>
+);

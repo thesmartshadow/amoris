@@ -2,9 +2,6 @@ import { createInertiaApp } from '@inertiajs/react';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
-import AppLayout from '@/layouts/app-layout';
-import AuthLayout from '@/layouts/auth-layout';
-import SettingsLayout from '@/layouts/settings/layout';
 
 const appName = import.meta.env.VITE_APP_NAME || 'AMORIS';
 
@@ -31,19 +28,6 @@ void createInertiaApp({
         return (await page()).default as never;
     },
     title: (title) => (title ? `${title} · ${appName}` : appName),
-    // the kit's account pages get its layouts; store and lab pages bring their own
-    layout: (name) => {
-        switch (true) {
-            case name.startsWith('auth/'):
-                return AuthLayout;
-            case name.startsWith('settings/'):
-                return [AppLayout, SettingsLayout];
-            case name === 'dashboard':
-                return AppLayout;
-            default:
-                return null;
-        }
-    },
     strictMode: true,
     withApp(app) {
         return (

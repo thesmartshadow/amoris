@@ -161,7 +161,7 @@ export function LinkList({
                             <Link
                                 href={item.href}
                                 className={cn(
-                                    'flex min-h-16 items-center justify-between gap-4 px-1 font-display text-xl outline-none hover:text-foil-ink focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-foil-500 sm:px-4',
+                                    'flex min-h-16 items-center justify-between gap-4 px-1 font-display text-xl outline-none hover:text-foil-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foil-ink sm:px-4',
                                     item.gender && 'border-s-2 border-s-g-line',
                                 )}
                             >
@@ -201,7 +201,8 @@ export function Banners({ banners }: { banners: Banner[] }) {
                             src={banner.desktop.src}
                             srcSet={banner.desktop.srcset}
                             sizes="(min-width: 1024px) 60vw, 100vw"
-                            alt={banner.title ?? ''}
+                            // the title is the heading beside it: the image is not described twice
+                            alt=""
                             loading="lazy"
                             decoding="async"
                             className="block w-full"
@@ -221,7 +222,7 @@ export function Banners({ banners }: { banners: Banner[] }) {
                         {banner.ctaUrl && banner.ctaLabel && (
                             <a
                                 href={banner.ctaUrl}
-                                className="inline-flex min-h-11 w-max items-center border border-ink-900 px-5 text-sm outline-none hover:border-foil-ink hover:text-foil-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-foil-500"
+                                className="inline-flex min-h-11 w-max items-center border border-ink-900 px-5 text-sm outline-none hover:border-foil-ink hover:text-foil-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foil-ink"
                             >
                                 {banner.ctaLabel}
                             </a>

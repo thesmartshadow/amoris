@@ -33,7 +33,10 @@ export function AnnouncementBar({
     );
 
     return (
+        // a landmark of its own: it sits above the header, outside <header>
         <p
+            role="region"
+            aria-label={t('store.announcement_label')}
             data-testid="announcement"
             className={cn(
                 'flex min-h-9 items-center justify-center px-4 py-1.5 text-center text-sm [view-transition-name:site-announcement]',

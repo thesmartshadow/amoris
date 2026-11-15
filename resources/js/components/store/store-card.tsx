@@ -20,6 +20,9 @@ import { create as login } from '@/actions/Laravel/Fortify/Http/Controllers/Auth
 import { wishlist } from '@/routes/store';
 import type { Gender, StoreCard as Card } from '@/types/store';
 
+/** no Arabic letters: the brand prints in Latin caps */
+const LATIN = /^[^\u0600-\u06FF]*$/;
+
 const SHAPE: Record<Gender, BottleShape> = {
     men: 'column',
     women: 'flacon',
@@ -161,9 +164,13 @@ export function StoreCard({
                     </div>
                     <Link
                         href={signIn}
-                        aria-label={t('store.card.wishlist_add', {
-                            name: product.name,
-                        })}
+                        // until the wishlist exists (P06) a guest is asked to sign in: say so
+                        aria-label={t(
+                            auth.user
+                                ? 'store.card.wishlist_add'
+                                : 'store.card.wishlist_sign_in',
+                            { name: product.name },
+                        )}
                         className="absolute end-1 top-1 z-10 grid size-11 place-items-center text-ivory-50 outline-none hover:text-foil-300 focus-visible:outline focus-visible:outline-1 focus-visible:outline-foil-500"
                     >
                         <HeartIcon className="size-5" />
@@ -176,9 +183,10 @@ export function StoreCard({
                         onClick={() =>
                             nameForTransition(morph.current, product.id)
                         }
-                        aria-label={t('store.card.choose_size_label', {
-                            name: product.name,
-                        })}
+                        // the name's link already opens the product (one tab stop per
+                        // destination): the bar is for pointers and touch
+                        tabIndex={-1}
+                        aria-hidden
                         className="absolute inset-x-0 bottom-0 z-10 grid min-h-11 translate-y-full place-items-center border-t border-foil-500 bg-navy-900 px-3 text-sm text-ivory-50 transition-transform duration-(--dur-2) ease-out outline-none group-focus-within:translate-y-0 group-hover:translate-y-0 hover:bg-navy-800 focus-visible:translate-y-0 focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-foil-500 motion-reduce:transition-none [@media(hover:none)]:static [@media(hover:none)]:translate-y-0"
                     >
                         {t('store.card.choose_size')}
@@ -195,8 +203,19 @@ export function StoreCard({
             </div>
 
             <div className="grid gap-1">
-                <p className="line-clamp-2 label-caps text-xs text-ink-600">
-                    <bdi dir="ltr">{product.brand}</bdi>
+                {/* Latin brands print like the packaging (tracked caps); Arabic is never tracked */}
+                <p
+                    className={cn(
+                        'line-clamp-2 text-xs text-ink-600',
+                        LATIN.test(product.brand) && 'label-caps',
+                    )}
+                >
+                    <bdi
+                        dir={LATIN.test(product.brand) ? 'ltr' : 'auto'}
+                        lang={LATIN.test(product.brand) ? 'en' : undefined}
+                    >
+                        {product.brand}
+                    </bdi>
                 </p>
                 <h3 className="line-clamp-2 font-display text-lg text-ink-900">
                     <Link
@@ -205,9 +224,10 @@ export function StoreCard({
                         onClick={() =>
                             nameForTransition(morph.current, product.id)
                         }
-                        className="outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:outline focus-visible:after:outline-1 focus-visible:after:outline-offset-2 focus-visible:after:outline-foil-500"
+                        // on paper the ring is the dark foil (3:1)
+                        className="outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-foil-ink"
                     >
-                        {product.name}
+                        <bdi>{product.name}</bdi>
                     </Link>
                 </h3>
                 <MiddotLabel latin className="text-[11px] text-ink-900">

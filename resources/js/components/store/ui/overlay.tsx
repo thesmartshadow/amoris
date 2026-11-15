@@ -15,15 +15,20 @@ function Backdrop() {
     );
 }
 
-/** Side sheet at the inline end (left in Arabic, right in English). */
+/** Side sheet at the inline end (left in Arabic, right in English), or the start (menus). */
 export function SheetContent({
     title,
+    description,
     closeLabel,
+    side = 'end',
     children,
     className,
 }: {
     title: string;
+    /** read after the title; defaults to the title (never announced twice when given) */
+    description?: string;
     closeLabel: string;
+    side?: 'start' | 'end';
     children: ReactNode;
     className?: string;
 }) {
@@ -32,7 +37,10 @@ export function SheetContent({
             <Backdrop />
             <DialogPrimitive.Content
                 className={cn(
-                    'fixed inset-y-0 end-0 z-50 flex w-full max-w-md flex-col border-s border-t border-s-ink-600 border-t-foil-500 bg-ivory-50 text-ink-900 shadow-overlay outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0',
+                    'fixed inset-y-0 z-50 flex w-full max-w-md flex-col border-t border-t-foil-500 bg-ivory-50 text-ink-900 shadow-overlay outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0',
+                    side === 'end'
+                        ? 'end-0 border-s border-s-ink-600'
+                        : 'start-0 border-e border-e-ink-600',
                     className,
                 )}
             >
@@ -42,13 +50,13 @@ export function SheetContent({
                     </DialogPrimitive.Title>
                     <DialogPrimitive.Close
                         aria-label={closeLabel}
-                        className="grid size-11 place-items-center outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-foil-500"
+                        className="grid size-11 place-items-center outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-foil-ink"
                     >
                         <XIcon className="size-5" />
                     </DialogPrimitive.Close>
                 </div>
                 <DialogPrimitive.Description className="sr-only">
-                    {title}
+                    {description ?? title}
                 </DialogPrimitive.Description>
                 <div className="flex-1 overflow-y-auto">{children}</div>
             </DialogPrimitive.Content>

@@ -31,7 +31,9 @@ export default function StoreError({ status }: Props) {
                 <div className="grid max-w-[34rem] justify-items-start gap-5 py-16">
                     <Monogram title="" className="h-12 w-auto text-foil-500" />
                     <p className="text-sm text-foil-500">
-                        ·{t('store.error.code', { code: format.number(code) })}·
+                        <span aria-hidden>·</span>
+                        {t('store.error.code', { code: format.number(code) })}
+                        <span aria-hidden>·</span>
                     </p>
                     <h1 className="font-display text-[clamp(1.75rem,4vw,3rem)] leading-[1.25] text-balance">
                         {title}

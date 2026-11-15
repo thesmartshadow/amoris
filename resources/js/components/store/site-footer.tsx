@@ -62,14 +62,16 @@ export function SiteFooter() {
 
                 <Column title={t('store.footer.visit')}>
                     {store?.address && (
-                        <p className="text-sm leading-[1.8]">{store.address}</p>
+                        <p dir="auto" className="text-sm leading-[1.8]">
+                            {store.address}
+                        </p>
                     )}
                     {store?.openingHours && (
                         <p className="text-sm leading-[1.8] text-ivory-50/80">
                             <span className="sr-only">
-                                {t('store.footer.hours')}:{' '}
+                                {t('store.footer.hours_label')}
                             </span>
-                            {store.openingHours}
+                            <bdi>{store.openingHours}</bdi>
                         </p>
                     )}
                     {store?.mapUrl && (
@@ -80,6 +82,10 @@ export function SiteFooter() {
                             className={`${link} text-sm`}
                         >
                             {t('store.footer.map')}
+                            <span className="sr-only">
+                                {' '}
+                                {t('store.footer.new_tab')}
+                            </span>
                         </a>
                     )}
                 </Column>
@@ -118,6 +124,10 @@ export function SiteFooter() {
                                         className={`${link} text-sm`}
                                     >
                                         {SOCIAL_LABEL[network] ?? network}
+                                        <span lang={locale} className="sr-only">
+                                            {' '}
+                                            {t('store.footer.new_tab')}
+                                        </span>
                                     </a>
                                 </li>
                             ))}

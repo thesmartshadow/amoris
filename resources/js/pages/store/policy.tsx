@@ -24,6 +24,8 @@ export default function Policy({ policy, paragraphs }: Props) {
                     {paragraphs.map((p, i) => (
                         <p
                             key={i}
+                            // owner-entered text: its own direction per paragraph
+                            dir="auto"
                             className="text-base leading-[1.9] whitespace-pre-line"
                         >
                             {p}

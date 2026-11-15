@@ -11,7 +11,7 @@
     "store.header.account": "Account",
     "store.header.wishlist": "Wishlist",
     "store.header.cart": "Cart",
-    "store.header.cart_count": "Cart, :count items",
+    "store.header.cart_count": "Cart (:count)",
     "store.header.menu": "Menu",
     "store.header.switch_language": "العربية",
     "store.header.switch_language_label": "Switch to Arabic",
@@ -182,5 +182,13 @@
     "store.error.503.body": "We will be back shortly.",
     "store.error.home": "Back to the home page",
     "store.error.code": "Error :code",
-    "store.home.title": "Original perfumes from world houses"
+    "store.home.title": "Original perfumes from world houses",
+    "store.header.menu_description": "Store, account and language links",
+    "store.header.switch_language_hint": ", switch the site language",
+    "store.card.wishlist_sign_in": "Sign in to add :name to your wishlist",
+    "store.footer.hours_label": "Opening hours: ",
+    "store.footer.new_tab": "(opens in a new tab)",
+    "store.collection.products": "Perfumes",
+    "store.night.cover": "AMORIS intro",
+    "store.announcement_label": "Store announcement"
 }

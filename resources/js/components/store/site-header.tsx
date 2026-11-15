@@ -14,7 +14,11 @@ import {
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Monogram, Wordmark } from '@/components/brand/logo';
-import { Overlay, SheetContent } from '@/components/store/ui/overlay';
+import {
+    Overlay,
+    OverlayTrigger,
+    SheetContent,
+} from '@/components/store/ui/overlay';
 import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/i18n';
@@ -102,25 +106,30 @@ function MobileMenu() {
     const other = locale === 'ar' ? 'en' : 'ar';
     const [open, setOpen] = useState(false);
     const row =
-        'flex min-h-12 items-center border-b border-sand-300 px-6 text-base hover:text-foil-ink focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-foil-500 outline-none';
+        // on paper the focus ring is the dark foil (3:1); foil-500 is for the navy field
+        'flex min-h-12 items-center border-b border-sand-300 px-6 text-base hover:text-foil-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foil-ink outline-none';
 
     return (
         <Overlay open={open} onOpenChange={setOpen}>
-            <button
-                type="button"
-                aria-label={t('store.header.menu')}
-                aria-expanded={open}
-                onClick={() => setOpen(true)}
-                className={cn(
-                    'grid size-11 place-items-center lg:hidden',
-                    focus,
-                )}
-            >
-                <MenuIcon className="size-5" />
-            </button>
+            {/* the Radix trigger: aria-expanded/controls, and focus returns here on close */}
+            <OverlayTrigger asChild>
+                <button
+                    type="button"
+                    aria-label={t('store.header.menu')}
+                    className={cn(
+                        'grid size-11 place-items-center lg:hidden',
+                        focus,
+                    )}
+                >
+                    <MenuIcon className="size-5" />
+                </button>
+            </OverlayTrigger>
             <SheetContent
                 title={t('store.header.menu')}
+                description={t('store.header.menu_description')}
                 closeLabel={t('store.header.menu_close')}
+                // it opens from the side of the button that opened it
+                side="start"
                 className="max-w-sm"
             >
                 <nav aria-label={t('store.nav.label')}>
@@ -153,10 +162,12 @@ function MobileMenu() {
                         <li>
                             <a
                                 href={alternates?.[other] ?? `/${other}`}
-                                lang={other}
+                                hrefLang={other}
                                 className={row}
                             >
-                                {t('store.header.switch_language')}
+                                <span lang={other}>
+                                    {t('store.header.switch_language')}
+                                </span>
                             </a>
                         </li>
                     </ul>
@@ -246,22 +257,25 @@ export function SiteHeader({
                 >
                     <SearchIcon className="size-5" />
                 </IconAction>
+                {/* the name starts with the visible word (WCAG 2.5.3), in its own language; the
+                    hint is in the page's language */}
                 <a
                     href={alternates?.[other] ?? `/${other}`}
-                    lang={other}
                     hrefLang={other}
-                    aria-label={t('store.header.switch_language_label')}
                     className={cn(
                         'inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-sm hover:text-foil-500',
                         focus,
                     )}
                 >
                     {/* P04 (P01d close): the short switch spells the language, never «ع» alone */}
-                    <span className="lg:hidden">
+                    <span lang={other} className="lg:hidden">
                         {t('store.header.switch_language_short')}
                     </span>
-                    <span className="max-lg:hidden">
+                    <span lang={other} className="max-lg:hidden">
                         {t('store.header.switch_language')}
+                    </span>
+                    <span className="sr-only">
+                        {t('store.header.switch_language_hint')}
                     </span>
                 </a>
                 <span className="hidden lg:contents">

@@ -65,8 +65,10 @@ function World({
             )}
         >
             <h2
+                // the pour back to the night focuses this heading
+                tabIndex={-1}
                 className={cn(
-                    'w-max max-w-[min(15rem,30vw)] font-display text-[clamp(1.25rem,2.8vw,2.5rem)] leading-[1.3] font-medium text-balance text-ivory-50 max-lg:max-w-[40vw] [@media(max-height:31rem)]:max-w-[28vw]',
+                    'w-max max-w-[min(15rem,30vw)] font-display text-[clamp(1.25rem,2.8vw,2.5rem)] leading-[1.3] font-medium text-balance text-ivory-50 outline-none max-lg:max-w-[40vw] [@media(max-height:31rem)]:max-w-[28vw]',
                     // each world's text aligns to its outer edge, so the two columns mirror
                     gender === 'women' ? 'text-end' : 'text-start',
                 )}
@@ -216,7 +218,9 @@ function NightCard({ product }: { product: Card }) {
             )}
         >
             <p className="text-xs text-ivory-50/80">
-                ·{t(`store.collections.${product.gender}`)}·
+                <span aria-hidden>·</span>
+                {t(`store.collections.${product.gender}`)}
+                <span aria-hidden>·</span>
             </p>
             {/* the Latin brand keeps its direction but aligns with the card's (RTL) start */}
             <p className={BRAND_LABEL}>
@@ -229,17 +233,17 @@ function NightCard({ product }: { product: Card }) {
                     href={product.href}
                     className="outline-none after:absolute after:inset-0 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-foil-500"
                 >
-                    {product.name}
+                    <bdi>{product.name}</bdi>
                 </a>
             </h3>
             {size && (
                 <>
                     <p className="text-sm text-ivory-50/80 [@media(max-height:31rem)]:hidden">
-                        ·
+                        <span aria-hidden>·</span>
                         {t('store.night.story.b.meta', {
                             size: format.number(size.ml),
                         })}
-                        ·
+                        <span aria-hidden>·</span>
                     </p>
                     <p className="price text-base">
                         {format.price(size.price)}
@@ -365,7 +369,9 @@ export function StoryScene({
                     </p>
                     {size && (
                         <p className="mt-2 text-sm text-foil-500">
-                            ·{t('store.night.story.b.meta', { size })}·
+                            <span aria-hidden>·</span>
+                            {t('store.night.story.b.meta', { size })}
+                            <span aria-hidden>·</span>
                         </p>
                     )}
                 </div>
@@ -425,18 +431,17 @@ export function StoryScene({
                                         notes[key].length === 0 && 'hidden',
                                     )}
                                 >
-                                    {anchored && (
-                                        <span
-                                            aria-hidden
-                                            className="h-px w-6 self-center bg-foil-500"
-                                        />
-                                    )}
-                                    <dt className="text-foil-500">
+                                    {/* a <dl> group holds dt + dd only: the leader and the
+                                        middot are the term's pseudo-elements */}
+                                    <dt
+                                        className={cn(
+                                            "flex items-baseline gap-2 text-foil-500 after:content-['·']",
+                                            anchored &&
+                                                "before:h-px before:w-6 before:self-center before:bg-foil-500 before:content-['']",
+                                        )}
+                                    >
                                         {t(`store.night.notes.${key}`)}
                                     </dt>
-                                    <span aria-hidden className="text-foil-500">
-                                        ·
-                                    </span>
                                     <dd className="text-ivory-50">
                                         {notes[key].join(
                                             locale === 'ar' ? '، ' : ', ',
@@ -633,7 +638,14 @@ export function CollectionPageBody({
                     <TitleWords text={t(`store.night.${gender}.collection`)} />
                 </h1>
             </header>
-            <section className="relative bg-ivory-50 px-4 pt-6 pb-24 text-ink-900 lg:px-12">
+            <section
+                aria-labelledby="collection-products"
+                className="relative bg-ivory-50 px-4 pt-6 pb-24 text-ink-900 lg:px-12"
+            >
+                {/* h1 → h2 → card h3 (no skipped level) */}
+                <h2 id="collection-products" className="sr-only">
+                    {t('store.collection.products')}
+                </h2>
                 {products.length === 0 ? (
                     <p className="mx-auto max-w-[1360px] py-16 text-base text-ink-600">
                         {t('store.collection.empty')}

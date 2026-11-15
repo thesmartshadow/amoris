@@ -74,6 +74,18 @@ function revealTitle(after = 0): void {
         );
 }
 
+/** after a pour or a history arrival: focus the new page's heading (keyboard and screen
+ *  readers continue there, not at the top of the document) */
+function focusArrival(to: NightView): void {
+    requestAnimationFrame(() =>
+        document
+            .querySelector<HTMLElement>(
+                to === 'night' ? '[data-gender] h2' : '[data-night-title]',
+            )
+            ?.focus({ preventScroll: true }),
+    );
+}
+
 /** S0: the navy void with the monogram as a 6 % hairline guide; the filaments draw over it. */
 function Cover({
     canvas,
@@ -86,7 +98,12 @@ function Cover({
     const [, , vbW, vbH] = monogram.viewBox.split(' ').map(Number);
 
     return (
-        <div data-night-cover="" className="fixed inset-0 z-40 bg-navy-950">
+        <div
+            data-night-cover=""
+            role="region"
+            aria-label={t('store.night.cover')}
+            className="fixed inset-0 z-40 bg-navy-950"
+        >
             <svg
                 aria-hidden
                 viewBox={monogram.viewBox}
@@ -141,7 +158,7 @@ function ThumbBar({
             inert={!show}
             style={SAFE_SIDES}
             className={cn(
-                'fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-line-on-field bg-navy-950 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] transition-transform duration-300 ease-(--ease-out) [--bar-gutter:1rem] lg:hidden',
+                'fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-line-on-field bg-navy-950 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] transition-transform duration-300 ease-(--ease-out) [--bar-gutter:1rem] motion-reduce:transition-none lg:hidden',
                 show ? 'translate-y-0' : 'translate-y-full',
             )}
         >
@@ -227,6 +244,21 @@ export function NightPage({
         }
         const state = root.dataset.night;
         const cover = document.querySelector<HTMLElement>('[data-night-cover]');
+        // while the S0 cover hides the page, Tab must not walk the hidden links under it
+        // (the cover's own skip button and the fixed header stay reachable)
+        const page = main.current;
+        let coverTimer = 0;
+        const release = () => {
+            window.clearTimeout(coverTimer);
+            if (page) {
+                page.inert = false;
+            }
+        };
+        if (state === 'preload' && page) {
+            page.inert = true;
+            // the CSS failsafe hides the cover at 6 s: never leave the page inert past it
+            coverTimer = window.setTimeout(release, 6500);
+        }
         /** S0 → S1: the 3D canvas already shows the stamp underneath; the cover fades out over it */
         const liftCover = (delay = 0, duration = 450) =>
             cover
@@ -277,7 +309,7 @@ export function NightPage({
                             ),
                         );
                 }
-                void liftCover(reduced ? 600 : 1000);
+                void liftCover(reduced ? 600 : 1000)?.then(release);
                 try {
                     // the next visit gets the short version (the setting's "returning visitors")
                     localStorage.setItem(SEEN_KEY, '1');
@@ -368,6 +400,7 @@ export function NightPage({
                                 // the cover is hidden again: its navy comes back for later use
                                 navy?.cancel();
                                 pre.destroy();
+                                release();
                             });
                         },
                     });
@@ -393,6 +426,7 @@ export function NightPage({
 
         return () => {
             alive = false;
+            release();
             store.onReady = () => {};
             film?.kill();
             preloader?.destroy();
@@ -420,6 +454,7 @@ export function NightPage({
                         duration: 180,
                     }),
             );
+            focusArrival(to);
 
             return;
         }
@@ -439,6 +474,7 @@ export function NightPage({
             },
         ).finished;
         await visit();
+        focusArrival(to);
         await cover.animate(
             [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 100% 0)' }],
             // power2.out
@@ -471,6 +507,12 @@ export function NightPage({
             | undefined;
         if (leaving) {
             leaving.setAttribute('aria-hidden', 'true');
+            // a picture of the old page: nothing in it can take focus or clash on an id
+            leaving.inert = true;
+            leaving
+                .querySelectorAll('[id]')
+                .forEach((el) => el.removeAttribute('id'));
+            leaving.removeAttribute('id');
             leaving.removeAttribute('style');
             leaving.style.cssText =
                 'position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden';
@@ -496,16 +538,8 @@ export function NightPage({
                 visited,
                 onReveal: () => {
                     setPourFrom(null);
-                    requestAnimationFrame(() => {
-                        revealTitle();
-                        document
-                            .querySelector<HTMLElement>(
-                                to === 'night'
-                                    ? '[data-gender] h2'
-                                    : '[data-night-title]',
-                            )
-                            ?.focus({ preventScroll: true });
-                    });
+                    requestAnimationFrame(() => revealTitle());
+                    focusArrival(to);
                 },
             }),
         );
@@ -537,6 +571,7 @@ export function NightPage({
                 main.current?.animate([{ opacity: 0 }, { opacity: 1 }], {
                     duration: 180,
                 });
+                focusArrival(view);
 
                 return;
             }
@@ -561,6 +596,7 @@ export function NightPage({
                 )
                 .finished.then(() => cover.remove());
             revealTitle(0);
+            focusArrival(view);
 
             return;
         }
@@ -680,7 +716,7 @@ export function NightPage({
                     // hide at once under the pour; only the reveal animates. The page RISES
                     // with the pour's clear end (bottom → top), 150 ms behind it
                     !arriving &&
-                        'transition-[clip-path] duration-700 ease-(--ease-out)',
+                        'transition-[clip-path] duration-700 ease-(--ease-out) motion-reduce:transition-none',
                 )}
                 style={{
                     clipPath: arriving

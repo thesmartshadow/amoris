@@ -11,7 +11,7 @@
     "store.header.account": "الحساب",
     "store.header.wishlist": "المفضلة",
     "store.header.cart": "السلة",
-    "store.header.cart_count": "السلة، :count منتجات",
+    "store.header.cart_count": "السلة (:count)",
     "store.header.menu": "القائمة",
     "store.header.switch_language": "English",
     "store.header.switch_language_label": "التبديل إلى الإنجليزية",
@@ -182,5 +182,13 @@
     "store.error.503.body": "نعود بعد قليل.",
     "store.error.home": "العودة إلى الرئيسية",
     "store.error.code": "خطأ :code",
-    "store.home.title": "عطور أصلية من بيوت العطور العالمية"
+    "store.home.title": "عطور أصلية من بيوت العطور العالمية",
+    "store.header.menu_description": "روابط المتجر والحساب واللغة",
+    "store.header.switch_language_hint": "، تبديل لغة الموقع",
+    "store.card.wishlist_sign_in": "سجّل الدخول لإضافة :name إلى المفضلة",
+    "store.footer.hours_label": "أوقات العمل: ",
+    "store.footer.new_tab": "(تفتح في نافذة جديدة)",
+    "store.collection.products": "العطور",
+    "store.night.cover": "مقدمة أموريس",
+    "store.announcement_label": "إعلان المتجر"
 }

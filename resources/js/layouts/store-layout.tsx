@@ -3,7 +3,7 @@
 // the page and the footer. Inertia keeps it mounted across visits, so the header never
 // re-renders its way through a pour.
 import { usePage } from '@inertiajs/react';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { AnnouncementBar } from '@/components/store/announcement-bar';
 import { SAFE_SIDES } from '@/components/store/night/night-page';
@@ -44,10 +44,29 @@ export function StoreLayout({
         [experience],
     );
     const announcement = shell?.announcement ?? null;
+    const root = useRef<HTMLDivElement>(null);
+    const bar = useRef<HTMLDivElement>(null);
+    // the owner's text can wrap (two lines on a phone): the chrome offset follows the bar's
+    // real height instead of the one-line estimate the server renders with
+    useEffect(() => {
+        const el = bar.current;
+        const host = root.current;
+        if (!el || !host || typeof ResizeObserver === 'undefined') {
+            return;
+        }
+        const write = () =>
+            host.style.setProperty('--announce-h', `${el.offsetHeight}px`);
+        const observer = new ResizeObserver(write);
+        observer.observe(el);
+        write();
+
+        return () => observer.disconnect();
+    }, [announcement]);
 
     return (
         <ExperienceProvider initial={initial} storage={experienceStorage}>
             <div
+                ref={root}
                 className="min-h-screen bg-navy-950 text-ivory-50"
                 style={
                     {
@@ -57,7 +76,7 @@ export function StoreLayout({
             >
                 <a
                     href="#main"
-                    className="fixed start-2 top-2 z-[60] -translate-y-24 bg-ivory-50 px-4 py-3 text-sm text-ink-900 outline-none focus-visible:translate-y-0 focus-visible:outline focus-visible:outline-1 focus-visible:outline-foil-500"
+                    className="fixed start-2 top-2 z-[60] -translate-y-24 bg-ivory-50 px-4 py-3 text-sm text-ink-900 outline-none focus-visible:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-foil-ink"
                 >
                     {t('store.header.skip')}
                 </a>
@@ -67,7 +86,9 @@ export function StoreLayout({
                     style={SAFE_SIDES}
                 >
                     {announcement && (
-                        <AnnouncementBar announcement={announcement} />
+                        <div ref={bar}>
+                            <AnnouncementBar announcement={announcement} />
+                        </div>
                     )}
                     <SiteHeader />
                 </div>

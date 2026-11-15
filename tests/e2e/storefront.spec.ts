@@ -52,7 +52,7 @@ for (const locale of ['ar', 'en'] as const) {
 
 test('the language switch keeps the path and the query', async ({ page }) => {
     await page.goto('/ar/collections/women?ref=switch');
-    await page.getByRole('link', { name: 'التبديل إلى الإنجليزية' }).click();
+    await page.locator('header').getByRole('link', { name: /^English/ }).click();
     await expect(page).toHaveURL(/\/en\/collections\/women\?ref=switch$/);
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
 });

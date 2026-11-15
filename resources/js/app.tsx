@@ -6,23 +6,42 @@ import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'AMORIS';
+
+type PageModule = { default: unknown };
+
+// Every page, code-split. The design lab (local-only routes) is left out of production
+// builds unless VITE_DESIGN_LAB=1 (lab work over the LAN uses a prod build), so no lab code
+// ships with the storefront.
+const pages =
+    import.meta.env.DEV || import.meta.env.VITE_DESIGN_LAB === '1'
+        ? import.meta.glob<PageModule>('./pages/**/*.tsx')
+        : import.meta.glob<PageModule>([
+              './pages/**/*.tsx',
+              '!./pages/design-lab/**',
+          ]);
 
 void createInertiaApp({
-    title: (title) => (title ? `${title} - ${appName}` : appName),
+    resolve: async (name) => {
+        const page = pages[`./pages/${name}.tsx`];
+        if (!page) {
+            throw new Error(`Page not found: ${name}`);
+        }
+
+        return (await page()).default as never;
+    },
+    title: (title) => (title ? `${title} · ${appName}` : appName),
+    // the kit's account pages get its layouts; store and lab pages bring their own
     layout: (name) => {
         switch (true) {
-            case name === 'welcome':
-                return null;
-            case name.startsWith('store/'):
-            case name.startsWith('design-lab/'):
-                return null;
             case name.startsWith('auth/'):
                 return AuthLayout;
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];
-            default:
+            case name === 'dashboard':
                 return AppLayout;
+            default:
+                return null;
         }
     },
     strictMode: true,

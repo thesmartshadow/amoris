@@ -4,11 +4,10 @@ export type User = {
     email: string;
     avatar?: string;
     email_verified_at: string | null;
-    created_at: string;
-    updated_at: string;
     [key: string]: unknown;
 };
 
+/** HandleInertiaRequests shares only these fields (never the whole model). */
 export type Auth = {
-    user: User;
+    user: User | null;
 };

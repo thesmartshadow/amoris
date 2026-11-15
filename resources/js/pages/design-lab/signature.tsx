@@ -27,6 +27,7 @@ import { formatNumber } from '@/lib/format-price';
 import { houseProducts } from '@/lib/house-fixtures';
 import { useT } from '@/lib/i18n';
 import { products } from '@/lib/store-fixtures';
+import { labExperienceStorage } from '@/lib/motion/lab-storage';
 import { ExperienceProvider } from '@/lib/motion/experience';
 
 type StudioProps = { gender: BottleGender; tier?: GlassTier; angle?: number };
@@ -190,7 +191,7 @@ export default function SignatureLab() {
     const query = new URLSearchParams(url.split('?')[1] ?? '');
 
     return (
-        <ExperienceProvider>
+        <ExperienceProvider storage={labExperienceStorage}>
             <Head title="P01c" />
             {query.has('studio') ? (
                 <Studio query={query} />

@@ -9,6 +9,7 @@ import type { BottleShape } from '@/components/brand/placeholder-bottle';
 import { useT } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { collection } from '@/routes/store';
 import { Button } from '../ui/button';
 
 type Panel = {
@@ -69,7 +70,7 @@ function BoxPanel({ panel }: { panel: Panel }) {
                     className="mt-1 px-5 focus-visible:outline-none lg:px-8"
                 >
                     <a
-                        href={`/${locale}#${panel.gender}`}
+                        href={collection.url({ locale, gender: panel.gender })}
                         className={stretched}
                     >
                         {t(panel.cta)}
@@ -134,7 +135,7 @@ export function TwoBoxesHero() {
                     className="relative z-10 border-foil-500 bg-ink-900 px-4 lg:w-[calc(100%+1.5rem)] lg:px-0"
                 >
                     <a
-                        href={`/${locale}#unisex`}
+                        href={collection.url({ locale, gender: 'unisex' })}
                         aria-label={t('store.hero.browse_unisex')}
                     >
                         {t('store.collections.unisex')}

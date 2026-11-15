@@ -6,7 +6,6 @@ import { useState } from 'react';
 import { Monogram } from '@/components/brand/logo';
 import { MiddotLabel } from '@/components/brand/middot-label';
 import { PlaceholderBottle } from '@/components/brand/placeholder-bottle';
-import type { DigitStyle } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
 import type { ProductFixture } from '@/lib/store-fixtures';
 import { cn } from '@/lib/utils';
@@ -16,11 +15,9 @@ import { Button } from './ui/button';
 
 export function ProductHeader({
     product,
-    digits = 'latin',
     stickyBar = 'sticky',
 }: {
     product: ProductFixture;
-    digits?: DigitStyle;
     /** 'static' renders the mobile bar in flow (design-lab previews and screenshots). */
     stickyBar?: 'sticky' | 'static';
 }) {
@@ -118,7 +115,6 @@ export function ProductHeader({
                 <PriceBlock
                     price={size.price}
                     compareAt={size.compareAt}
-                    digits={digits}
                     size="lg"
                 />
 
@@ -126,7 +122,6 @@ export function ProductHeader({
                     sizes={product.sizes}
                     value={ml}
                     onChange={setMl}
-                    digits={digits}
                 />
 
                 <div className="flex flex-wrap items-end gap-3">
@@ -223,11 +218,7 @@ export function ProductHeader({
                     'flex items-center justify-between gap-4 border-t border-foil-500 bg-ivory-50 px-4 py-2 shadow-overlay lg:hidden',
                 )}
             >
-                <PriceBlock
-                    price={size.price}
-                    compareAt={size.compareAt}
-                    digits={digits}
-                />
+                <PriceBlock price={size.price} compareAt={size.compareAt} />
                 <Button className="min-h-12 flex-1">
                     {t('store.product.add_to_cart')}
                 </Button>

@@ -1,26 +1,37 @@
 // Price with optional old price (struck) — tabular digits, units at the physical right.
-import { usePage } from '@inertiajs/react';
-import { formatPrice } from '@/lib/format-price';
+import { formatNumber, formatPrice, useFormat } from '@/lib/format-price';
 import type { DigitStyle } from '@/lib/format-price';
+import { usePage } from '@inertiajs/react';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 export function PriceBlock({
     price,
     compareAt,
-    digits = 'latin',
     size = 'md',
+    digits,
     className,
 }: {
     price: number;
-    compareAt?: number;
+    compareAt?: number | null;
+    /** design lab only: show a digit style other than the store setting */
     digits?: DigitStyle;
     size?: 'md' | 'lg';
     className?: string;
 }) {
+    const store = useFormat();
     const { locale } = usePage().props;
+    const shown = digits ?? store.digits;
+    const currency = usePage().props.shell?.display.currency;
+    const format = digits
+        ? {
+              price: (n: number) => formatPrice(n, locale, shown, currency),
+              number: (n: number) => formatNumber(n, locale, shown),
+          }
+        : store;
     const t = useT();
-    const discounted = compareAt !== undefined && compareAt > price;
+    const discounted =
+        compareAt !== undefined && compareAt !== null && compareAt > price;
     const percent = discounted
         ? Math.round(((compareAt - price) / compareAt) * 100)
         : 0;
@@ -34,20 +45,17 @@ export function PriceBlock({
                     size === 'lg' ? 'text-2xl' : 'text-base',
                 )}
             >
-                {formatPrice(price, locale, digits)}
+                {format.price(price)}
             </span>
             {discounted && (
                 <>
                     <span className="sr-only">{t('store.price.was')}</span>
                     <del className="price text-sm text-ink-600">
-                        {formatPrice(compareAt, locale, digits)}
+                        {format.price(compareAt)}
                     </del>
                     <span className="text-sm font-medium text-wine-900">
                         {t('store.price.save', {
-                            percent:
-                                locale === 'ar' && digits === 'arabic_indic'
-                                    ? percent.toLocaleString('ar-IQ')
-                                    : percent,
+                            percent: format.number(percent),
                         })}
                     </span>
                 </>

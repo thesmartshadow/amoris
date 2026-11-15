@@ -1,5 +1,8 @@
-// Store header (DESIGN §8): thin navy band, wordmark centred (desktop), categories
-// at the start, actions at the end; `compact` shows the monogram instead.
+// Store header (DESIGN §8, spec §3): thin navy band, wordmark centred (desktop), the
+// collections at the start, actions at the end — search, language, account, wishlist, cart
+// with its count. Compact (monogram, 56 px) once the page has scrolled; on phones the menu
+// opens a sheet with every link. The language switch is a full page load to the same page
+// in the other locale (server-set lang/dir), path and query kept.
 import { Link, usePage } from '@inertiajs/react';
 import {
     HeartIcon,
@@ -8,10 +11,24 @@ import {
     ShoppingBagIcon,
     UserIcon,
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Monogram, Wordmark } from '@/components/brand/logo';
+import { Overlay, SheetContent } from '@/components/store/ui/overlay';
+import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
+import type { MessageKey } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { dashboard, login } from '@/routes';
+import {
+    brands,
+    cart,
+    collection,
+    home as storeHome,
+    offers,
+    search,
+    wishlist,
+} from '@/routes/store';
 
 const focus =
     'outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-foil-500';
@@ -25,7 +42,7 @@ function IconAction({
     label: string;
     href: string;
     children: ReactNode;
-    /** the add-to-cart flight lands here (P01c) */
+    /** the add-to-cart flight lands here (P01c / P07) */
     cartTarget?: boolean;
 }) {
     return (
@@ -43,44 +60,140 @@ function IconAction({
     );
 }
 
+/** the store's navigation, shared by the desktop bar and the phone sheet */
+function useNav(): [MessageKey, string][] {
+    const { locale } = usePage().props;
+
+    return [
+        ['store.collections.men', collection.url({ locale, gender: 'men' })],
+        [
+            'store.collections.women',
+            collection.url({ locale, gender: 'women' }),
+        ],
+        [
+            'store.collections.unisex',
+            collection.url({ locale, gender: 'unisex' }),
+        ],
+        ['store.nav.brands', brands.url({ locale })],
+        ['store.nav.offers', offers.url({ locale })],
+    ];
+}
+
+/** compact once the page has scrolled past the first 24 px (passive listener, rAF-free) */
+function useScrolled(): boolean {
+    const [scrolled, setScrolled] = useState(false);
+    useEffect(() => {
+        const update = () => setScrolled(window.scrollY > 24);
+        update();
+        window.addEventListener('scroll', update, { passive: true });
+
+        return () => window.removeEventListener('scroll', update);
+    }, []);
+
+    return scrolled;
+}
+
+function MobileMenu() {
+    const t = useT();
+    const nav = useNav();
+    const { locale, auth, alternates } = usePage().props;
+    const other = locale === 'ar' ? 'en' : 'ar';
+    const [open, setOpen] = useState(false);
+    const row =
+        'flex min-h-12 items-center border-b border-sand-300 px-6 text-base hover:text-foil-ink focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-foil-500 outline-none';
+
+    return (
+        <Overlay open={open} onOpenChange={setOpen}>
+            <button
+                type="button"
+                aria-label={t('store.header.menu')}
+                aria-expanded={open}
+                onClick={() => setOpen(true)}
+                className={cn(
+                    'grid size-11 place-items-center lg:hidden',
+                    focus,
+                )}
+            >
+                <MenuIcon className="size-5" />
+            </button>
+            <SheetContent
+                title={t('store.header.menu')}
+                closeLabel={t('store.header.menu_close')}
+                className="max-w-sm"
+            >
+                <nav aria-label={t('store.nav.label')}>
+                    <ul onClick={() => setOpen(false)}>
+                        {nav.map(([key, href]) => (
+                            <li key={key}>
+                                <Link href={href} className={row}>
+                                    {t(key)}
+                                </Link>
+                            </li>
+                        ))}
+                        <li>
+                            <Link href={search.url({ locale })} className={row}>
+                                {t('store.header.search')}
+                            </Link>
+                        </li>
+                        <li>
+                            <Link
+                                href={auth.user ? dashboard.url() : login.url()}
+                                className={row}
+                            >
+                                {t('store.header.account')}
+                            </Link>
+                        </li>
+                        <li>
+                            <Link
+                                href={wishlist.url({ locale })}
+                                className={row}
+                            >
+                                {t('store.header.wishlist')}
+                            </Link>
+                        </li>
+                        <li>
+                            <a
+                                href={alternates?.[other] ?? `/${other}`}
+                                lang={other}
+                                className={row}
+                            >
+                                {t('store.header.switch_language')}
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </SheetContent>
+        </Overlay>
+    );
+}
+
 export function SiteHeader({
-    compact = false,
-    cartCount = 0,
+    compact: forcedCompact = false,
+    cartCount,
 }: {
     compact?: boolean;
+    /** design lab only: a lab-local count; the store reads the shared DB cart count */
     cartCount?: number;
 }) {
     const t = useT();
-    const { locale } = usePage().props;
+    const format = useFormat();
+    const page = usePage().props;
+    const { locale, auth, alternates } = page;
+    const count = cartCount ?? page.cartCount ?? 0;
     const other = locale === 'ar' ? 'en' : 'ar';
-    const home = `/${locale}`;
-    const nav = [
-        ['store.collections.men', `/${locale}#men`],
-        ['store.collections.women', `/${locale}#women`],
-        ['store.collections.unisex', `/${locale}#unisex`],
-        ['store.nav.brands', `/${locale}#brands`],
-        ['store.nav.offers', `/${locale}#offers`],
-    ] as const;
+    const nav = useNav();
+    const compact = useScrolled() || forcedCompact;
 
     return (
         <header
             className={cn(
-                'grid grid-cols-[1fr_auto_1fr] items-center field-navy px-2 text-ivory-50 [view-transition-name:site-header] lg:px-8',
+                'grid grid-cols-[1fr_auto_1fr] items-center field-navy px-2 text-ivory-50 transition-[min-height] duration-(--dur-2) ease-(--ease-out) [view-transition-name:site-header] motion-reduce:transition-none lg:px-8',
                 compact ? 'min-h-14' : 'min-h-14 lg:min-h-20',
             )}
         >
-            {/* start: menu (mobile) / collections (desktop) */}
+            {/* start: menu (phones) / collections (desktop) */}
             <div className="flex items-center">
-                <button
-                    type="button"
-                    aria-label={t('store.header.menu')}
-                    className={cn(
-                        'grid size-11 place-items-center lg:hidden',
-                        focus,
-                    )}
-                >
-                    <MenuIcon className="size-5" />
-                </button>
+                <MobileMenu />
                 <nav
                     aria-label={t('store.nav.label')}
                     className="hidden lg:block"
@@ -103,11 +216,11 @@ export function SiteHeader({
                 </nav>
             </div>
 
-            {/* centre: wordmark, or monogram when compact / on mobile */}
+            {/* centre: wordmark, or monogram when compact / on phones */}
             <Link
-                href={home}
+                href={storeHome.url({ locale })}
                 aria-label={t('store.header.home')}
-                // 44 px target (critic r4 D8: it was 63 × 32)
+                // 44 px target (critic r4 D8)
                 className={cn(
                     'inline-grid min-h-11 place-items-center px-4 text-foil-500',
                     focus,
@@ -130,19 +243,21 @@ export function SiteHeader({
             <div className="flex items-center justify-end">
                 <IconAction
                     label={t('store.header.search')}
-                    href={`${home}#search`}
+                    href={search.url({ locale })}
                 >
                     <SearchIcon className="size-5" />
                 </IconAction>
                 <a
-                    href={`/${other}`}
+                    href={alternates?.[other] ?? `/${other}`}
                     lang={other}
+                    hrefLang={other}
                     aria-label={t('store.header.switch_language_label')}
                     className={cn(
                         'inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-sm hover:text-foil-500',
                         focus,
                     )}
                 >
+                    {/* P04 (P01d close): the short switch spells the language, never «ع» alone */}
                     <span className="lg:hidden">
                         {t('store.header.switch_language_short')}
                     </span>
@@ -153,36 +268,39 @@ export function SiteHeader({
                 <span className="hidden lg:contents">
                     <IconAction
                         label={t('store.header.account')}
-                        href={`${home}#account`}
+                        href={auth.user ? dashboard.url() : login.url()}
                     >
                         <UserIcon className="size-5" />
                     </IconAction>
                     <IconAction
                         label={t('store.header.wishlist')}
-                        href={`${home}#wishlist`}
+                        href={wishlist.url({ locale })}
                     >
                         <HeartIcon className="size-5" />
                     </IconAction>
                 </span>
                 <IconAction
-                    label={t('store.header.cart_count', { count: cartCount })}
-                    href={`${home}#cart`}
+                    label={t('store.header.cart_count', {
+                        count: format.number(count),
+                    })}
+                    href={cart.url({ locale })}
                     cartTarget
                 >
                     {/* the count sits beside the bag, never on it; it ticks up when it changes */}
                     <span className="flex items-center gap-1">
                         <ShoppingBagIcon className="size-5" />
-                        {cartCount > 0 && (
+                        {count > 0 && (
                             <span
                                 aria-hidden="true"
+                                data-testid="cart-count"
                                 className="relative inline-grid h-4 overflow-hidden"
                             >
                                 {/* keyed: each new count rises into place (CSS, keeps Motion out of the shared header) */}
                                 <span
-                                    key={cartCount}
+                                    key={count}
                                     className="animate-[count-tick_var(--dur-2)_var(--ease-out)] price text-xs leading-4 text-foil-500 motion-reduce:animate-none"
                                 >
-                                    {cartCount}
+                                    {format.number(count)}
                                 </span>
                             </span>
                         )}

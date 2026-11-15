@@ -13,7 +13,7 @@ import {
 } from '@react-three/postprocessing';
 import { BlendFunction, ToneMappingMode } from 'postprocessing';
 import type { BloomEffect, NoiseEffect, VignetteEffect } from 'postprocessing';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
     CanvasTexture,
     Mesh,
@@ -37,8 +37,7 @@ import type { BottleGender } from '@/components/signature/three/materials';
 import { useLabel } from '@/components/signature/three/studio';
 import { whenIdle } from '@/lib/client-only';
 import { filmAt } from '../film';
-import { isPhone, perfConfig, perfOn } from '../perf/flags';
-import { monitor } from '../perf/monitor';
+import { isPhone, nightConfig, perfOn } from '../config';
 import fullscreenVert from '../shaders/fullscreen.vert.glsl?raw';
 import worldsFrag from '../shaders/worlds.frag.glsl?raw';
 import { COLLECTION_HEADER, collectionHeader } from '../store';
@@ -55,12 +54,6 @@ import { Sweeps } from './sweep';
 import { inverseNeutral } from './tone';
 import type { BottlePose } from './night-bottle';
 import { useWorldEnvironment } from './world-env';
-
-declare global {
-    interface Window {
-        __night?: { tier: NightTier; frames: number; ready: boolean };
-    }
-}
 
 RectAreaLightUniformsLib.init();
 
@@ -320,6 +313,8 @@ function Night({
         invalidate();
     }, [label, invalidate, frameloop]);
     const floorMesh = useRef<Mesh>(null);
+    /** canvas frames drawn; ready = the first complete frame (bottles + textures) */
+    const frames = useRef({ count: 0, ready: false });
     const menSide = store.rtl ? 1 : -1;
     const right: BottleGender = store.rtl ? 'men' : 'women';
     const rest = useMemo(
@@ -536,13 +531,10 @@ function Night({
     }, [label, warmOn, scene, gl, camera]);
 
     useEffect(() => {
-        // lab inspection hook (design lab only)
-        (window as unknown as { __nightThree?: unknown }).__nightThree = {
-            scene,
-            gl,
-        };
+        // lab inspection hook (design lab only: configureNight)
+        nightConfig().lab?.expose?.({ scene, gl });
         store.wake = invalidate;
-        window.__night = { tier, frames: 0, ready: false };
+        frames.current = { count: 0, ready: false };
         invalidate();
 
         return () => {
@@ -844,16 +836,18 @@ function Night({
         if (!settled) {
             invalidate();
         }
-        if (window.__night) {
-            window.__night.frames += 1;
-            if (label !== null && warmed && !window.__night.ready) {
-                window.__night.ready = true;
+        {
+            const f = frames.current;
+            f.count += 1;
+            nightConfig().lab?.onFrame?.(f.count);
+            if (label !== null && warmed && !f.ready) {
+                f.ready = true;
                 // the frame with the bottles is drawn after this callback: report after it
                 requestAnimationFrame(() => {
                     gl.domElement
                         .closest<HTMLElement>('[data-night-canvas]')
                         ?.setAttribute('data-ready', '');
-                    monitor.ready();
+                    nightConfig().lab?.onReady?.();
                     store.onReady();
                 });
             }
@@ -991,18 +985,6 @@ function Post({ store, high }: { store: NightStore; high: boolean }) {
     );
 }
 
-/** ?debug=1: brackets each rendered frame (first and last useFrame) for the HUD */
-function PerfProbe() {
-    const gl = useThree((s) => s.gl);
-    useFrame(() => monitor.frameStart(), -1000);
-    useFrame(() => {
-        monitor.dpr = gl.getPixelRatio();
-        monitor.frameEnd();
-    }, 1000);
-
-    return null;
-}
-
 type Props = { store: NightStore; tier: Exclude<NightTier, 'low'> };
 
 export default function NightScene({ store, tier }: Props) {
@@ -1017,8 +999,9 @@ export default function NightScene({ store, tier }: Props) {
         window.devicePixelRatio,
         high && !isPhone() ? 1.75 : 1.5,
     );
-    // 'pdb': only the poster/still capture reads the canvas back (?capture=1)
-    const capture = new URLSearchParams(location.search).has('capture');
+    // 'pdb': only the lab's poster/still capture reads the canvas back
+    const { capture, lab } = nightConfig();
+    const Probe = lab?.Probe;
 
     return (
         <Canvas
@@ -1042,7 +1025,11 @@ export default function NightScene({ store, tier }: Props) {
             <Post store={store} high={high} />
             {capped && warmed && <FrameScheduler />}
             {perfOn('dpr') && <AdaptiveDpr max={dprMax} />}
-            {perfConfig().debug && <PerfProbe />}
+            {Probe && (
+                <Suspense fallback={null}>
+                    <Probe />
+                </Suspense>
+            )}
         </Canvas>
     );
 }

@@ -1,4 +1,5 @@
 import type { Auth } from '@/types/auth';
+import type { Shell } from '@/types/store';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -14,6 +15,12 @@ declare module '@inertiajs/core' {
             dir: 'rtl' | 'ltr';
             auth: Auth;
             sidebarOpen: boolean;
+            /** the same page in each locale (path + query kept) */
+            alternates: Record<'ar' | 'en', string>;
+            /** bottles in the visitor's database cart */
+            cartCount: number;
+            /** store settings for the header, footer and motion gate (store pages) */
+            shell?: Shell;
             [key: string]: unknown;
         };
     }

@@ -104,7 +104,6 @@ export function ProductCard({
                 <PriceBlock
                     price={shown.price}
                     compareAt={shown.compareAt}
-                    digits={digits}
                     size={featured ? 'lg' : 'md'}
                 />
                 <div className="flex items-center justify-between gap-2">

@@ -26,29 +26,40 @@ Route::prefix('{locale}')
         // brand, category), P06 (wishlist) and P07 (cart).
         Route::get('products/{product}', NotYetAvailable::class)->where('product', '[a-z0-9-]+')->name('product');
         Route::get('search', NotYetAvailable::class)->name('search');
+        Route::get('brands', NotYetAvailable::class)->name('brands');
+        Route::get('offers', NotYetAvailable::class)->name('offers');
         Route::get('brands/{brand}', NotYetAvailable::class)->where('brand', '[a-z0-9-]+')->name('brand');
         Route::get('categories/{category}', NotYetAvailable::class)->where('category', '[a-z0-9-]+')->name('category');
         Route::get('wishlist', NotYetAvailable::class)->name('wishlist');
         Route::get('cart', NotYetAvailable::class)->name('cart');
 
-        // Design lab (P01): dev-only, never registered outside the local environment.
-        if (app()->isLocal()) {
-            Route::inertia('design-lab/type', 'design-lab/type')->name('design-lab.type');
-            Route::inertia('design-lab/brand', 'design-lab/brand')->name('design-lab.brand');
+    });
+
+// Design lab (P01): dev-only, never registered outside the local environment. Its own route
+// names (`design-lab.*`, not `store.*`), so the storefront's generated route helpers never
+// carry lab URLs.
+if (app()->isLocal()) {
+    Route::prefix('{locale}')
+        ->where(['locale' => implode('|', config('app.supported_locales'))])
+        ->middleware(SetLocale::class)
+        ->name('design-lab.')
+        ->group(function () {
+            Route::inertia('design-lab/type', 'design-lab/type')->name('type');
+            Route::inertia('design-lab/brand', 'design-lab/brand')->name('brand');
             Route::get('design-lab/direction/{direction}', fn (string $direction) => Inertia::render('design-lab/direction', ['direction' => $direction]))
                 ->whereIn('direction', ['two-boxes'])
-                ->name('design-lab.direction');
-            Route::inertia('design-lab/components', 'design-lab/components')->name('design-lab.components');
-            Route::inertia('design-lab/signature', 'design-lab/signature')->name('design-lab.signature');
+                ->name('direction');
+            Route::inertia('design-lab/components', 'design-lab/components')->name('components');
+            Route::inertia('design-lab/signature', 'design-lab/signature')->name('signature');
             Route::get('design-lab/signature/product/{product}', fn (string $product) => Inertia::render('design-lab/signature-product', ['productId' => $product]))
                 ->whereAlphaNumeric('product')
-                ->name('design-lab.signature-product');
-            Route::inertia('design-lab/night', 'design-lab/night')->name('design-lab.night');
+                ->name('signature-product');
+            Route::inertia('design-lab/night', 'design-lab/night')->name('night');
             Route::get('design-lab/night/collection/{gender}', fn (string $gender) => Inertia::render('design-lab/night', ['collection' => $gender]))
                 ->whereIn('gender', ['men', 'women'])
-                ->name('design-lab.night-collection');
-        }
-    });
+                ->name('night-collection');
+        });
+}
 
 // Dev-only tooling (phone telemetry for the night lab): never registered outside local.
 if (app()->isLocal()) {

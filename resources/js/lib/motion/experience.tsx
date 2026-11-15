@@ -1,6 +1,6 @@
 // Experience settings (DOMAIN §9 `experience.*`) and the one motion gate every
-// animation reads: useMotionSafe(). In the P01c lab the values come from the dev
-// panel (persisted per browser); P08 wires them to the owner's settings.
+// animation reads: useMotionSafe(). The storefront feeds the owner's settings (shared
+// `shell.experience`, StoreLayout); the design lab's dev panel persists per browser.
 import { MotionConfig } from 'motion/react';
 import type { ReactNode } from 'react';
 import {
@@ -30,7 +30,11 @@ export const defaultExperience: ExperienceSettings = {
     forceReducedMotion: false,
 };
 
-const STORAGE_KEY = 'amoris.lab.experience';
+/** Where a provider keeps the lab's toggles (the design lab only; the store passes none). */
+export type ExperienceStorage = {
+    read: () => Partial<ExperienceSettings>;
+    write: (settings: ExperienceSettings) => void;
+};
 
 type ExperienceContextValue = {
     settings: ExperienceSettings;
@@ -63,57 +67,48 @@ export function usePrefersReducedMotion(): boolean {
     );
 }
 
-function readStored(): Partial<ExperienceSettings> {
-    try {
-        const raw = window.localStorage.getItem(STORAGE_KEY);
-
-        return raw ? (JSON.parse(raw) as Partial<ExperienceSettings>) : {};
-    } catch {
-        return {};
-    }
-}
-
 export function ExperienceProvider({
     children,
     initial = defaultExperience,
-    persist = true,
+    storage = null,
 }: {
     children: ReactNode;
     initial?: ExperienceSettings;
-    persist?: boolean;
+    /** design lab: persist the dev panel's toggles (lib/motion/lab-storage) */
+    storage?: ExperienceStorage | null;
 }) {
+    const persist = storage !== null;
     const [settings, setSettings] = useState(initial);
     const [hydrated, setHydrated] = useState(false);
 
+    // the owner's settings changed (a new shell after a visit): follow them unless the lab
+    // panel keeps its own values
     useEffect(() => {
-        const stored = persist ? readStored() : {};
+        if (!persist) {
+            setSettings(initial);
+        }
+    }, [initial, persist]);
+
+    useEffect(() => {
+        const stored = storage?.read() ?? {};
         // only touch the settings when something was stored: a no-op update would still
         // re-render every consumer right after hydration (a long task on mobile)
         if (Object.keys(stored).length > 0) {
             setSettings((current) => ({ ...current, ...stored }));
         }
         setHydrated(true);
-    }, [persist]);
+    }, [storage]);
 
     const update = useCallback(
         (patch: Partial<ExperienceSettings>) => {
             setSettings((current) => {
                 const next = { ...current, ...patch };
-                if (persist) {
-                    try {
-                        window.localStorage.setItem(
-                            STORAGE_KEY,
-                            JSON.stringify(next),
-                        );
-                    } catch {
-                        // storage blocked: the setting still applies to this page
-                    }
-                }
+                storage?.write(next);
 
                 return next;
             });
         },
-        [persist],
+        [storage],
     );
 
     const value = useMemo(() => ({ settings, update }), [settings, update]);

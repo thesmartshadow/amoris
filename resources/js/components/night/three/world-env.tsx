@@ -12,7 +12,7 @@ import type {
     WebGLRenderTarget,
 } from 'three';
 import { whenIdle } from '@/lib/client-only';
-import { perfOn } from '../perf/flags';
+import { perfOn } from '../config';
 import { tokenColor } from '@/components/signature/three/materials';
 import type { BottleGender } from '@/components/signature/three/materials';
 

@@ -146,6 +146,39 @@
 - 2026-11-15 — P02 security-auditor: Order fillable = customer-entered shipping fields only, OrderItem none; `Model::preventSilentlyDiscardingAttributes()` outside production; StockLedger locks parent products then variants (id order) with 3 attempts — the listing trigger locks the product row, so variant-only locking could deadlock; DB backstops: rules_snapshot v1 CHECK, history status CHECKs, unique (order_id, variant_id, reason) movement per order line; IraqiPhone pattern uses `\z` — Claude, auditor-reviewed
 - 2026-11-03 — `ProfileController` uses `$request->user('web')` — two guards make `user()` Admin|User for Larastan — Claude
 
+- 2026-11-15 — P03: composer update ran with --with-dependencies (transitive minors listed in Later); same majors. — Claude
+- 2026-11-15 — P03: last-active-owner rule = ActiveOwnerGuard (locks active owners FOR UPDATE inside the change's transaction) + AFTER UPDATE/DELETE trigger backstop (cannot see concurrent uncommitted changes; the lock covers that race). — Claude
+- 2026-11-15 — P03: owners are never deleted (AdminPolicy, P02) — demote first; owner can deactivate/demote another owner while one active owner remains. — Claude
+- 2026-11-15 — P03: own account only on the Filament profile page (name/email/password, current password required for email/password; Filament rate-limits 5 saves/min). — Claude
+- 2026-11-15 — P03: panel theme = Filament viteTheme + storefront font files (Readex Pro) + foil hairlines; primary = foil scale whose 300–600 stops are the tokens and 800 = --foil-ink; danger = wine; gray = Stone. Palette pinned to tokens by tests/Unit/AdminThemeTest. — Claude
+- 2026-11-15 — P03: EN switch stored in the admin session (POST /admin/locale, Locale enum); Arabic default for every new session. Option B (unbuilt): per-admin `locale` column. — Claude
+- 2026-11-15 — P03: staff permissions = shared `staff` role (owner-only page) + per-account extra direct permissions; an admins.manage holder grants/revokes only permissions they hold. — Claude
+- 2026-11-15 — P03: Arabic validation messages added (lang/ar/validation.php) — the storefront benefits too. — Claude
+- 2026-11-15 — P03: enums implement Filament HasLabel via `admin.enums.*` keys. — Claude
+- 2026-11-15 — P03: no bulk delete for products/brands/categories/variants (per-record "never ordered/has children" checks); P02 test updated accordingly. — Claude
+- 2026-11-15 — P03: product/variant with order lines cannot be deleted (policy + Action re-check under lock) — hide/deactivate instead. — Claude
+- 2026-11-15 — P03: StockLedger::setTo now locks product then variant (same order as apply) with 3 attempts. — Claude
+- 2026-11-15 — P03: panel stock reasons = import ("stock received") and admin_adjust ("correction/count/damaged", note required); order reasons reserved for order Actions. Opening stock = admin_adjust with note "opening stock"; needs stock.update as well as products.update. — Claude
+- 2026-11-15 — P03: staff without products.update reach sizes/stock via a read-only View page (relation manager not read-only there; actions still policy-gated). — Claude
+- 2026-11-15 — P03: media folders named by UUID (UuidPathGenerator) — conversions not enumerable; admin previews via a non-queued 480 px `thumb` webp conversion on the public disk (originals stay private). — Claude
+- 2026-11-15 — P03: imports — no CSV import UI built (not in SPEC §8; the data sheet load is a seeding task). Bulk/table actions save through Eloquent (observer keeps search_text) — tested; query-builder paths must call ProductSearchIndexer (P10 note stands). Option B: Filament ImporterAction for the data sheet. — Claude
+- 2026-11-15 — P03: product description is plain text (Textarea), not rich text — no HTML sanitising needed on the storefront. — Claude
+- 2026-11-15 — P03: admin order transitions built now (not P07): one TransitionOrder Action (lock order row → OrderStatus::canTransitionTo → stock per rules_snapshot → history), SetDeliveryFee (open orders only; history row with from=to status + note), MarkOrderPaid (payments.update; never for cancelled; idempotent). P07 adds PlaceOrder + customer cancel on top. — Claude
+- 2026-11-15 — P03: cancel needs a reason in the panel (stored as cancel_reason + history note); confirm note optional. — Claude
+- 2026-11-15 — P03: delivery fee may be set/corrected while the order is open (new/confirmed/preparing), not after completed/cancelled; confirmation is not blocked by an unknown fee (staff decide). — Claude
+- 2026-11-15 — P03: order date filter uses Baghdad calendar days (placed_at stored UTC). — Claude
+- 2026-11-15 — P03: governorates are never deleted from the panel (addresses restrict) — deactivate instead. — Claude
+- 2026-11-15 — P03: print view = plain HTML page under the panel (orders.view), current panel language. — Claude
+- 2026-11-15 — P03: settings saved through SaveSettings (settings.manage gate, DB transaction, scoped SettingsActor → audit admin_id without relying on the auth guard); each page is a thin subclass of StoreSettingsPage (one per DOMAIN §9 group, 11 + audit log). — Claude
+- 2026-11-15 — P03: empty orders.notification_emails → NewOrderRecipients falls back to every active owner (page shows who); emails lower-cased + de-duplicated. — Claude
+- 2026-11-15 — P03: links (announcement, banner CTA) = site-relative path or https URL (SafeLink); socials and map = https only; fixed social networks (instagram, facebook, tiktok, whatsapp, telegram, snapchat), empty ones dropped. — Claude
+- 2026-11-15 — P03: policies are plain text (paragraphs), not rich text — no HTML to sanitise on the storefront. Option B: RichEditor + server-side sanitiser. — Claude
+- 2026-11-15 — P03: SEO share image = plain FileUpload to the public disk (seo/), path stored in seo.og_image_path. — Claude
+- 2026-11-15 — P03: home sections saved via SaveHomeSection: type fixed after create, settings rebuilt per type (hero variant/intro, night_story chapters in story order + story product of matching gender), picks ordered (max 24), night_collection ≤ 2 house-brand products; scene uniqueness checked under lock (DB partial unique index stays the backstop). Empty picks on bestsellers/exclusive/new/offers = storefront falls back to the product flags (P04). — Claude
+- 2026-11-15 — P03: section/banner drag-reorder = Filament reorderable('sort') gated by policy reorder (content.manage). — Claude
+- 2026-11-15 — P03: new-order notifications hang off an `OrderPlaced` event (P07's PlaceOrder dispatches it after commit): database bell for every active admin holding orders.view (number + total only, no address/phone) and one queued, after-commit email (Arabic) to NewOrderRecipients; panel polls every 30 s. notifications.data is jsonb (Filament filters on data->>'format'). — Claude
+- 2026-11-15 — P03: dashboard = OrdersOverview (orders.view, counts by open status + unknown fee), FinanceOverview (dashboard.finance: sales today/week/month excl. cancelled by placed_at, collected this month by paid_at, completed-but-unpaid), LatestOrders (totals column only with dashboard.finance), LowStockVariants (products.view or stock.update; active sizes of active products ≤ threshold). Periods are Baghdad calendar; week starts Saturday (Iraq). — Claude
+- 2026-11-15 — P03 /code-review (high): a non-owner may only edit/delete admin accounts that hold nothing beyond their own permissions (a password reset is a takeover); admin edit + role change in one transaction; concurrent duplicate scene → form error; bell rendered in config(app.admin_locale); admin list eager-loads permissions. Skipped: house-only filter in the Collection picker (server rule + help text already), print-sheet colours (standalone print page) — Claude
 
 ## P01c budget results (2026-11-04, prod build + SSR, Chrome 4× CPU, no network throttle)
 | Budget | Result | Status |
@@ -215,7 +248,7 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 - Ali: install the TOOLING.md §2 plugins from inside Claude Code (`/plugin install ...`); run `claude-code-setup` once after P00 for suggestions.
 - Ali: approve the project MCP servers (laravel-boost, shadcn, chrome-devtools) the first time `claude` starts in this folder.
 - CI: add a GitHub remote and push to get the first real CI run (workflow checked with actionlint only).
-- P03: re-verify outerweb/filament-translatable-fields for relation managers and the locale-switcher need named in v2 P00 (lara-zeus is the fallback).
+- ~~P03: re-verify outerweb/filament-translatable-fields~~ — works for resources, relation-manager forms and settings pages via `App\Filament\Support\Translatable` (P03).
 - ~~P02: `/` redirect should read `display.default_locale`~~ — done in P02 (x-default still to wire in P05 SEO).
 - P6: kit auth/settings pages (/login, /register, /settings/*) are English-only and unprefixed; with APP_LOCALE=ar they render dir="rtl" with English text. Localize and move under /{locale}.
 - P4: `resources/js/pages/welcome.tsx` is unused since "/" redirects to /ar; remove with the real store shell.
@@ -233,19 +266,19 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 - P04/P08 (critic r3 §3.5): EN 390 expanded men cap ≈2px under the CTA (add mt-6), centre wrapped CTA labels; first mobile viewport shows only the featured card's band; verify the sold-out row and the whole-box overlay link in P04 Playwright.
 - P04 (critic r3 note): EN women's hero block sits ≈85 px from its outer edge vs men 48 px (block sized by max-w-sm) — `w-max max-w-sm` or `pe-0` on the copy column.
 - P08: THREE.Clock deprecation warning comes from @react-three/fiber 9.8.2 (upstream); re-check on the next R3F release.
-- P03 (from P02): verify outerweb translatable fields can edit `notes_*` as {ar:[],en:[]} lists; fallback = one TagsInput per locale.
-- P03 (from P02): `night_collection` may only hold house-brand products — enforce in the home-section Action + form validation (data model allows it, nothing blocks other products yet).
-- P03 (from P02): admin stock edits call `StockLedger::setTo()` (reason admin_adjust, admin_id); variant create form books opening stock through the ledger.
-- P03 (from P02): validate `content.announcement.link`, banner `cta_url` and `store.socials` as relative paths or https URLs (no `javascript:`).
+- ~~P03 (from P02): notes as {ar:[],en:[]}~~ — TagsInput per locale through the translatable wrapper; form test proves fill + save (P03).
+- ~~P03 (from P02): night_collection house-only~~ — enforced in SaveHomeSection (P03).
+- ~~P03 (from P02): admin stock edits~~ — AdjustStock (delta + reason + note → StockLedger::adjust) and CreateVariant (opening stock) (P03).
+- ~~P03 (from P02): link validation~~ — SafeLink rule (P03).
 - P06 (from P02): phone form rule via `App\Domain\Phone\IraqiPhone` (models already normalize; DB CHECK rejects the rest).
 - P07 (from P02): PlaceOrder/ConfirmOrder/CancelOrder use `StockLedger::apply()` with the order (locks in id order); order number via `OrderNumberGenerator::next()` inside the placement transaction; snapshot customer_name/email.
 - P10 (from P02): deploy runs `php artisan settings:clear-cache` after settings migrations (settings cache is on); scheduler must run for the daily cart prune.
-- P03 (from P02 review): settings page warns when `orders.notification_emails` is empty (OWNER_EMAIL unset at migration time → no new-order emails).
-- P03 (from P02 review): admins edit their own name/password on a profile page; the Admin resource cannot edit/delete the signed-in account (policy + owner bypass hard deny).
+- ~~P03 (from P02 review): empty notification_emails~~ — falls back to active owners; the page shows who (P03).
+- ~~P03 (from P02 review): profile page~~ — done (P03).
 - P10 (from P02 review): bulk imports/updates through the query builder must call `ProductSearchIndexer::reindex()` (search_text is observer-maintained; price_from/in_stock are trigger-maintained).
-- P03 (from P02 audit): upload rule with max dimensions (e.g. 6000×6000) on every image field; consider a UUID media path generator (conversions of draft products are enumerable by media id).
-- P03 (from P02 audit): SaveSettings Action wraps `save()` in `DB::transaction` and passes the actor explicitly (audit admin_id is null in CLI/queue).
-- P03 (from P02 audit): resource tests per action for staff vs owner (strict mode makes a missing policy method an exception, not an allow); admin create/edit Actions set `role` with forceFill only via `changeRole`.
+- ~~P03 (from P02 audit): upload limits + UUID paths~~ — ImageUpload helper (6000 px, 10 MB) and UuidPathGenerator (P03).
+- ~~P03 (from P02 audit): SaveSettings~~ — done with a scoped SettingsActor (P03).
+- ~~P03 (from P02 audit): resource tests per action; role via changeRole~~ — done (tests/Feature/Admin/*) (P03).
 - P07 (from P02 audit): replay of an idempotency_key filters by user_id; CancelOrder locks the order row before checking stock_restored_at / canTransitionTo; never use the sequential order number alone as a customer lookup key; parallel-worker deadlock test for StockLedger::apply across products; Σ line_total = subtotal asserted in PlaceOrder (no DB trigger).
 - P09 (from P02 audit): DOMAIN §6.8 headers (CSP, HSTS, frame-ancestors) are not set anywhere yet; SESSION_SECURE_COOKIE=true in prod.
 - ~~Needs Ali (from P02 audit): `composer audit` 14 advisories~~ — fixed in P03 step 0 (approved by Ali): `composer update laravel/framework "symfony/*" --with-dependencies` → framework 13.42.0, symfony 8.1.11 (+ transitive minors: guzzle 8.5.0, psr7 3.4.0, league/uri 7.10.0, ramsey/uuid 4.10.0, serializable-closure 2.2.0, prompts 0.3.27, termwind 2.4.1, doctrine/deprecations 1.2.0); `composer audit` → **no advisories** (2026-11-15). `npm audit`: 6 (2 low, 4 moderate), all via the shadcn devDependency (build-time) — logged, unchanged per Ali.
@@ -264,6 +297,14 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 - P08 (from P01d phone run, 2026-11-14): the owner's phone (Mali-G615 MC6, Opera/Chromium 154, DPR 3) auto-detects **LOW** — G615 is not in detect-gpu 5.0.70's `m-mali.json` → FALLBACK tier 1. Options: newer benchmark data, or WebGL2 + FALLBACK + ≥ 8 cores → MID. Needs a MID run on that phone first (A/B + ×3 thermal were never measured on a 3D tier).
 - P08 (from P01d phone run): forced HIGH on that phone ran 27–40 fps, p95 60–95 ms, adaptive DPR 1.5 → 1, worst task 996 ms (LoAF 1 056 ms in night-scene at mount), ready 2.75 s — HIGH stays desktop-only; consider capping coarse-pointer devices at MID even when forced/auto-detected.
 - P08 (from P01d close, not done): old page's words lift + fade instead of the storyboard mask; phone back-scroll position; header "ع" language switch; small notes N-a (middot label wrap), N-c, N-e; the 3D stamp dims as the camera pulls back after the S0 hand-off (film lighting).
+
+- P07 (from P03): PlaceOrder dispatches `App\Events\OrderPlaced` after its transaction commits (bell + queued email are wired to it); customer cancel reuses TransitionOrder's stock-restore logic (or a shared service) so deduct/restore stays in one place.
+- P04 (from P03): home sections with empty picks (bestsellers / exclusive / new_arrivals / offers) fall back to the product flags; `night_collection` picks are house-brand only (validated in SaveHomeSection).
+- P04/P05 (from P03): policies are plain text (render paragraphs with white-space handling, never as HTML); announcement/banner links are SafeLink-validated (relative or https).
+- P03 → Ali: a CSV/Excel importer for the client's product data sheet is not built (not in SPEC §8). Option B ready: Filament ImporterAction (rows = sizes; product upsert by slug, opening stock through StockLedger reason import).
+- P03 local data: `AdminDemoSeeder` (local only) created `demo-owner@amoris.test` (owner, random password in storage/playwright/admin-demo.json) and 4 demo orders/customers `*@demo.amoris.test` in the dev DB for the screenshots — delete before any real data import.
+- P03: the bell notification is stored rendered in the panel default language (Arabic); an admin on the English switch still sees it in Arabic.
+- P09 (from P03): Filament `getNavigationBadge()` on Orders runs one count query per panel render; fine at this scale, revisit if the panel feels slow.
 
 ## Deviations from spec (must be approved)
 - P01b / Two Boxes — **approved by Ali 2026-11-03** (recorded in DESIGN.md §4/§9):

@@ -32,7 +32,7 @@
 | P01d AMORIS Night ★ | ✅ approved by the owner 2026-11-15 (tested on his Android phone over Wi-Fi: smooth). Design FINAL; closing fixes without review rounds (P01D-GATE §Close) | phase/01d-night → main (--no-ff), tag p01d-done | Opus 5.5 | see docs/design/P01D-GATE.md §R4 + §Close |
 | P02 Domain & settings | ✅ done 2026-11-15 | phase/02-domain-settings → main (--no-ff), tag p02-done | Opus 5.5 | schema plan approved by Ali; Pest 353 ✓ (3 skipped, pre-existing), PHPStan/Pint/lint/types/build ✓, Playwright smoke 5 ✓; /code-review (high) + security-auditor findings fixed or moved to Later; composer audit needs Ali |
 | P03 Admin | ✅ done 2026-11-15 | phase/03-admin → main (--no-ff), tag p03-done | Opus 5.5 | Pest 472 ✓ (3 skipped, pre-existing), PHPStan/Pint/lint/types/build ✓, Playwright smoke 5 ✓ + P03 screens; /code-review (high) 6/8 fixed; security-auditor: no Critical/High, F1–F4 fixed; composer audit clean |
-| P04 Store shell | 🟡 in progress | phase/04-storefront | Opus 5.5 | Ali's P04 scope: integrate the approved P01c/P01d design |
+| P04 Store shell | 🟡 in progress (audits) | phase/04-storefront | Opus 5.5 | Ali's P04 scope: integrate the approved P01c/P01d design |
 | P05 Catalog | ⬜ | | | |
 | P06 Accounts | ⬜ | | | |
 | P07 Checkout ★ | ⬜ | | | |
@@ -45,6 +45,8 @@
 | Page | LCP | CLS | INP | JS (gz) |
 |---|---|---|---|---|
 | P01c reference: `/ar/design-lab/direction/two-boxes` (P01b), prod build + SSR, 4× CPU, no network throttle, 2026-11-04 | mobile 390 (DPR 3): **175 ms** · desktop 1440: **191 ms** | 0.00 / 0.0001 | n/a (load trace) | 648 KB transferred uncompressed (nginx has no gzip); long tasks: mobile 80 + 98 ms, desktop 92 + 56 + 91 ms (hydration — pre-existing) |
+| **P04 baseline (2026-11-16)** — `tests/visual/p04-perf.spec.ts`: prod build + SSR, same build for all pages (lab built in), median of 9 cold loads, 4× CPU, cache off, no network throttle; P01d night lab = reference | phone 390 DPR 3: P01d night **168–176** · store `/ar` **208–212** · `/en` **192** · desktop 1440: P01d **176** · `/ar` **224** · `/en` **272** (LCP = the SSR spine label / a hero word, never the canvas) | max 0.0000 (phone), 0.0018 (desktop) | phone median 120 / max 200 · desktop max 72 (tap: menu sheet / Tab) | store home initial JS **200 KB gz** (12 chunks, gzip now on); 3D after LCP **402 KB gz** (budget 450; P01d 397.6); SSR bundle has no three/GSAP/ScrollTrigger; long tasks/load median 3, longest 152–185 ms (hydration, as P01d 148–157) |
+| P04 Lighthouse mobile 12.8.2 (simulated slow 4G + 4× CPU), `/ar` · `/en` | perf **81 · 84** (FCP 3.0 / 2.7 s simulated; observed FCP = LCP 143 ms) | 0.006 · 0.005 | TBT 30 ms | a11y **100**, best practices **100**, SEO **100** — perf below the PLAN's 90: see Deviations |
 
 ## Decisions log
 <!-- date — decision — reason — who approved -->
@@ -185,6 +187,18 @@
 - 2026-11-15 — P03 security-auditor F4: only the owner changes another account's email or password (policy changeCredentials; field hidden/disabled for admins.manage staff) — no impersonation of colleagues — Claude
 - 2026-11-15 — P03 EN screenshots: sidebar groups are registered as closures keyed by enum case (enum labels were resolved once at boot → Arabic in the English panel); resources keep sentence-case labels ($hasTitleCaseModelLabel = false); size rows show Adjust stock inline + the rest in a menu; ml unit translated (مل) — Claude
 - 2026-11-15 — **Owner (Ali) decisions at P04 start:** (a) paid orders can't be cancelled — APPROVED; owner-only "Unmark paid" built (UnmarkOrderPaid: policy `unmarkPaid` = active owner only, reason 1–500 chars mandatory, order row locked, history entry with the reason; afterwards normal rules, e.g. cancel). (b) only owners change other admins' email/password — APPROVED (in place since P03 F4). (c) product importer → P10 as an artisan command with `--dry-run`, no admin UI (PLAN P10). (d) demo data stays in dev: SampleCatalogSeeder and AdminDemoSeeder throw unless APP_ENV=local; DatabaseSeeder calls the demo catalog + test customer only in local (tests: DemoDataGuardTest); "delete demo data before real import" on the P10 checklist. MFA for owners → P09, REQUIRED before launch. — Ali
+- 2026-11-16 — P04 scope (Ali): production = the approved P01c/P01d night experience (live hero), compared against the P01d close stills; PLAN/prompt P04 "static hero, 3D in P08, P01b references, plan approval" are overridden; P08 keeps hardening + real-phone MID. — Ali
+- 2026-11-16 — P04: one component set, two consumers — the night lab promoted to `components/store/night/*` (stage, page logic, scenes) with typed server props; `pages/design-lab/night.tsx` maps fixtures to the same props and adds the dev panel/HUD/?tier/?t/?film. Lab tooling reaches the scene only through `configureNight()` (no URL flags, no window globals in store code); lab pages are left out of production builds unless `VITE_DESIGN_LAB=1`; lab routes renamed `design-lab.*` (out of the `store.*` Wayfinder module). Proof: `scripts/design/check_store_bundle.mjs` = 0 lab markers. — Claude
+- 2026-11-16 — P04: shared props: `auth.user` narrowed to id/name/email/email_verified_at; `alternates` (path + query) for the switch + hreflang; `cartCount` from the DB cart (user cart, else the guest cart whose uuid is in the session under `cart_token`); `shell` (store/display/experience/announcement/description/policy keys) shared by SetLocale + the error handler once the locale is known, as an Inertia once-prop keyed by a hash of its content (re-sent only after an owner change). — Claude
+- 2026-11-16 — P04: home payload (Domain\Storefront\HomePage): visible = active + published + active brand + an active size (+ catalog.show_out_of_stock); picks in pivot order, invisible picks dropped, Collection house-only even if a brand loses the flag; empty picks → flags (offers = an active size with compare_at above price); catalog.out_of_stock_last applies to flag lists, picks keep the owner's order; rails 4 cards (one row, director r4), "view all" → P05. — Claude
+- 2026-11-16 — P04: S3/S4 run on the canvas only when the night hero is first and `night_story` is directly followed by `night_collection` (lab order); anywhere else they render their stills + DOM on navy. Option B (unbuilt): resume the canvas mid-page (DOMAIN §1 rule). — Claude
+- 2026-11-16 — P04: hero copy = the approved film copy (translations; the words are part of the choreography); section title/subtitle drive the paper sections and the S4 heading; banners render after the hero (framed image + copy), only with an image. — Claude
+- 2026-11-16 — P04: intro precedence (pre-paint script from the server's settings): no film when experience.enable_intro_animation is off, motion_level is reduced, the hero intro is `off` or the OS asks for reduced motion; `short` → the film from the hinge; returning visitors (local/sessionStorage) → short; LOW marks the visit seen too. — Claude
+- 2026-11-16 — P04: no fake commerce — the card's hover bar reads «اختر الحجم» and opens the product page, the heart and the account link go to sign-in; quick add + flight come back with the cart (P07). — Claude
+- 2026-11-16 — P04: named routes for pages of later phases (product, search, brands, brand, category, offers: P05; wishlist: P06; cart: P07) answer the brand 404 (`Store\NotYetAvailable`) so every link is a Wayfinder route now; route helpers always get the locale explicitly (Wayfinder's global URL defaults would be shared across concurrent SSR renders). — Claude
+- 2026-11-16 — P04: brand error pages (403/404/419/429/500/503) for GET/HEAD only, real status codes, locale from the first path segment else display.default_locale; admin/livewire/JSON keep Laravel's responses; with APP_DEBUG a 5xx still shows the trace. — Claude
+- 2026-11-16 — P04 Later fixes: card shoulder band 24 px solid / clear by 64 px below 640 px (tokens); «،» size separator in Arabic-Indic mode; men's glass = --bottle-glass-men; collar envMapIntensity 3.6 + faint gold self-light; lower print soft ink halo (print emits through its map); posters + LOW stills re-rendered (the phone poster predated the P01d close camera); phone language switch says «عربي»/EN. P01c-hero items (EN men cap under the CTA, women block offset, first-viewport band) do not apply — that hero is not in production. — Claude
+- 2026-11-16 — P04 perf: content-visibility:auto on paper sections after the last night scene and on the footer (LCP 324 → 208 ms phone); night drivers' imports guarded for SSR; nginx gzip + immutable /build/ caching; kit pages set their own layouts so the root route module (350 KB) leaves the store bundle; JS modulepreload removal tried and reverted (no Lighthouse gain). Option B for P09: HomePage payload cache (version-bumped on writes), font subsetting (5 woff2 = 194 KB), story stills rendered client-side only on LOW. — Claude
 
 ## P01c budget results (2026-11-04, prod build + SSR, Chrome 4× CPU, no network throttle)
 | Budget | Result | Status |
@@ -272,20 +286,20 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 - ~~P03: re-verify outerweb/filament-translatable-fields~~ — works for resources, relation-manager forms and settings pages via `App\Filament\Support\Translatable` (P03).
 - ~~P02: `/` redirect should read `display.default_locale`~~ — done in P02 (x-default still to wire in P05 SEO).
 - P6: kit auth/settings pages (/login, /register, /settings/*) are English-only and unprefixed; with APP_LOCALE=ar they render dir="rtl" with English text. Localize and move under /{locale}.
-- P4: `resources/js/pages/welcome.tsx` is unused since "/" redirects to /ar; remove with the real store shell.
+- ~~P4: welcome.tsx~~ — removed (P04).
 - P6: users table still has two_factor_* columns from the kit migration (2FA disabled); drop in P6 if unused.
-- P04: the language switch must preserve the current path (lab links to the other locale's home); header nav/action links are placeholders in the lab.
-- P04/P08: run the monogram line-draw and the unfold cover once per session and honour experience.motion_level / enable_intro_animation (lab plays them on every load; reduced motion already disables them).
+- ~~P04: language switch keeps the path~~ — path + query (server alternates), header links are named routes (P04).
+- ~~P04/P08: intro once + settings~~ — pre-paint script from the server's settings; returning visitors get the short film (P04).
 - P06: the kit's own components/ui (dashboard/settings) keep the shadcn look until the account pages are rebuilt on components/store/ui.
 - ◆ Photo gate: the featured home card frame is ≈0.67 (not 4:5) at 1440 — real 4:5 photos need `object-contain` on the tint backdrop; re-check with real photos (critic round 3, W2).
-- P05: with Arabic-Indic digits the zero ٠ looks like a dot — size lists (٦٠ · ١٠٠) need another separator («،» or a hairline) in that mode (critic round 2).
+- ~~P05: Arabic-Indic size separator~~ — «،» in that mode (StoreCard, P04).
 - P02/P07: owner setting `accounts.require_verified_email` (DOMAIN §9, default off) defined in P02, enforced at checkout in P07.
-- P08/P09: the P01c inline intro script in app.blade.php needs the CSP nonce (Vite::useCspNonce) when the CSP lands.
+- P09: the inline pre-paint scripts in app.blade.php (store home film + lab) need the CSP nonce (Vite::useCspNonce) when the CSP lands.
 - P08: rtl-a11y-auditor on the signature lab: confirm `content-visibility:auto` sections stay in the accessibility tree (the DevTools snapshot omits them until rendered) and the intro cover's skip affordance.
-- P04 (critic r3 §3.3): mobile card shoulder band (48px solid) covers dark bottle caps (≈1.05:1) — shorten to 24px solid / fade by 64px below 640px, or start the image area below the band; re-check at the photo gate.
-- P08 (critic r3 §3.4): bottle fidelity — collar still ≈ half the photo's brightness, men's body chroma (#121f40 vs #051c46), lower print (EAU DE PARFUM / 50 ml) ≈1.2:1 over clear glass; women's hue = owner question.
-- P04/P08 (critic r3 §3.5): EN 390 expanded men cap ≈2px under the CTA (add mt-6), centre wrapped CTA labels; first mobile viewport shows only the featured card's band; verify the sold-out row and the whole-box overlay link in P04 Playwright.
-- P04 (critic r3 note): EN women's hero block sits ≈85 px from its outer edge vs men 48 px (block sized by max-w-sm) — `w-max max-w-sm` or `pe-0` on the copy column.
+- ~~P04 (critic r3 §3.3): card band at 390~~ — 24 px solid / clear by 64 px below 640 px (P04); re-check at the photo gate.
+- ~~P08 (critic r3 §3.4): collar, men's chroma, lower print~~ — fixed in P04; women's hue = still an owner question.
+- ~~P04/P08 (critic r3 §3.5)~~ — CTA labels centred; sold-out row + whole-card link in tests/e2e/storefront.spec.ts; the cap/first-viewport items belong to the P01c hero, not in production.
+- ~~P04 (critic r3 note): EN women's block offset~~ — P01c hero only; the night hero's worlds mirror (w-max).
 - P08: THREE.Clock deprecation warning comes from @react-three/fiber 9.8.2 (upstream); re-check on the next R3F release.
 - ~~P03 (from P02): notes as {ar:[],en:[]}~~ — TagsInput per locale through the translatable wrapper; form test proves fill + save (P03).
 - ~~P03 (from P02): night_collection house-only~~ — enforced in SaveHomeSection (P03).
@@ -305,23 +319,23 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 - ~~Needs Ali (from P02 audit): `composer audit` 14 advisories~~ — fixed in P03 step 0 (approved by Ali): `composer update laravel/framework "symfony/*" --with-dependencies` → framework 13.42.0, symfony 8.1.11 (+ transitive minors: guzzle 8.5.0, psr7 3.4.0, league/uri 7.10.0, ramsey/uuid 4.10.0, serializable-closure 2.2.0, prompts 0.3.27, termwind 2.4.1, doctrine/deprecations 1.2.0); `composer audit` → **no advisories** (2026-11-15). `npm audit`: 6 (2 low, 4 moderate), all via the shadcn devDependency (build-time) — logged, unchanged per Ali.
 - P10: composer `setup`/`dev` scripts from the kit assume sqlite/host PHP; replace with Docker-based commands.
 
-- P08 (from P01d): remove or gate the lab hooks `window.__nightStore` / `window.__nightThree` / `window.__night` before the night scene reaches the storefront.
+- ~~P08 (from P01d): lab hooks~~ — lab-only via configureNight (P04).
 - ~~P08 (from P01d): split the 647 ms first scene/shader compile at startup~~ — done in P01d r4 (warm-up + staged mount); remaining: post-processing programs link on the first frame (~120–150 ms on the 4× profile).
 - P08 (from P01d): verify MID on a real mid phone GPU (only a host-GPU phone profile so far); trace the full pour (no frame > 33 ms).
 - ~~P08 (from P01d): evidence capture crops the bottom ~9 %~~ — fixed in r4 (CDP screencast of the exact viewport).
 - P08 (from P01d): caustics, DOF, backside pass and the LOW "world open" stills are specified (DESIGN §10, storyboard) but not built.
 
 - P08 (from P01d r4): Option B — pre-rendered AVIF frame sequence for the S1 unboxing on MID/LOW, only if the real-phone intro misses 30 fps (plan in P01D-GATE §R4.3).
-- P08 (from P01d r4): remove or gate `?debug=1` HUD, `?perf=` flags, `routes/dev.php` telemetry before the night scene reaches the storefront (dev route is already local-only).
+- ~~P08 (from P01d r4): ?debug / ?perf~~ — lab page only; lab pages not in production builds (P04).
 - ~~P03 (from P01d r4): `home_sections` scene types~~ — in the schema since P02; P03 builds their admin UI.
 - ~~P04 (from P01d r4): the night lab's thumb bar links `/{locale}/cart`~~ — the thumb-bar cart was removed at P01d close (header cart only).
 - P08 (from P01d phone run, 2026-11-14): the owner's phone (Mali-G615 MC6, Opera/Chromium 154, DPR 3) auto-detects **LOW** — G615 is not in detect-gpu 5.0.70's `m-mali.json` → FALLBACK tier 1. Options: newer benchmark data, or WebGL2 + FALLBACK + ≥ 8 cores → MID. Needs a MID run on that phone first (A/B + ×3 thermal were never measured on a 3D tier).
 - P08 (from P01d phone run): forced HIGH on that phone ran 27–40 fps, p95 60–95 ms, adaptive DPR 1.5 → 1, worst task 996 ms (LoAF 1 056 ms in night-scene at mount), ready 2.75 s — HIGH stays desktop-only; consider capping coarse-pointer devices at MID even when forced/auto-detected.
-- P08 (from P01d close, not done): old page's words lift + fade instead of the storyboard mask; phone back-scroll position; header "ع" language switch; small notes N-a (middot label wrap), N-c, N-e; the 3D stamp dims as the camera pulls back after the S0 hand-off (film lighting).
+- P08 (from P01d close, not done): old page's words lift + fade instead of the storyboard mask; phone back-scroll position; small notes N-a (middot label wrap), N-c, N-e; the 3D stamp dims as the camera pulls back after the S0 hand-off (film lighting). (The «ع» switch now reads «عربي», P04.)
 
 - P07 (from P03): PlaceOrder dispatches `App\Events\OrderPlaced` after its transaction commits (bell + queued email are wired to it); customer cancel reuses TransitionOrder's stock-restore logic (or a shared service) so deduct/restore stays in one place.
-- P04 (from P03): home sections with empty picks (bestsellers / exclusive / new_arrivals / offers) fall back to the product flags; `night_collection` picks are house-brand only (validated in SaveHomeSection).
-- P04/P05 (from P03): policies are plain text (render paragraphs with white-space handling, never as HTML); announcement/banner links are SafeLink-validated (relative or https).
+- ~~P04 (from P03): empty picks → flags; Collection house-only~~ — HomePage (P04).
+- ~~P04 (from P03): policies plain text~~ — policy page renders paragraphs (P04); links stay SafeLink-validated.
 - ~~P03 → Ali: product importer~~ — Ali (P04 start): P10, artisan command with `--dry-run`, no admin UI (PLAN P10).
 - P03 local data: `AdminDemoSeeder` (local only) created `demo-owner@amoris.test` (owner, random password in storage/playwright/admin-demo.json) and 4 demo orders/customers `*@demo.amoris.test` in the dev DB for the screenshots — delete before any real data import (P10 checklist).
 - P03: the bell notification is stored rendered in the panel default language (Arabic); an admin on the English switch still sees it in Arabic.
@@ -332,7 +346,16 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 - P07 (P03 audit F2): customer cancel must apply the same "never cancel a paid order" rule.
 
 - P03 (EN panel): Arabic text fields keep the page direction (LTR in the English panel) — consider dir="auto" on the Arabic locale tabs; history notes (delivery fee entries) are stored in the language of the admin who wrote them.
+- P05 (from P04): replace the `Store\NotYetAvailable` routes (product, search, brands, brand, category, offers) with their pages; rails get "view all" → the listing; the collection page (`store.collection`) gains filters, sort and pagination; the search trigger opens the overlay.
+- P06 (from P04): account link and the card heart go to the kit /login (English, unprefixed) until the account pages exist; the heart becomes the wishlist toggle.
+- P07 (from P04): restore the card's quick add + flight (P01c) on the real cart; the guest cart's uuid lives in the session under `cart_token` (`CurrentCart::SESSION_KEY`) — keep or migrate it.
+- P08 (from P04): S3/S4 canvas resume mid-page when they are not consecutive (Option B, DOMAIN §1 rule); dev-only: the preloader worker is cross-origin under the Vite dev server (main-thread fallback now kicks in).
+- P09 (from P04): Lighthouse mobile perf 81 (AR) / 84 (EN) — simulated FCP counts the five woff2 fonts (194 KB) and the SSR'd LOW stills; options: font subsetting, client-only stills on LOW, HomePage payload cache (TTFB +33 ms vs the lab). Phone INP max 200 ms on the menu sheet tap (median 120).
+- P10 (from P04): production nginx keeps the gzip + immutable /build/ caching from docker/nginx/default.conf.
+
 ## Deviations from spec (must be approved)
+- **P04 — needs Ali:** PLAN P04 DoD "Lighthouse mobile ≥ 90 performance" not met: **81 (AR) / 84 (EN)** with a11y/best practices/SEO 100. Measured LCP is 208 ms (phone 4×), within ~+20 % of the P01d night lab; the simulated score is held down by the frozen type system (5 woff2, 194 KB) and the LOW stills in the SSR HTML. Proposed: accept for P04, close in P09 (Options in Later).
+- P04 (Ali's instruction): screenshots compared to the P01d close stills, not P01b; the hero is the live night scene, not a static P01b hero.
 - P01b / Two Boxes — **approved by Ali 2026-11-03** (recorded in DESIGN.md §4/§9):
   - DESIGN §9 says a panel *widens* on hover/focus → built as a whole-panel link whose bottles lift (layout-stable, transform-only motion).
   - DESIGN §4 says mobile panels *stack* with the spine band between → built side by side with the spine band below, so products reach the first viewport at 390 (critic round 1).

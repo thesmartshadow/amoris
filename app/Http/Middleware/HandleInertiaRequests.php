@@ -2,6 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Storefront\CurrentCart;
+use App\Domain\Storefront\StoreShell;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -41,10 +44,17 @@ class HandleInertiaRequests extends Middleware
             // Closures: resolved after route middleware (SetLocale) has run.
             'locale' => fn () => app()->getLocale(),
             'dir' => fn () => in_array(app()->getLocale(), config('app.rtl_locales'), true) ? 'rtl' : 'ltr',
-            'auth' => [
-                'user' => $request->user(),
+            // Only what the UI reads (the header and the kit's account pages), never the whole model.
+            'auth' => fn () => [
+                'user' => ($user = $request->user()) instanceof User
+                    ? ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'email_verified_at' => $user->email_verified_at?->toISOString()]
+                    : null,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'alternates' => fn () => StoreShell::alternates($request),
+            'cartCount' => fn () => CurrentCart::count($request),
+            // `shell` (store settings for the header, footer and motion gate) is shared by SetLocale
+            // and the store error pages, once the request's locale is known: StoreShell::share().
         ];
     }
 }

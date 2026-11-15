@@ -32,7 +32,7 @@
 | P01d AMORIS Night ★ | ✅ approved by the owner 2026-11-15 (tested on his Android phone over Wi-Fi: smooth). Design FINAL; closing fixes without review rounds (P01D-GATE §Close) | phase/01d-night → main (--no-ff), tag p01d-done | Opus 5.5 | see docs/design/P01D-GATE.md §R4 + §Close |
 | P02 Domain & settings | ✅ done 2026-11-15 | phase/02-domain-settings → main (--no-ff), tag p02-done | Opus 5.5 | schema plan approved by Ali; Pest 353 ✓ (3 skipped, pre-existing), PHPStan/Pint/lint/types/build ✓, Playwright smoke 5 ✓; /code-review (high) + security-auditor findings fixed or moved to Later; composer audit needs Ali |
 | P03 Admin | ✅ done 2026-11-15 | phase/03-admin → main (--no-ff), tag p03-done | Opus 5.5 | Pest 472 ✓ (3 skipped, pre-existing), PHPStan/Pint/lint/types/build ✓, Playwright smoke 5 ✓ + P03 screens; /code-review (high) 6/8 fixed; security-auditor: no Critical/High, F1–F4 fixed; composer audit clean |
-| P04 Store shell | ⬜ | | | |
+| P04 Store shell | 🟡 in progress | phase/04-storefront | Opus 5.5 | Ali's P04 scope: integrate the approved P01c/P01d design |
 | P05 Catalog | ⬜ | | | |
 | P06 Accounts | ⬜ | | | |
 | P07 Checkout ★ | ⬜ | | | |
@@ -198,6 +198,18 @@
 | 3D chunk ≤ 300 KB gz, absent from SSR | 253.4 KB gz fetched on mount (three/R3F 250.4 + scene 3.0); no three/WebGLRenderer/GSAP/ScrollTrigger in bootstrap/ssr JS | ✅ |
 | Motion libs code-split | GSAP only via import(): DrawSVG chunk 28.5 KB gz (intro), ScrollTrigger chunk 17.9 KB gz (after idle); Motion only in the signature page chunk, not app.js | ✅ |
 Why LCP/long tasks fail: first-paint layout of the bigger DOM (63 vs 41 ms layout before FCP), larger hydration (both hero variants + more cards in the tree). Option B for P08 (unbuilt): render only one hero variant per breakpoint, lighter card markup, defer the below-fold sections' hydration.
+
+## P04 plan (autonomy mode — Ali: short plan, then proceed; scope from Ali's P04 message)
+Scope (Ali, overrides prompts/P04 + PLAN P04 where they differ — see Deviations): production storefront = the APPROVED P01c + P01d design (live night hero, not a static one), compared against the P01d close stills; the P08 integration work moves here (P08 keeps hardening + real-phone MID).
+Commits, in order (each: targeted tests, full gates before commit):
+1. Server: `HomePage` payload builder (Domain) + thin controllers; shared props minimal (locale/dir/alternates, auth {id,name}, cart count from the DB cart, display/experience/announcement/store/policy keys from settings); route names P05 extends (`store.collection`, `store.product`, `store.search`, `store.policy`). Pest: hidden/empty/inactive picks/fallback flags/order/offers rule.
+2. Extraction: night lab → `components/store/night/*` production components with typed props; lab becomes a thin wrapper (fixtures → same props + DevPanel/HUD/?t/?tier/?film); perf flags + window hooks injected by the lab only. Lab screenshot vs P01d close stills.
+3. Home on real data (store layout: header, announcement, mobile nav, thumb bar, footer); collection page (pour target); scene order from home_sections; two_boxes variant; banners.
+4. Settings-driven: `useFormat()` (digits + currency label), motion level, 3D/intro toggles via the server (pre-paint script reads page props), announcement; Playwright admin → storefront test.
+5. P04 Later items (card band at 390, collar brightness, men's glass chroma, lower print, EN men cap, women's hero offset, sold-out row) + stills/posters re-rendered.
+6. Footer/policies/404/500, hreflang, language switch keeping path + query.
+7. Verify: SSR no-JS + hydration (prod), screenshots 390/1440 × AR/EN vs P01d stills, perf vs P01d baseline (desktop + phone profile), LAN phone URL, rtl-a11y-auditor + design-critic once, gates, /code-review, merge --no-ff, tag p04-done.
+No fake commerce: quick-add → product page, heart → sign-in until P06/P07.
 
 ## P03 plan (autonomy mode — Ali: no plan approval stop)
 Commits, in order (each: targeted tests, full gates before commit):

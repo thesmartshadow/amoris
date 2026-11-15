@@ -136,5 +136,14 @@
     "lab.night.collection.title": "مجموعة أموريس",
     "lab.night.collection.body": "زجاجتان، :size مل لكل منهما. الدفع عند الاستلام.",
     "lab.night.rail.title": "الأكثر مبيعاً",
-    "lab.night.bar.label": "تسوّق"
+    "lab.night.bar.label": "تسوّق",
+    "store.section.bestsellers": "الأكثر مبيعاً",
+    "store.section.exclusive": "العطور الحصرية",
+    "store.section.new_arrivals": "وصل حديثاً",
+    "store.section.offers": "العروض والتخفيضات",
+    "store.section.custom_products": "مختارات",
+    "store.section.categories": "التصنيفات",
+    "store.section.brands": "الماركات",
+    "store.section.night_story": "قصة القارورة",
+    "store.section.night_collection": "مجموعة أموريس"
 }

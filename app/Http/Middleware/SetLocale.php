@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Storefront\StoreShell;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
@@ -28,6 +29,7 @@ class SetLocale
             App::setLocale($locale);
             URL::defaults(['locale' => $locale]);
             $route->forgetParameter('locale');
+            StoreShell::share();
         }
 
         return $next($request);

@@ -1,6 +1,11 @@
 <?php
 
+use App\Domain\Storefront\StoreShell;
+use App\Http\Controllers\Store\NotYetAvailable;
 use App\Http\Controllers\Store\RedirectToDefaultLocale;
+use App\Http\Controllers\Store\ShowCollection;
+use App\Http\Controllers\Store\ShowHome;
+use App\Http\Controllers\Store\ShowPolicy;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -12,7 +17,19 @@ Route::prefix('{locale}')
     ->middleware(SetLocale::class)
     ->name('store.')
     ->group(function () {
-        Route::inertia('/', 'store/home')->name('home');
+        Route::get('/', ShowHome::class)->name('home');
+        // The pour's landing page (P01d); P05 adds filters, sort and pagination to this route.
+        Route::get('collections/{gender}', ShowCollection::class)->whereIn('gender', ['men', 'women', 'unisex'])->name('collection');
+        Route::get('policies/{policy}', ShowPolicy::class)->whereIn('policy', StoreShell::POLICIES)->name('policy');
+
+        // Named now so every storefront link is a route; pages arrive in P05 (product, search,
+        // brand, category), P06 (wishlist) and P07 (cart).
+        Route::get('products/{product}', NotYetAvailable::class)->where('product', '[a-z0-9-]+')->name('product');
+        Route::get('search', NotYetAvailable::class)->name('search');
+        Route::get('brands/{brand}', NotYetAvailable::class)->where('brand', '[a-z0-9-]+')->name('brand');
+        Route::get('categories/{category}', NotYetAvailable::class)->where('category', '[a-z0-9-]+')->name('category');
+        Route::get('wishlist', NotYetAvailable::class)->name('wishlist');
+        Route::get('cart', NotYetAvailable::class)->name('cart');
 
         // Design lab (P01): dev-only, never registered outside the local environment.
         if (app()->isLocal()) {

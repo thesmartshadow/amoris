@@ -2,11 +2,13 @@
 
 use App\Enums\Gender;
 use App\Enums\HomeSectionType;
+use App\Enums\MotionLevel;
 use App\Models\Brand;
 use App\Models\HomeSection;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Settings\CatalogSettings;
+use App\Settings\ExperienceSettings;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -203,4 +205,38 @@ test('when every pick has gone, the section falls back to the flags instead of d
     $this->get('/en')->assertInertia(fn (Assert $page) => $page
         ->has('sections.0.products', 1)
         ->where('sections.0.products.0.id', $flagged->id));
+});
+
+test('the pre-paint film script follows the hero intro and the experience settings', function () {
+    $hero = section(HomeSectionType::Hero, 1, ['settings' => ['variant' => 'night', 'intro' => 'full']]);
+    $script = 'document.documentElement.dataset.night';
+
+    // full: the script decides between the S0 + full film and the short film for returning visitors
+    $this->get('/ar')->assertSee($script, escape: false)->assertSee("seen || false ? 'film' : 'preload'", escape: false);
+
+    // short: always the film from the hinge
+    $hero->update(['settings' => ['variant' => 'night', 'intro' => 'short']]);
+    $this->get('/ar')->assertSee("seen || true ? 'film' : 'preload'", escape: false);
+
+    // off: no film at all
+    $hero->update(['settings' => ['variant' => 'night', 'intro' => 'off']]);
+    $this->get('/ar')->assertDontSee($script, escape: false);
+
+    // the owner's intro switch and motion level win over the section
+    $hero->update(['settings' => ['variant' => 'night', 'intro' => 'full']]);
+    $experience = app(ExperienceSettings::class);
+    $experience->enable_intro_animation = false;
+    $experience->save();
+    $this->get('/ar')->assertDontSee($script, escape: false);
+
+    $experience->enable_intro_animation = true;
+    $experience->motion_level = MotionLevel::Reduced;
+    $experience->save();
+    $this->get('/ar')->assertDontSee($script, escape: false);
+
+    // the static hero has no film
+    $experience->motion_level = MotionLevel::Full;
+    $experience->save();
+    $hero->update(['settings' => ['variant' => 'two_boxes', 'intro' => 'full']]);
+    $this->get('/ar')->assertDontSee($script, escape: false);
 });

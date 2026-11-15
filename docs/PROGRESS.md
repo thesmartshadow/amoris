@@ -359,6 +359,7 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 
 ## Deviations from spec (must be approved)
 - **P04 — needs Ali:** PLAN P04 DoD "Lighthouse mobile ≥ 90 performance" not met: **81 (AR) / 84 (EN)** with a11y/best practices/SEO 100. Measured LCP is 208 ms (phone 4×), within ~+20 % of the P01d night lab; the simulated score is held down by the frozen type system (5 woff2, 194 KB) and the LOW stills in the SSR HTML. Proposed: accept for P04, close in P09 (Options in Later).
+- **P04 — needs Ali:** the approved P01d budget "LCP no worse than P01c" (176 ms phone / 184 ms desktop, P01D-GATE §R4.4) is **missed by the store home**: phone AR 208 ms (+18 %), desktop AR 224 ms (+22 %), desktop EN 272 ms (+48 %; its runs split into two groups ≈ 196 vs ≈ 272–296 ms — not diagnosed; a late swap of the Latin display font re-recording LCP would fit). Cause measured so far: TTFB +33 ms (real DB data + bigger SSR) and the larger first-paint DOM (already cut from 324 ms with content-visibility). Phone INP max 200 ms = at the < 200 limit (median 120). CLS and the 3D chunk (402 KB ≤ 450) pass.
 - P04 (Ali's instruction): screenshots compared to the P01d close stills, not P01b; the hero is the live night scene, not a static P01b hero.
 - P01b / Two Boxes — **approved by Ali 2026-11-03** (recorded in DESIGN.md §4/§9):
   - DESIGN §9 says a panel *widens* on hover/focus → built as a whole-panel link whose bottles lift (layout-stable, transform-only motion).

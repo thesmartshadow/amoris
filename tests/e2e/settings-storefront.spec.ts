@@ -81,6 +81,8 @@ const defaults: Choice = {
     announcement: false,
 };
 
+// both tests change the same store-wide settings: never in parallel
+test.describe.configure({ mode: 'serial' });
 test.use({ actionTimeout: 15_000, navigationTimeout: 30_000 });
 
 test.beforeEach(() => {
@@ -142,4 +144,57 @@ test('settings changed in the admin show on the storefront', async ({
     await expect(page.locator('.price').first()).toHaveText(/^[0-9,]+ د\.ع$/);
     await expect(page.getByTestId('announcement')).toHaveCount(0);
     await expect(page.locator('html')).toHaveAttribute('data-motion', 'full');
+});
+
+async function setCurrencyAndIntro(
+    page: Page,
+    currency: string,
+    intro: boolean,
+): Promise<void> {
+    await page.goto('/admin/settings/display');
+    await page.getByRole('tab', { name: 'العربية' }).click();
+    await page.getByRole('textbox', { name: /اسم العملة/ }).fill(currency);
+    await save(page);
+
+    await page.goto('/admin/settings/experience');
+    await setToggle(page, 'تفعيل مقدمة الشعار', intro);
+    await save(page);
+}
+
+test('the currency label and the intro switch (alone) reach the storefront', async ({
+    page,
+    browser,
+}) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await signIn(page);
+
+    try {
+        // motion full + 3D on (defaults): only the intro switch is off
+        await setCurrencyAndIntro(page, 'دينار', false);
+
+        // a first-time visitor (no seen flag): still no S0 cover and no film
+        const visitor = await browser.newContext({
+            reducedMotion: 'no-preference',
+        });
+        const store = await visitor.newPage();
+        await store.goto('/ar');
+        await expect(store.locator('.price').first()).toHaveText(
+            /^[0-9,]+ دينار$/,
+        );
+        await expect(store.locator('html')).toHaveAttribute(
+            'data-motion',
+            'full',
+        );
+        await expect(store.locator('[data-night-cover]')).toBeHidden();
+        expect(
+            await store.evaluate(() => document.documentElement.dataset.night),
+        ).toBeUndefined();
+        await visitor.close();
+    } finally {
+        await setCurrencyAndIntro(page, 'د.ع', true);
+    }
+
+    await page.goto('/ar');
+    await expect(page.locator('.price').first()).toHaveText(/^[0-9,]+ د\.ع$/);
 });

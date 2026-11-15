@@ -23,11 +23,16 @@ class OwnerSeeder extends Seeder
             return;
         }
 
-        Admin::query()->firstOrCreate(['email' => $email], [
+        if (Admin::query()->where('email', $email)->exists()) {
+            return;
+        }
+
+        (new Admin)->forceFill([
             'name' => (string) config('amoris.owner.name'),
+            'email' => $email,
             'password' => $password,
             'role' => AdminRole::Owner,
             'is_active' => true,
-        ]);
+        ])->save();
     }
 }

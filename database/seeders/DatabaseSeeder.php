@@ -3,25 +3,31 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     /**
-     * Seed the application's database.
+     * Production-safe reference data first; the sample catalog and test customer only outside
+     * production.
      */
     public function run(): void
     {
-        $this->call(OwnerSeeder::class);
-
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $this->call([
+            PermissionSeeder::class,
+            OwnerSeeder::class,
+            GovernorateSeeder::class,
+            HomeSectionSeeder::class,
         ]);
+
+        if (app()->environment(['local', 'testing'])) {
+            $this->call(SampleCatalogSeeder::class);
+
+            User::query()->firstOrCreate(['email' => 'test@example.com'], [
+                'name' => 'Test User',
+                'password' => 'password',
+                'email_verified_at' => now(),
+            ]);
+        }
     }
 }

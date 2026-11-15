@@ -30,6 +30,8 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->authGuard('admin')
+            // A missing policy or policy method is an error, never an implicit allow.
+            ->strictAuthorization()
             ->colors([
                 'primary' => Color::Amber,
             ])

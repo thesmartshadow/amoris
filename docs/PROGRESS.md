@@ -30,7 +30,7 @@
 | P01b Design directions ★ | ✅ approved 2026-11-03 | phase/01b-design → main, tag p01b-done | Opus 5.5 | **The Two Boxes** approved by Ali; tokens + fonts frozen in DESIGN.md §2/§5; rejected directions' code removed (screenshots kept). |
 | P01c Signature experience ★ | ✅ approved by the owner 2026-11-15 | phase/01c-signature → main (--no-ff), tag p01d-done | Opus 5.5 | design-critic APPROVE (round 3, after 2 blocker fixes); budgets: LCP regression and mobile long tasks fail (see below); gate doc docs/design/P01C-GATE.md |
 | P01d AMORIS Night ★ | ✅ approved by the owner 2026-11-15 (tested on his Android phone over Wi-Fi: smooth). Design FINAL; closing fixes without review rounds (P01D-GATE §Close) | phase/01d-night → main (--no-ff), tag p01d-done | Opus 5.5 | see docs/design/P01D-GATE.md §R4 + §Close |
-| P02 Domain & settings | ⬜ | | | |
+| P02 Domain & settings | ✅ done 2026-11-15 | phase/02-domain-settings → main (--no-ff), tag p02-done | Opus 5.5 | schema plan approved by Ali; Pest 353 ✓ (3 skipped, pre-existing), PHPStan/Pint/lint/types/build ✓, Playwright smoke 5 ✓; /code-review (high) + security-auditor findings fixed or moved to Later; composer audit needs Ali |
 | P03 Admin | ⬜ | | | |
 | P04 Store shell | ⬜ | | | |
 | P05 Catalog | ⬜ | | | |
@@ -127,6 +127,23 @@
 - 2026-11-15 — P01d close: thick base = an additive inner box (studio refracted × 0.16 + fresnel reflection × 0.35) on both tiers, so it reads as clear thick glass; a cavity-floor line was tried and dropped (it crossed the "50 ml" print) — Claude
 - 2026-11-15 — P01d close: S0 hand-off — head creeps 0.12/s between real loading steps (≤ halfway to the end), no hold after the stamp (150 → 0 ms), navy lifts first (150 ms), the 3D film starts 120 ms later (stamp registered under the filaments), filaments fade 300 ms; 3D stamp framing uses the 2D box formula min(28vh, 40vw × vbH/vbW) — Claude
 - 2026-11-15 — P01d close: phone tier policy **not changed**: the owner's Mali-G615 is missing from detect-gpu 5.0.70's benchmarks → FALLBACK tier 1 → LOW; he approved what he saw. Moved to P08 (Later) — Claude
+- 2026-11-15 — P02 schema plan approved by Ali (docs/P02-SCHEMA-PLAN.md) with: 3 scene types (hero night = S0+S1 unboxing+S2 two worlds; night_story; night_collection); discount_total display-only + total CHECK; nobody deletes orders; private originals; notes as {ar:[],en:[]} lists — Ali
+- 2026-11-15 — P02 additions by Ali: stock_movements ledger + single StockLedger service; payments.update and dashboard.finance split out (not staff defaults); products.price_from / in_stock denormalized; orders.customer_name/customer_email snapshot; daily cart prune; DB/app UTC, display + order year Asia/Baghdad — Ali
+- 2026-11-15 — P02: price_from / in_stock maintained by a PostgreSQL trigger on product_variants (any write path, same transaction) rather than model observers — observers miss query-builder updates (the ledger writes stock with one) — Claude
+- 2026-11-15 — P02: variants are created with stock 0; opening stock is a ledger movement (reason import / admin_adjust); Eloquent changes to `stock` throw — keeps Σ delta = stock without exceptions — Claude
+- 2026-11-15 — P02: order-number sequence is global (never resets per year, gaps allowed); year label from placed_at in Asia/Baghdad; padding is a minimum width — Claude (plan)
+- 2026-11-15 — P02: owner bypass (Gate::before) hard-denies order delete/forceDelete/restore and deleting one's own admin account; inactive admins denied everything; admin permission checks call checkPermissionTo directly (no Gate recursion) — Claude
+- 2026-11-15 — P02: settings cache on by default (redis, memo) — spatie re-puts the entry on save; test proves it with a stale-row control. Spatie only casts enum settings when the property has no docblock without `@var`, so enum properties use `//` comments — Claude
+- 2026-11-15 — P02: settings_audits written from SavingSettings (diff vs originals, or stored values when the event carries none), one row per changed key, admin from the `admin` guard — Claude
+- 2026-11-15 — P02: media originals on the private `media` disk (storage/app/media, serve=false); AVIF + WebP conversions capped at 1440 px width (not height: bottles are portrait) with responsive widths 320/640/960/1440 ≤ source (FixedWidthCalculator); SVG refused — Claude
+- 2026-11-15 — P02: Kurdish/Persian ی/ک and Extended Arabic-Indic digits added to the normalizer (Iraqi Kurdish keyboards) on top of DOMAIN §5 rules; whitespace collapsed — Claude
+- 2026-11-15 — P02: empty user carts pruned after 1 day (not immediately) so an add-to-cart in flight never races the prune; cart items touch their cart — Claude
+- 2026-11-15 — P02: sample catalog uses fictional houses + AMORIS (no real third-party products with invented notes); local/testing only — Claude
+- 2026-11-15 — P02: Iraq seeded with 19 governorates (Halabja included), fees null (= by phone) until the owner sets them — Claude
+- 2026-11-15 — P02 /code-review (high): fixed self-edit of admin accounts (policy + owner hard deny), settings memo off by default (queue workers must see owner changes), audit rows written only after a successful save, null section settings → {}, search_text rebuilt only when indexed attributes change. Kept: hand-written migrations/policies (artisan stubs would be fully replaced) and the standard Laravel folders app/Observers, app/Listeners, app/Policies, app/Settings — Claude
+- 2026-11-15 — P02 security-auditor: owner bypass (Gate::before → true) replaced by `AdminGate`: Gate::before only denies inactive admins and answers raw permission names; the owner holds every permission *inside* the policies, so structural rules (no order deletion, append-only ledger/audit, valid cancel transitions, no self-edit, customer-only abilities) bind the owner too. spatie `register_permission_check_method` off (its hook ran before ours and ignored is_active) — Claude, auditor-reviewed
+- 2026-11-15 — P02 security-auditor: Filament panel `strictAuthorization()`; every panel-reachable model (incl. spatie Role/Permission, Media, OrderItem, OrderStatusHistory) has a policy answering all 12 Filament abilities (arch test); Role/Permission owner-only; admins.manage cannot change roles, edit owners or grant permissions it does not hold; `admins.role` not fillable — Claude, auditor-reviewed
+- 2026-11-15 — P02 security-auditor: Order fillable = customer-entered shipping fields only, OrderItem none; `Model::preventSilentlyDiscardingAttributes()` outside production; StockLedger locks parent products then variants (id order) with 3 attempts — the listing trigger locks the product row, so variant-only locking could deadlock; DB backstops: rules_snapshot v1 CHECK, history status CHECKs, unique (order_id, variant_id, reason) movement per order line; IraqiPhone pattern uses `\z` — Claude, auditor-reviewed
 - 2026-11-03 — `ProfileController` uses `$request->user('web')` — two guards make `user()` Admin|User for Larastan — Claude
 
 
@@ -142,6 +159,27 @@
 | 3D chunk ≤ 300 KB gz, absent from SSR | 253.4 KB gz fetched on mount (three/R3F 250.4 + scene 3.0); no three/WebGLRenderer/GSAP/ScrollTrigger in bootstrap/ssr JS | ✅ |
 | Motion libs code-split | GSAP only via import(): DrawSVG chunk 28.5 KB gz (intro), ScrollTrigger chunk 17.9 KB gz (after idle); Motion only in the signature page chunk, not app.js | ✅ |
 Why LCP/long tasks fail: first-paint layout of the bigger DOM (63 vs 41 ms layout before FCP), larger hydration (both hero variants + more cards in the tree). Option B for P08 (unbuilt): render only one hero variant per breakpoint, lighter card markup, defer the below-fold sections' hydration.
+
+## Admin permissions (P02, guard `admin`)
+Source of truth: `App\Domain\Auth\AdminPermission`; seeded by `PermissionSeeder`.
+
+| Permission | Allows | Staff default |
+|---|---|---|
+| orders.view | order list + detail | ✅ |
+| orders.update | status changes, delivery fee, cancel | ✅ |
+| products.view | catalog read, stock ledger read | ✅ |
+| stock.update | stock adjustments (through StockLedger) | ✅ |
+| products.create / products.update / products.delete | catalog edits | — |
+| catalog.manage | brands, categories | — |
+| payments.update | mark an order paid (cash collected) | — |
+| dashboard.finance | revenue / collected widgets | — |
+| customers.view | customers, their addresses and wishlists | — |
+| governorates.manage | governorates + delivery fees | — |
+| content.manage | home sections, banners | — |
+| settings.manage | store settings + settings audit | — |
+| admins.manage | admin accounts and their permissions | — |
+
+Owner (`admins.role = owner`) holds every permission, inside the policies: structural rules still apply (nobody deletes orders or edits the ledger/settings audit, cancel only from open statuses, no editing/deleting one's own admin account). Only the owner edits roles (incl. the `staff` role), changes an admin's role or edits an owner; a permission can only be granted by someone who holds it. Inactive admins are denied everything (including raw `can('permission')` checks).
 
 ## Open items with the client
 - Original vector logo (today: raster mockup only → logo is a reconstruction pending approval).
@@ -164,7 +202,7 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 - Ali: approve the project MCP servers (laravel-boost, shadcn, chrome-devtools) the first time `claude` starts in this folder.
 - CI: add a GitHub remote and push to get the first real CI run (workflow checked with actionlint only).
 - P03: re-verify outerweb/filament-translatable-fields for relation managers and the locale-switcher need named in v2 P00 (lara-zeus is the fallback).
-- P02: `/` redirect and x-default should read `display.default_locale` (DOMAIN §9) instead of config('app.locale').
+- ~~P02: `/` redirect should read `display.default_locale`~~ — done in P02 (x-default still to wire in P05 SEO).
 - P6: kit auth/settings pages (/login, /register, /settings/*) are English-only and unprefixed; with APP_LOCALE=ar they render dir="rtl" with English text. Localize and move under /{locale}.
 - P4: `resources/js/pages/welcome.tsx` is unused since "/" redirects to /ar; remove with the real store shell.
 - P6: users table still has two_factor_* columns from the kit migration (2FA disabled); drop in P6 if unused.
@@ -181,6 +219,22 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 - P04/P08 (critic r3 §3.5): EN 390 expanded men cap ≈2px under the CTA (add mt-6), centre wrapped CTA labels; first mobile viewport shows only the featured card's band; verify the sold-out row and the whole-box overlay link in P04 Playwright.
 - P04 (critic r3 note): EN women's hero block sits ≈85 px from its outer edge vs men 48 px (block sized by max-w-sm) — `w-max max-w-sm` or `pe-0` on the copy column.
 - P08: THREE.Clock deprecation warning comes from @react-three/fiber 9.8.2 (upstream); re-check on the next R3F release.
+- P03 (from P02): verify outerweb translatable fields can edit `notes_*` as {ar:[],en:[]} lists; fallback = one TagsInput per locale.
+- P03 (from P02): `night_collection` may only hold house-brand products — enforce in the home-section Action + form validation (data model allows it, nothing blocks other products yet).
+- P03 (from P02): admin stock edits call `StockLedger::setTo()` (reason admin_adjust, admin_id); variant create form books opening stock through the ledger.
+- P03 (from P02): validate `content.announcement.link`, banner `cta_url` and `store.socials` as relative paths or https URLs (no `javascript:`).
+- P06 (from P02): phone form rule via `App\Domain\Phone\IraqiPhone` (models already normalize; DB CHECK rejects the rest).
+- P07 (from P02): PlaceOrder/ConfirmOrder/CancelOrder use `StockLedger::apply()` with the order (locks in id order); order number via `OrderNumberGenerator::next()` inside the placement transaction; snapshot customer_name/email.
+- P10 (from P02): deploy runs `php artisan settings:clear-cache` after settings migrations (settings cache is on); scheduler must run for the daily cart prune.
+- P03 (from P02 review): settings page warns when `orders.notification_emails` is empty (OWNER_EMAIL unset at migration time → no new-order emails).
+- P03 (from P02 review): admins edit their own name/password on a profile page; the Admin resource cannot edit/delete the signed-in account (policy + owner bypass hard deny).
+- P10 (from P02 review): bulk imports/updates through the query builder must call `ProductSearchIndexer::reindex()` (search_text is observer-maintained; price_from/in_stock are trigger-maintained).
+- P03 (from P02 audit): upload rule with max dimensions (e.g. 6000×6000) on every image field; consider a UUID media path generator (conversions of draft products are enumerable by media id).
+- P03 (from P02 audit): SaveSettings Action wraps `save()` in `DB::transaction` and passes the actor explicitly (audit admin_id is null in CLI/queue).
+- P03 (from P02 audit): resource tests per action for staff vs owner (strict mode makes a missing policy method an exception, not an allow); admin create/edit Actions set `role` with forceFill only via `changeRole`.
+- P07 (from P02 audit): replay of an idempotency_key filters by user_id; CancelOrder locks the order row before checking stock_restored_at / canTransitionTo; never use the sequential order number alone as a customer lookup key; parallel-worker deadlock test for StockLedger::apply across products; Σ line_total = subtotal asserted in PlaceOrder (no DB trigger).
+- P09 (from P02 audit): DOMAIN §6.8 headers (CSP, HSTS, frame-ancestors) are not set anywhere yet; SESSION_SECURE_COOKIE=true in prod.
+- **Needs Ali (from P02 audit): `composer audit` reports 14 advisories (laravel/framework 13.39.0, symfony/* incl. http-foundation trusted-proxy bypass); fix = `composer update laravel/framework "symfony/*"` — dependency change, not done without approval. `npm audit`: 6 low/moderate, all via the shadcn devDependency (build-time).**
 - P10: composer `setup`/`dev` scripts from the kit assume sqlite/host PHP; replace with Docker-based commands.
 
 - P08 (from P01d): remove or gate the lab hooks `window.__nightStore` / `window.__nightThree` / `window.__night` before the night scene reaches the storefront.
@@ -191,7 +245,7 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 
 - P08 (from P01d r4): Option B — pre-rendered AVIF frame sequence for the S1 unboxing on MID/LOW, only if the real-phone intro misses 30 fps (plan in P01D-GATE §R4.3).
 - P08 (from P01d r4): remove or gate `?debug=1` HUD, `?perf=` flags, `routes/dev.php` telemetry before the night scene reaches the storefront (dev route is already local-only).
-- P03 (from P01d r4): `home_sections` types `night_story`, `night_collection` and `hero.settings.variant=night` per DOMAIN §1 mapping.
+- ~~P03 (from P01d r4): `home_sections` scene types~~ — in the schema since P02; P03 builds their admin UI.
 - ~~P04 (from P01d r4): the night lab's thumb bar links `/{locale}/cart`~~ — the thumb-bar cart was removed at P01d close (header cart only).
 - P08 (from P01d phone run, 2026-11-14): the owner's phone (Mali-G615 MC6, Opera/Chromium 154, DPR 3) auto-detects **LOW** — G615 is not in detect-gpu 5.0.70's `m-mali.json` → FALLBACK tier 1. Options: newer benchmark data, or WebGL2 + FALLBACK + ≥ 8 cores → MID. Needs a MID run on that phone first (A/B + ×3 thermal were never measured on a 3D tier).
 - P08 (from P01d phone run): forced HIGH on that phone ran 27–40 fps, p95 60–95 ms, adaptive DPR 1.5 → 1, worst task 996 ms (LoAF 1 056 ms in night-scene at mount), ready 2.75 s — HIGH stays desktop-only; consider capping coarse-pointer devices at MID even when forced/auto-detected.

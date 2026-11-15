@@ -6,10 +6,11 @@ This document turns the client spec into engineering decisions. When the spec is
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `brands` | id, name (json ar/en), slug, logo (media), is_active, sort | Third-party perfume houses (Dior, Lattafa, ...) |
+| `brands` | id, name (json ar/en), slug, logo (media), **is_house**, is_active, sort | Third-party perfume houses (Dior, Lattafa, ...); `is_house` = the AMORIS own line (AMORIS Collection) |
 | `categories` | id, name (json), slug, parent_id nullable, is_active, sort | Extra categories beyond gender if the client needs them |
-| `products` | id, brand_id, name (json), slug (unique, latin), description (json), gender enum(men, women, unisex), concentration enum(parfum, edp, edt, edc, extrait, oil, other), fragrance_family (json, nullable), notes_top/heart/base (json, nullable), is_active, is_exclusive, is_featured, is_bestseller, is_new, published_at, search_text (generated/normalized), seo_title/seo_description (json, nullable) | Gender drives color coding. Flags are curated by admin, not computed. |
+| `products` | id, brand_id, name (json), slug (unique, latin), description (json), gender enum(men, women, unisex), concentration enum(parfum, edp, edt, edc, extrait, oil, other), fragrance_family (json, nullable), notes_top/heart/base (json, nullable), is_active (default false = draft), is_exclusive, is_featured, is_bestseller, is_new, published_at (set on first activation), **price_from** (min active variant price) + **in_stock** (any active variant with stock > 0) — denormalized by a `product_variants` trigger in the same transaction, search_text (normalized by observers), seo_title/seo_description (json, nullable); media `gallery` + `render` (single: the gender's ombré bottle render) | Gender drives color coding. Flags are curated by admin, not computed. Notes are `{ar: string[], en: string[]}` per tier. |
 | `product_variants` | id, product_id, size_ml (unsigned int), sku (unique), price (bigint IQD), compare_at_price (bigint, nullable), stock (unsigned int), is_active, sort | **Each size has its own price and stock.** Discount = `compare_at_price > price`. |
+| `stock_movements` | variant_id (set null), sku, delta (≠ 0), stock_after (≥ 0), reason (order_placed, order_confirmed, order_cancelled, admin_adjust, import), order_id, admin_id, note, created_at | Append-only ledger. Every stock change goes through `App\Domain\Catalog\StockLedger` (locks variants in id order, updates stock, writes the movement, one transaction). Σ delta = stock. Eloquent cannot change `stock`. |
 | `category_product` | pivot | |
 | `media` | spatie medialibrary | product gallery (ordered), brand logos, banners |
 | `users` | id, name, email (unique), phone nullable, password, email_verified_at, locale | Customers only, guard `web` |
@@ -17,23 +18,23 @@ This document turns the client spec into engineering decisions. When the spec is
 | `governorates` | id, name (json), delivery_fee (bigint, nullable), is_active, sort | Seed Iraq's governorates. `null` fee = "determined by phone" |
 | `wishlist_items` | user_id, product_id, unique(user_id, product_id) | |
 | `carts` / `cart_items` | cart: id, user_id nullable, session_token (uuid) ; item: cart_id, variant_id, qty | DB cart so it survives login and devices |
-| `orders` | id, number (unique, e.g. `AM-2026-000123`), user_id, status enum, payment_status enum, subtotal, discount_total, delivery_fee nullable, total, currency 'IQD', idempotency_key (unique), stock_deducted_at nullable, stock_restored_at nullable, rules_snapshot (json: stock_deduction mode, delivery_fee_mode, cancel policy at placement time), shipping snapshot (recipient_name, phone, governorate_name, area, address_line, notes), customer_note, locale, placed_at, confirmed_at, completed_at, cancelled_at, cancel_reason, paid_at | Snapshot: nothing in an order references mutable data for display |
+| `orders` | id, number (unique, e.g. `AM-2026-000123`), user_id (set null on account deletion), customer_name + customer_email (snapshot), status enum, payment_status enum, subtotal, discount_total, delivery_fee nullable, total, currency 'IQD', idempotency_key (unique), stock_deducted_at nullable, stock_restored_at nullable, rules_snapshot (json: stock_deduction mode, delivery_fee_mode, cancel policy at placement time), shipping snapshot (recipient_name, phone, governorate_name, area, address_line, notes), customer_note, locale, placed_at, confirmed_at, preparing_at, completed_at, cancelled_at, cancel_reason, paid_at | Snapshot: nothing in an order references mutable data for display. `discount_total` is informational (savings vs compare-at); CHECK `total = subtotal + COALESCE(delivery_fee, 0)`. Orders are never deleted (cancel instead). |
 | `order_items` | order_id, variant_id nullable (set null on delete), product_name_snapshot (json), brand_name_snapshot, size_ml, sku, unit_price, compare_at_price, qty, line_total, image_path_snapshot | |
 | `order_status_history` | order_id, from, to, admin_id nullable, note, created_at | Audit trail |
 | `admins` | id, name, email, password, role (owner, staff), is_active | Guard `admin`, Filament only |
-| permissions | spatie/laravel-permission on `admin` guard | Owner = all. Staff = configurable subset |
-| `home_sections` | id, type enum(hero, bestsellers, exclusive, new_arrivals, offers, categories, brands, custom_products), title (json), subtitle (json), is_visible, sort, settings (json) | + `home_section_product` pivot with sort for manual picks |
+| permissions | spatie/laravel-permission on `admin` guard | Owner = all (except deleting orders / own account). Staff role defaults: orders.view, orders.update, products.view, stock.update. Full list: products.view/create/update/delete, stock.update, catalog.manage, orders.view/update, **payments.update**, **dashboard.finance**, customers.view, governorates.manage, content.manage, settings.manage, admins.manage |
+| `home_sections` | id, type enum(hero, bestsellers, night_story, night_collection, exclusive, new_arrivals, offers, categories, brands, custom_products) — scenes (hero, night_story, night_collection) unique, title (json), subtitle (json), is_visible, sort, settings (json) | + `home_section_product` pivot with sort for manual picks |
 | `banners` | id, image desktop/mobile (media), title/subtitle/cta_label (json), cta_url, is_active, sort | |
 | `announcement` | stored in settings | |
 | `settings` | spatie/laravel-settings (StoreSettings, ContactSettings, PolicySettings, SeoSettings) | contact phones, socials, address, policies (json ar/en) |
 
-### `home_sections` ↔ the AMORIS Night scenes (P01d round 4 — documented now, implemented in P03/P08)
-Each cinematic scene is a home section the owner can show, hide and reorder like the spec §3 sections. New `type` values (added to the enum in P03):
+### `home_sections` ↔ the AMORIS Night scenes (P01d round 4 — types in the schema since P02; admin UI P03, storefront P04/P08)
+Each cinematic scene is a home section the owner can show, hide and reorder like the spec §3 sections. `type` values (in the enum since P02):
 
 | `type` | Scene (STORYBOARD) | `settings` (json) | Hidden → |
 |---|---|---|---|
 | `hero` with `settings.variant = night` | S0 preloader + S1 unboxing + S2 two worlds (one block: the film hands off inside it) | `intro: full\|short\|off` (returning visitors always short), `world_order` follows locale | the static Two Boxes hero (`variant = two_boxes`) |
-| `night_story` | S3 scroll story (shoulder, base, notes) | `chapters: [shoulder, base, notes]` (owner can drop a chapter), `story_product_id` per gender (the notes come from that product) | nothing; S4 still works on its own |
+| `night_story` | S3 scroll story (shoulder, base, notes) | `chapters: [shoulder, base, notes]` (owner can drop a chapter), `story_products: {men: id, women: id}` (the notes come from that product) | nothing; S4 still works on its own |
 | `night_collection` | S4 plinths + two house cards | `products: [men_id, women_id]` (via `home_section_product`) | nothing |
 | `bestsellers` / `exclusive` / `new_arrivals` / `offers` | paper sections (spec §3) | as already defined | not rendered when empty (spec) |
 
@@ -61,6 +62,7 @@ The moment of deduction is a store setting (`commerce.stock_deduction`, §9). Th
   3. Recompute prices from DB. Create order + items snapshot. Decrement stock, set `stock_deducted_at`. Clear cart.
 - Mode `on_confirm`: placement still locks and checks availability (so customers are not allowed to order what is visibly unavailable) but does not decrement. The **Confirm** action locks the variants, re-checks stock, decrements and sets `stock_deducted_at`; if stock is insufficient the confirmation fails with a clear message to staff (they call the customer). Trade-off shown in the admin setting's help text: overselling risk between placement and confirmation.
 - Cancel restores stock only if `stock_deducted_at` is set and `stock_restored_at` is null.
+- Every change (placement, confirmation, cancellation, admin adjustment, import, opening stock) is one `StockLedger` call that appends a `stock_movements` row; `products.price_from` / `in_stock` follow in the same transaction.
 - Out-of-stock variants cannot be added to cart or ordered. Cart shows a warning if stock dropped since adding.
 - Low-stock threshold configurable in settings; dashboard widget lists variants at or below it.
 - Required test: two concurrent checkouts for the last unit → exactly one succeeds.
@@ -93,6 +95,7 @@ The moment of deduction is a store setting (`commerce.stock_deduction`, §9). Th
 
 ## 7. Validation formats
 - Iraqi mobile: `^07[3-9]\d{8}$` (normalize `+964 7xx` and Arabic-Indic digits to `07xxxxxxxxx` before validation).
+- Time: the database and app run in UTC; dates shown to people and the order-number year use `Asia/Baghdad` (`config('amoris.timezone')`).
 - Money: integer IQD, display with thousands separators and `د.ع` / `IQD` per locale. No decimals.
 - Slugs: Latin, generated from English name, unique, stable (changing the name must not break old URLs → keep a `slug_redirects` table or never auto-change).
 
@@ -117,7 +120,8 @@ Engineering rules for settings:
 - Typed settings classes, one per group; validated in the Filament settings page; help text explains each trade-off in Arabic.
 - Cached; cache busted on save. Every change is audited (who, when, old → new) in `settings_audits`.
 - Behavior-affecting settings are **snapshotted onto the order** at placement (`rules_snapshot`) so history never changes retroactively.
-- Prefix/format changes affect new orders only; the order-number sequence is a PostgreSQL sequence (never `max()+1`).
+- Prefix/format changes affect new orders only; the order-number sequence is a PostgreSQL sequence (never `max()+1`), never resets per year, gaps allowed.
+- Abandoned carts: guest carts untouched 30 days and empty user carts (after 1 day) are pruned daily (`model:prune`).
 - Staff cannot edit settings unless the owner grants `settings.manage`.
 
 | Group | Key | Type | Default | Effect |

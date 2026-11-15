@@ -38,6 +38,16 @@ return [
             'report' => false,
         ],
 
+        // Original uploads (medialibrary): private, never served. Conversions go to `public`.
+        'media' => [
+            'driver' => 'local',
+            'root' => storage_path('app/media'),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => false,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

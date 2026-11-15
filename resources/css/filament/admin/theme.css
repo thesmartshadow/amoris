@@ -1,0 +1,59 @@
+/* AMORIS admin panel theme: Filament's own theme + the storefront's self-hosted fonts and a light
+   foil accent. Kept deliberately thin so Filament's usability stays intact (P03). */
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+@import '../../../fonts/app-fonts.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+/* Mirrors resources/css/tokens.css (asserted by tests/Unit/AdminThemeTest.php). */
+:root {
+    --amoris-foil-500: #c8a588;
+    --amoris-foil-ink: #7a5c3a;
+    --amoris-navy-900: #162443;
+}
+
+/* Foil hairline under the top bar and beside the sidebar: the only decorative touch. */
+.fi-topbar > nav,
+.fi-topbar {
+    border-bottom: 1px solid
+        color-mix(in oklch, var(--amoris-foil-500) 55%, transparent);
+}
+
+.fi-sidebar-header {
+    border-bottom: 1px solid
+        color-mix(in oklch, var(--amoris-foil-500) 35%, transparent);
+}
+
+.amoris-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--amoris-navy-900);
+}
+
+.dark .amoris-brand {
+    color: var(--amoris-foil-500);
+}
+
+.amoris-brand svg {
+    height: 1.75rem;
+    width: auto;
+    color: var(--amoris-foil-ink);
+}
+
+.dark .amoris-brand svg {
+    color: var(--amoris-foil-500);
+}
+
+.amoris-brand-word {
+    font-family: 'Josefin Sans', 'Readex Pro', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.32em;
+}
+
+/* Arabic is never letter-spaced (DESIGN.md §3). */
+html:lang(ar) .fi-body *:not(.amoris-brand-word) {
+    letter-spacing: normal;
+}

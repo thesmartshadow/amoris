@@ -141,3 +141,37 @@
         @apply bg-background text-foreground;
     }
 }
+
+/* AMORIS Night pre-paint states (P01d; moved from the lab's inline <style> in P04). They
+   must apply on the first paint, so they live in the render-blocking stylesheet; the inline
+   script in app.blade.php sets html[data-night] before it. */
+
+/* the S0 cover exists only on the first visit (preload) */
+[data-night-cover] {
+    display: none;
+}
+:root[data-night='preload'] [data-night-cover] {
+    display: block;
+    animation: night-failsafe 0s linear 6s forwards;
+}
+@keyframes night-failsafe {
+    to {
+        visibility: hidden;
+    }
+}
+
+/* the canvas cross-fades in over the SSR poster once its first complete frame is drawn */
+[data-night-canvas] {
+    opacity: 0;
+    transition: opacity 600ms var(--ease-out);
+}
+[data-night-canvas][data-ready] {
+    opacity: 1;
+}
+
+/* round 4 (critic r4 N6): focus and anchors never land under the fixed header or the phone
+   thumb bar */
+html:has(#main) {
+    scroll-padding-top: calc(6rem + var(--announce-h, 0px));
+    scroll-padding-bottom: 5rem;
+}

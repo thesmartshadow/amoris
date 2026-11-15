@@ -213,7 +213,6 @@ export function SignatureCard({
                 <PriceBlock
                     price={shown.price}
                     compareAt={shown.compareAt}
-                    digits="latin"
                     size={featured ? 'lg' : 'md'}
                 />
                 <div className="flex items-center justify-between gap-2">

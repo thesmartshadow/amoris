@@ -10,6 +10,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
+import AuthLayout from '@/layouts/auth-layout';
 
 type Props = {
     status?: string;
@@ -108,7 +109,11 @@ export default function Login({ status, canResetPassword }: Props) {
     );
 }
 
-Login.layout = {
+// the kit's layout + its props, set by the page itself (persistent component layouts; app.tsx
+// imports no layout, so the store bundle never loads the kit's navigation and route helpers)
+const layoutProps = {
     title: 'Log in to your account',
     description: 'Enter your email and password below to log in',
 };
+
+Login.layout = [AuthLayout, layoutProps];

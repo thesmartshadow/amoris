@@ -148,11 +148,12 @@ async function shot(name, path) {
     await browser.close();
 }
 
-/** poster: the S2 rest frame, canvas only (post included), for the SSR <img> (LCP). */
+/** poster: the S2 rest frame, canvas only (post included), for the SSR <img> (LCP).
+ *  P04: --tier picks the tier the poster stands in for (phones run MID: --tier mid). */
 async function poster(name) {
     const { browser, page } = await open();
     await page.goto(
-        `${BASE}/${locale}/design-lab/night?tier=high&film=0&capture=1`,
+        `${BASE}/${locale}/design-lab/night?tier=${tier}&film=0&capture=1`,
     );
     await waitReady(page);
     await page.mouse.move(-10, -10);
@@ -187,6 +188,58 @@ async function stills(prefix, ...positions) {
             Number(vh),
         );
         await page.waitForTimeout(1600);
+        const data = await page.evaluate(() =>
+            document
+                .querySelector('[data-night-canvas] canvas')
+                .toDataURL('image/png'),
+        );
+        const file = join(dir, `${prefix}-${['a', 'b', 'c', 's4'][i]}.png`);
+        writeFileSync(file, Buffer.from(data.split(',')[1], 'base64'));
+        console.log(file);
+    }
+    await browser.close();
+}
+
+/** stillsAt (P04): canvas-only frames at scene anchors instead of raw vh (the rail moved the
+ *  story down): story:<0..1> through the S3 section, s4:<0..1>. One file per chapter a/b/c/s4. */
+async function stillsAt(prefix, ...anchors) {
+    const { browser, page } = await open();
+    await page.goto(
+        `${BASE}/${locale}/design-lab/night?tier=high&film=0&capture=1&clean=1`,
+    );
+    await waitReady(page);
+    await page.mouse.move(-10, -10);
+    // LOW / reduced show the men's notes with these stills: the story bottle must be the men's
+    await page.evaluate(() => {
+        window.__nightStore.storyGender = 'men';
+        window.__nightStore.wake();
+    });
+    const dir = join(ROOT, 'storage/app/night-posters');
+    mkdirSync(dir, { recursive: true });
+    for (const [i, anchor] of anchors.entries()) {
+        const [scene, frac] = anchor.split(':');
+        const to = await page.evaluate(
+            ([scene, frac]) => {
+                const el = document.querySelector(`[data-scene="${scene}"]`);
+                const top = el.getBoundingClientRect().top + scrollY;
+
+                return Math.round(
+                    top +
+                        Math.max(0, el.offsetHeight - innerHeight) *
+                            Number(frac),
+                );
+            },
+            [scene, frac],
+        );
+        const from = await page.evaluate(() => scrollY);
+        for (let k = 1; k <= 24; k++) {
+            await page.evaluate(
+                (y) => window.scrollTo(0, y),
+                Math.round(from + ((to - from) * k) / 24),
+            );
+            await page.waitForTimeout(40);
+        }
+        await page.waitForTimeout(1800);
         const data = await page.evaluate(() =>
             document
                 .querySelector('[data-night-canvas] canvas')
@@ -426,9 +479,17 @@ async function tabCapture(name, script) {
     await browser.close();
 }
 
-const run = { gpu, frames, shot, video, tabCapture, story, poster, stills }[
-    mode
-];
+const run = {
+    gpu,
+    frames,
+    shot,
+    video,
+    tabCapture,
+    story,
+    poster,
+    stills,
+    stillsAt,
+}[mode];
 if (!run) {
     console.error(
         'usage: gpu | frames <name> <from> <to> | shot <name> <path> | video <name> <journey>',

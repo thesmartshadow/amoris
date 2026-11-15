@@ -10,6 +10,8 @@ import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/profile';
 import type { Auth } from '@/types';
 import { send } from '@/routes/verification';
+import AppLayout from '@/layouts/app-layout';
+import SettingsLayout from '@/layouts/settings/layout';
 
 type PageProps = {
     auth: Auth;
@@ -52,7 +54,7 @@ export default function Profile({
                                 <Input
                                     id="name"
                                     className="mt-1 block w-full"
-                                    defaultValue={auth.user.name}
+                                    defaultValue={auth.user?.name}
                                     name="name"
                                     required
                                     autoComplete="name"
@@ -72,7 +74,7 @@ export default function Profile({
                                     id="email"
                                     type="email"
                                     className="mt-1 block w-full"
-                                    defaultValue={auth.user.email}
+                                    defaultValue={auth.user?.email}
                                     name="email"
                                     required
                                     autoComplete="username"
@@ -86,7 +88,7 @@ export default function Profile({
                             </div>
 
                             {mustVerifyEmail &&
-                                auth.user.email_verified_at === null && (
+                                auth.user?.email_verified_at === null && (
                                     <div>
                                         <p className="-mt-4 text-sm text-muted-foreground">
                                             Your email address is unverified.{' '}
@@ -128,7 +130,9 @@ export default function Profile({
     );
 }
 
-Profile.layout = {
+// the kit's layout + its props, set by the page itself (persistent component layouts; app.tsx
+// imports no layout, so the store bundle never loads the kit's navigation and route helpers)
+const layoutProps = {
     breadcrumbs: [
         {
             title: 'Profile settings',
@@ -136,3 +140,5 @@ Profile.layout = {
         },
     ],
 };
+
+Profile.layout = [[AppLayout, layoutProps], SettingsLayout];

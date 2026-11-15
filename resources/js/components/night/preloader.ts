@@ -103,11 +103,20 @@ export function startPreloader(
     } catch {
         capable = false;
     }
+    let worker: Worker | null = null;
     if (capable) {
-        const worker = new Worker(
-            new URL('./preloader.worker.ts', import.meta.url),
-            { type: 'module' },
-        );
+        try {
+            worker = new Worker(
+                new URL('./preloader.worker.ts', import.meta.url),
+                { type: 'module' },
+            );
+        } catch {
+            // a cross-origin worker URL (the Vite dev server on another port) or a blocked
+            // worker: the filaments draw on the main thread instead
+            worker = null;
+        }
+    }
+    if (worker) {
         const offscreen = canvas.transferControlToOffscreen();
         worker.onmessage = (e: MessageEvent<{ type: string }>) => {
             if (e.data.type === 'drawn') {

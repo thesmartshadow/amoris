@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Orders\Pages;
 use App\Actions\Orders\MarkOrderPaid;
 use App\Actions\Orders\SetDeliveryFee;
 use App\Actions\Orders\TransitionOrder;
+use App\Actions\Orders\UnmarkOrderPaid;
 use App\Domain\Catalog\Exceptions\InsufficientStock;
 use App\Domain\Orders\Exceptions\IllegalOrderChange;
 use App\Enums\OrderStatus;
@@ -65,6 +66,22 @@ class ViewOrder extends ViewRecord
                 ->modalDescription(fn (): string => __('admin.orders.actions.mark_paid_confirm', ['total' => Number::format($this->order()->total).' '.__('admin.money.iqd')]))
                 ->action(fn (Action $action) => $this->run($action, fn () => app(MarkOrderPaid::class)(Panel::admin(), $this->order()))),
             ActionGroup::make([
+                Action::make('unmarkPaid')
+                    ->label(__('admin.orders.actions.unmark_paid'))
+                    ->icon(Heroicon::OutlinedArrowUturnLeft)
+                    ->color('danger')
+                    ->visible(fn (): bool => $this->order()->payment_status === PaymentStatus::Paid
+                        && Gate::forUser(Panel::admin())->allows('unmarkPaid', $this->order()))
+                    ->requiresConfirmation()
+                    ->modalDescription(__('admin.orders.actions.unmark_paid_confirm'))
+                    ->schema([
+                        Textarea::make('reason')
+                            ->label(__('admin.orders.actions.unmark_paid_reason'))
+                            ->required()
+                            ->maxLength(UnmarkOrderPaid::MAX_REASON)
+                            ->rows(2),
+                    ])
+                    ->action(fn (array $data, Action $action) => $this->run($action, fn () => app(UnmarkOrderPaid::class)(Panel::admin(), $this->order(), (string) $data['reason']))),
                 Action::make('print')
                     ->label(__('admin.orders.actions.print'))
                     ->icon(Heroicon::OutlinedPrinter)

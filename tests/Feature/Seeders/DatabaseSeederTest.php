@@ -13,6 +13,8 @@ use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
+    // The demo catalog seeds in the local environment only (see the refusal tests below).
+    $this->app['env'] = 'local';
     $this->seed();
 });
 

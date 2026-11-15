@@ -112,6 +112,9 @@ export function NightBottle({
         const { w, h, d, radius, collar, cap } = BOTTLE;
         const stops = ombreStops[gender];
         const field = gender === 'men' ? 'navy' : 'wine';
+        // P04 (critic r3 §3.4): the men's body read #121f40 against the photo's #051c46 —
+        // the glass takes the measured bottle token instead of the packaging navy
+        const body = gender === 'men' ? '--bottle-glass-men' : `--${field}-900`;
         const tube = new TubeGeometry(
             new CatmullRomCurve3([
                 new Vector3(0, h - 0.02, 0),
@@ -149,7 +152,7 @@ export function NightBottle({
                     uTint: { value: 1 },
                     uDrain: { value: 0 },
                     uTop: { value: tokenColor(`--${field}-950`) },
-                    uMid: { value: tokenColor(`--${field}-900`) },
+                    uMid: { value: tokenColor(body) },
                     uStops: {
                         value: new Vector3(stops.start, stops.mid, stops.end),
                     },
@@ -184,7 +187,7 @@ export function NightBottle({
                     uFill: { value: 0.8 },
                     uEnv: { value: env },
                     uTilt: { value: new Vector2(0, 0) },
-                    uBody: { value: tokenColor(`--${field}-900`) },
+                    uBody: { value: tokenColor(body) },
                     uSurface: {
                         value: tokenColor('--ivory-50').multiplyScalar(0.7),
                     },
@@ -231,12 +234,16 @@ export function NightBottle({
                 envMap: lit,
             }),
             collar: new CylinderGeometry(collar.r, collar.r, collar.h, 64, 1),
+            // P04 (critic r3 §3.4): the collar read at about half the photo's brightness —
+            // more of the studio in the metal plus a faint warm self-light
             collarMat: new MeshStandardMaterial({
                 color: tokenColor('--bottle-gold'),
                 metalness: 1,
-                roughness: 0.12,
+                roughness: 0.14,
                 envMap: lit,
-                envMapIntensity: 2.2,
+                envMapIntensity: 3.6,
+                emissive: tokenColor('--bottle-gold'),
+                emissiveIntensity: 0.14,
             }),
             cap: new RoundedBoxGeometry(cap.w, cap.h, cap.d, 3, 0.012),
             // the night studio is brighter than P01c's: less emitted grain, so wood stays charcoal

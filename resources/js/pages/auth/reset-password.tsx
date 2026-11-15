@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { update } from '@/routes/password';
+import AuthLayout from '@/layouts/auth-layout';
 
 type Props = {
     token: string;
@@ -90,7 +91,11 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
     );
 }
 
-ResetPassword.layout = {
+// the kit's layout + its props, set by the page itself (persistent component layouts; app.tsx
+// imports no layout, so the store bundle never loads the kit's navigation and route helpers)
+const layoutProps = {
     title: 'Reset password',
     description: 'Please enter your new password below',
 };
+
+ResetPassword.layout = [AuthLayout, layoutProps];

@@ -109,16 +109,34 @@
     --dur-3: 560ms;
     --dur-4: 900ms;
 }
+/* card shoulder band (P04, critic r3 §3.3): on phones a 48 px solid band covered the dark
+   caps (≈ 1.05:1), so below 640 px it is 24 px solid and clear by 64 px */
+:root {
+    --card-band-solid: 48px;
+    --card-band-55: 64px;
+    --card-band-12: 104px;
+    --card-band-end: 150px;
+}
+@media (max-width: 639.98px) {
+    :root {
+        --card-band-solid: 24px;
+        --card-band-55: 34px;
+        --card-band-12: 50px;
+        --card-band-end: 64px;
+    }
+}
 [data-gender='men'] {
     --g-ombre: var(--ombre-men);
     /* card backdrop (P01c, critic r1): the pour as a short band at the frame's shoulder,
        then the flat tint — not a pastel tile */
     --g-ombre-soft: linear-gradient(
         180deg,
-        var(--g-field) 0 48px,
-        color-mix(in oklch, var(--g-field) 55%, var(--g-tint)) 64px,
-        color-mix(in oklch, var(--g-field) 12%, var(--g-tint)) 104px,
-        var(--g-tint) 150px
+        var(--g-field) 0 var(--card-band-solid),
+        color-mix(in oklch, var(--g-field) 55%, var(--g-tint))
+            var(--card-band-55),
+        color-mix(in oklch, var(--g-field) 12%, var(--g-tint))
+            var(--card-band-12),
+        var(--g-tint) var(--card-band-end)
     );
     --g-field: var(--navy-900);
     --g-line: var(--navy-600);
@@ -130,10 +148,12 @@
        then the flat tint — not a pastel tile */
     --g-ombre-soft: linear-gradient(
         180deg,
-        var(--g-field) 0 48px,
-        color-mix(in oklch, var(--g-field) 55%, var(--g-tint)) 64px,
-        color-mix(in oklch, var(--g-field) 12%, var(--g-tint)) 104px,
-        var(--g-tint) 150px
+        var(--g-field) 0 var(--card-band-solid),
+        color-mix(in oklch, var(--g-field) 55%, var(--g-tint))
+            var(--card-band-55),
+        color-mix(in oklch, var(--g-field) 12%, var(--g-tint))
+            var(--card-band-12),
+        var(--g-tint) var(--card-band-end)
     );
     --g-field: var(--wine-900);
     --g-line: var(--wine-600);
@@ -145,10 +165,12 @@
        then the flat tint — not a pastel tile */
     --g-ombre-soft: linear-gradient(
         180deg,
-        var(--g-field) 0 48px,
-        color-mix(in oklch, var(--g-field) 55%, var(--g-tint)) 64px,
-        color-mix(in oklch, var(--g-field) 12%, var(--g-tint)) 104px,
-        var(--g-tint) 150px
+        var(--g-field) 0 var(--card-band-solid),
+        color-mix(in oklch, var(--g-field) 55%, var(--g-tint))
+            var(--card-band-55),
+        color-mix(in oklch, var(--g-field) 12%, var(--g-tint))
+            var(--card-band-12),
+        var(--g-tint) var(--card-band-end)
     );
     --g-field: var(--ink-900);
     --g-line: var(--foil-ink);

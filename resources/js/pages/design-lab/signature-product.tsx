@@ -15,6 +15,7 @@ import { SizeSelector } from '@/components/store/size-selector';
 import { Button } from '@/components/store/ui/button';
 import { houseProducts, isHouse } from '@/lib/house-fixtures';
 import { useT } from '@/lib/i18n';
+import { labExperienceStorage } from '@/lib/motion/lab-storage';
 import { ExperienceProvider, useMotionSafe } from '@/lib/motion/experience';
 import { products } from '@/lib/store-fixtures';
 
@@ -150,7 +151,7 @@ export default function SignatureProductLab({
     productId: string;
 }) {
     return (
-        <ExperienceProvider>
+        <ExperienceProvider storage={labExperienceStorage}>
             <CartProvider initial={2}>
                 <div className="min-h-screen bg-ivory-50 text-ink-900">
                     <AnnouncementBar />

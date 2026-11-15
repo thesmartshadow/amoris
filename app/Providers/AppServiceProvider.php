@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Domain\Auth\AdminGate;
 use App\Domain\Settings\SettingsActor;
+use App\Http\StoreErrorPages;
 use App\Listeners\AuditSettingsChanges;
 use App\Policies\MediaPolicy;
 use App\Policies\PermissionPolicy;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Inertia\Inertia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -43,6 +45,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Role::class, RolePolicy::class);
         Gate::policy(Permission::class, PermissionPolicy::class);
         Gate::policy(Media::class, MediaPolicy::class);
+
+        Inertia::handleExceptionsUsing(new StoreErrorPages);
     }
 
     /**

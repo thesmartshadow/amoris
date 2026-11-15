@@ -2,8 +2,10 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ in_array(app()->getLocale(), config('app.rtl_locales'), true) ? 'rtl' : 'ltr' }}" @class(['dark' => ($appearance ?? 'system') == 'dark'])>
     <head>
         <meta charset="utf-8">
-        {{-- the night lab draws under the notch / home indicator and pads with the safe-area insets --}}
-        <meta name="viewport" content="width=device-width, initial-scale=1{{ ($page['component'] ?? '') === 'design-lab/night' ? ', viewport-fit=cover' : '' }}">
+        @php($component = $page['component'] ?? '')
+        @php($isStore = str_starts_with($component, 'store/') || $component === 'design-lab/night')
+        {{-- store pages draw under the notch / home indicator and pad with the safe-area insets --}}
+        <meta name="viewport" content="width=device-width, initial-scale=1{{ $isStore ? ', viewport-fit=cover' : '' }}">
 
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>
@@ -37,7 +39,25 @@
                     } catch (e) {}
                 })();
             </script>
-        @elseif (($page['component'] ?? '') === 'design-lab/night')
+        @elseif ($component === 'store/home' && ($page['props']['sections'][0]['type'] ?? null) === 'hero' && ($page['props']['sections'][0]['variant'] ?? null) === 'night')
+            @php($experience = $page['props']['shell']['experience'] ?? [])
+            @php($intro = $page['props']['sections'][0]['intro'] ?? 'full')
+            @if (($experience['enableIntro'] ?? true) && ($experience['motionLevel'] ?? 'full') === 'full' && $intro !== 'off')
+            {{-- The night film (P01d), decided before first paint from the owner's settings
+                 (DOMAIN §9 experience.*, hero intro full/short/off): a first visit gets S0 + the
+                 full film, returning visitors and "short" the film from the hinge. Off for the
+                 OS reduced-motion setting; a CSS failsafe reveals everything after 6 s. --}}
+            <script>
+                (function () {
+                    try {
+                        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                        var seen = sessionStorage.getItem('amoris.night.seen') || localStorage.getItem('amoris.night.seen');
+                        document.documentElement.dataset.night = seen || @json($intro === 'short') ? 'film' : 'preload';
+                    } catch (e) {}
+                })();
+            </script>
+            @endif
+        @elseif ($component === 'design-lab/night')
             @if (empty($page['props']['collection'] ?? null))
             {{-- P01d night film: decide before first paint (headline hidden behind its masks,
                  S0 cover on the first visit of the session). Off for reduced motion and the
@@ -58,44 +78,6 @@
                 })();
             </script>
             @endif
-            {{-- the film's pre-paint states must apply on the first paint: inline, not in a lazy chunk --}}
-            <style>
-                /* P01d night lab only: the film's pre-paint states (set by the inline script in app.blade.php). */
-
-                /* the S0 cover exists only on the first visit of the session */
-                [data-night-cover] {
-                    display: none;
-                }
-                :root[data-night='preload'] [data-night-cover] {
-                    display: block;
-                    animation: night-failsafe 0s linear 6s forwards;
-                }
-
-                /* the headline is painted from the first frame (LCP), under the cover on a first
-                   visit; the film masks and reveals it only once the cover is opaque over it */
-                @keyframes night-failsafe {
-                    to {
-                        visibility: hidden;
-                    }
-                }
-
-
-                /* round 4 (critic r4 N6): focus and anchors never land under the fixed header or
-                   the phone thumb bar */
-                html {
-                    scroll-padding-top: 6rem;
-                    scroll-padding-bottom: 5rem;
-                }
-
-                /* the canvas cross-fades in over the SSR poster once its first complete frame is drawn */
-                [data-night-canvas] {
-                    opacity: 0;
-                    transition: opacity 600ms var(--ease-out);
-                }
-                [data-night-canvas][data-ready] {
-                    opacity: 1;
-                }
-            </style>
         @endif
 
         {{-- Inline style to set the HTML background color based on our theme in app.css --}}

@@ -4,21 +4,16 @@
 //   ?debug=1          HUD + telemetry (?debug=0 turns it off)
 //   ?perf=all|none|a,b,-c   performance techniques, measured one by one (P01D-GATE §3b)
 
-/** Every technique that can be switched for an A/B run. `all` = the shipped default. */
-export const PERF_TECHNIQUES = [
-    /** no preserveDrawingBuffer (only the capture script needs it) */
-    'pdb',
-    /** DPR cap 1.5 on phones + PerformanceMonitor-driven adaptive DPR */
-    'dpr',
-    /** 30 fps when nothing is touched, 60 during touch/scroll; paused when hidden/off-screen */
-    'cap',
-    /** shader/scene warm-up behind the SSR poster (compileAsync before the first frame) */
-    'warm',
-    /** phones: transmission/reflector at half resolution, textures ≤ 1024 */
-    'half',
-] as const;
+// Lab only: parses the switches; the scene reads them through ../config (configureNight).
+import { NIGHT_TECHNIQUES } from '../config';
+import type { NightTechnique } from '../config';
 
-export type PerfTechnique = (typeof PERF_TECHNIQUES)[number];
+/** Every technique that can be switched for an A/B run. `all` = the shipped default.
+ *  pdb: no preserveDrawingBuffer · dpr: DPR cap + adaptive DPR · cap: 30/60 fps frame cap ·
+ *  warm: shader warm-up behind the poster · half: phone textures ≤ 1024 */
+export const PERF_TECHNIQUES = NIGHT_TECHNIQUES;
+
+export type PerfTechnique = NightTechnique;
 
 const PERF_KEY = 'amoris.night.perf';
 const DEBUG_KEY = 'amoris.night.debug';
@@ -93,16 +88,4 @@ export function perfConfig(): {
     };
 
     return cached;
-}
-
-export function perfOn(technique: PerfTechnique): boolean {
-    return perfConfig().perf.has(technique);
-}
-
-export function isPhone(): boolean {
-    return (
-        typeof window !== 'undefined' &&
-        matchMedia('(pointer: coarse)').matches &&
-        Math.min(screen.width, screen.height) < 768
-    );
 }

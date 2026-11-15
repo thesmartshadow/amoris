@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
 import { PlaceholderPattern } from '@/components/ui/placeholder-pattern';
 import { dashboard } from '@/routes';
+import AppLayout from '@/layouts/app-layout';
 
 export default function Dashboard() {
     return (
@@ -26,7 +27,9 @@ export default function Dashboard() {
     );
 }
 
-Dashboard.layout = {
+// the kit's layout + its props, set by the page itself (persistent component layouts; app.tsx
+// imports no layout, so the store bundle never loads the kit's navigation and route helpers)
+const layoutProps = {
     breadcrumbs: [
         {
             title: 'Dashboard',
@@ -34,3 +37,5 @@ Dashboard.layout = {
         },
     ],
 };
+
+Dashboard.layout = [AppLayout, layoutProps];

@@ -8,8 +8,8 @@ use Illuminate\Database\Seeder;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Production-safe reference data first; the sample catalog and test customer only outside
-     * production.
+     * Production-safe reference data first; the demo catalog and test customer only in the local
+     * environment (the demo seeders refuse anything else).
      */
     public function run(): void
     {
@@ -20,7 +20,7 @@ class DatabaseSeeder extends Seeder
             HomeSectionSeeder::class,
         ]);
 
-        if (app()->environment(['local', 'testing'])) {
+        if (app()->environment('local')) {
             $this->call(SampleCatalogSeeder::class);
 
             User::query()->firstOrCreate(['email' => 'test@example.com'], [

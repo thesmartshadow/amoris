@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/password/confirm';
+import AuthLayout from '@/layouts/auth-layout';
 
 export default function ConfirmPassword() {
     return (
@@ -44,8 +45,12 @@ export default function ConfirmPassword() {
     );
 }
 
-ConfirmPassword.layout = {
+// the kit's layout + its props, set by the page itself (persistent component layouts; app.tsx
+// imports no layout, so the store bundle never loads the kit's navigation and route helpers)
+const layoutProps = {
     title: 'Confirm password',
     description:
         'This is a secure area of the application. Please confirm your password before continuing.',
 };
+
+ConfirmPassword.layout = [AuthLayout, layoutProps];

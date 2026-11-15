@@ -1,8 +1,16 @@
 import { expect, test } from '@playwright/test';
 
 const homes = [
-    { locale: 'ar', dir: 'rtl', heading: 'أموريس للعطور' },
-    { locale: 'en', dir: 'ltr', heading: 'AMORIS FRAGRANCE' },
+    {
+        locale: 'ar',
+        dir: 'rtl',
+        heading: 'عطور أصلية من دور عالمية، في بابل',
+    },
+    {
+        locale: 'en',
+        dir: 'ltr',
+        heading: 'Original perfumes from world houses, in Babil',
+    },
 ] as const;
 
 for (const { locale, dir, heading } of homes) {
@@ -17,7 +25,7 @@ for (const { locale, dir, heading } of homes) {
         expect(response?.status()).toBe(200);
         await expect(page.locator('html')).toHaveAttribute('lang', locale);
         await expect(page.locator('html')).toHaveAttribute('dir', dir);
-        await expect(page.getByTestId('store-home')).toHaveText(heading);
+        await expect(page.locator('h1').first()).toHaveText(heading);
         await page.waitForLoadState('networkidle');
         // Client-side Inertia booted (not just the SSR HTML).
         await expect

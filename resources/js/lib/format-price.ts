@@ -1,38 +1,60 @@
+import { usePage } from '@inertiajs/react';
+
 export type Locale = 'ar' | 'en';
 export type DigitStyle = 'latin' | 'arabic_indic';
 
-const currencyLabel: Record<Locale, string> = { ar: 'د.ع', en: 'IQD' };
+const defaultCurrency: Record<Locale, string> = { ar: 'د.ع', en: 'IQD' };
+
+function numberingSystem(locale: Locale, digits: DigitStyle): string {
+    return locale === 'ar' && digits === 'arabic_indic' ? 'arab' : 'latn';
+}
 
 /**
  * Integer IQD -> display string. Digit style follows the store setting
- * `display.arabic_digits` (DOMAIN.md §9); English always uses Latin digits.
+ * `display.arabic_digits` and the label `display.currency_label` (DOMAIN.md §9);
+ * English always uses Latin digits. Components use useFormat(), which reads both.
  */
 export function formatPrice(
     amount: number,
     locale: Locale,
     digits: DigitStyle = 'latin',
+    currency: string = defaultCurrency[locale],
 ): string {
-    const numberingSystem =
-        locale === 'ar' && digits === 'arabic_indic' ? 'arab' : 'latn';
     const number = new Intl.NumberFormat(locale === 'ar' ? 'ar-IQ' : 'en-IQ', {
-        numberingSystem,
+        numberingSystem: numberingSystem(locale, digits),
         maximumFractionDigits: 0,
     }).format(amount);
 
-    return locale === 'ar'
-        ? `${number} ${currencyLabel.ar}`
-        : `${currencyLabel.en} ${number}`;
+    return locale === 'ar' ? `${number} ${currency}` : `${currency} ${number}`;
 }
 
-/** Plain number in the store's digit style (sizes, quantities). */
+/** Plain number in the store's digit style (sizes, quantities, percentages). */
 export function formatNumber(
     value: number,
     locale: Locale,
     digits: DigitStyle = 'latin',
 ): string {
     return new Intl.NumberFormat(locale === 'ar' ? 'ar-IQ' : 'en', {
-        numberingSystem:
-            locale === 'ar' && digits === 'arabic_indic' ? 'arab' : 'latn',
+        numberingSystem: numberingSystem(locale, digits),
         useGrouping: false,
     }).format(value);
+}
+
+export type Format = {
+    price: (amount: number) => string;
+    number: (value: number) => string;
+    digits: DigitStyle;
+};
+
+/** The one formatter for the storefront: the owner's digit style and currency label. */
+export function useFormat(): Format {
+    const { locale, shell } = usePage().props;
+    const digits = shell?.display.digits ?? 'latin';
+    const currency = shell?.display.currency ?? defaultCurrency[locale];
+
+    return {
+        price: (amount) => formatPrice(amount, locale, digits, currency),
+        number: (value) => formatNumber(value, locale, digits),
+        digits,
+    };
 }

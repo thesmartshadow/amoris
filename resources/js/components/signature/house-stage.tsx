@@ -72,7 +72,7 @@ function HouseBox({ product }: { product: HouseFixture }) {
                 <MiddotLabel latin className="text-[11px] text-ink-900">
                     {product.concentration}
                 </MiddotLabel>
-                <PriceBlock price={size.price} digits="latin" size="md" />
+                <PriceBlock price={size.price} size="md" />
                 <Button
                     type="button"
                     className="mt-2"

@@ -86,4 +86,6 @@ P00 Bootstrap+tooling ─▶ P01a Brand foundation ─▶ P01b Design directions
 
 ## P10 — E2E and launch
 - Full Playwright journeys (both stock modes), production compose, deploy/rollback scripts, backups + **restore drill**, mail DNS, monitoring, Arabic handover doc, validated product import.
+- Product importer (owner decision, P04 start): `php artisan amoris:import-products <file> --dry-run` — rows = sizes, upsert by slug, opening stock through StockLedger (reason import), reindex search; no admin UI. Dry run prints the diff and errors, writes nothing.
+- Launch checklist: **delete the demo data before the real import** (sample catalog, `*@demo.amoris.test`, `demo-owner@amoris.test`, `test@example.com`); owner MFA enabled (P09, required).
 **DoD:** E2E green 3× in CI; restore drill documented; owner sign-off.

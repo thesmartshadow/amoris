@@ -32,7 +32,7 @@
 | P01d AMORIS Night ★ | ✅ approved by the owner 2026-11-15 (tested on his Android phone over Wi-Fi: smooth). Design FINAL; closing fixes without review rounds (P01D-GATE §Close) | phase/01d-night → main (--no-ff), tag p01d-done | Opus 5.5 | see docs/design/P01D-GATE.md §R4 + §Close |
 | P02 Domain & settings | ✅ done 2026-11-15 | phase/02-domain-settings → main (--no-ff), tag p02-done | Opus 5.5 | schema plan approved by Ali; Pest 353 ✓ (3 skipped, pre-existing), PHPStan/Pint/lint/types/build ✓, Playwright smoke 5 ✓; /code-review (high) + security-auditor findings fixed or moved to Later; composer audit needs Ali |
 | P03 Admin | ✅ done 2026-11-15 | phase/03-admin → main (--no-ff), tag p03-done | Opus 5.5 | Pest 472 ✓ (3 skipped, pre-existing), PHPStan/Pint/lint/types/build ✓, Playwright smoke 5 ✓ + P03 screens; /code-review (high) 6/8 fixed; security-auditor: no Critical/High, F1–F4 fixed; composer audit clean |
-| P04 Store shell | 🟡 in progress (audits) | phase/04-storefront | Opus 5.5 | Ali's P04 scope: integrate the approved P01c/P01d design |
+| P04 Store shell | ✅ done 2026-11-16 | phase/04-storefront → main (--no-ff), tag p04-done | Opus 5.5 | Ali's scope: production = approved P01c/P01d night; Pest 501 ✓ (3 skipped, pre-existing), PHPStan/Pint/lint/types/build+SSR ✓, Playwright e2e 14 ✓ (prod build); rtl-a11y-auditor 6 major/14 minor → majors fixed, 12 minors fixed, 2 left to Ali; design-critic 1 major/6 minor → all fixed; /code-review (high) 8/8 fixed; Lighthouse perf 81/84 (needs Ali) |
 | P05 Catalog | ⬜ | | | |
 | P06 Accounts | ⬜ | | | |
 | P07 Checkout ★ | ⬜ | | | |
@@ -272,6 +272,10 @@ Owner (`admins.role = owner`) holds every permission, inside the policies: struc
 - House bottle details: men's print colour (white/silver vs gold), exact dimensions (LOGO-QUESTIONS #17–18).
 
 - **AMORIS notes per scent (P01d, new):** the night lab shows top / heart / base notes for the two house bottles — the values are **lab placeholders** (no data sheet). Which notes does each AMORIS scent have?
+
+## P04 — gate summary
+Screens (prod build + SSR, real GPU, real DB data): docs/design/screens/p04/ (home AR/EN 1440 + 390 at hero/rail/story/S4/footer, collections, 404, reduced). Tests: tests/Feature/Store/{HomePageTest,StoreShellTest}.php, tests/Feature/Seeders/DemoDataGuardTest.php, tests/e2e/{storefront,settings-storefront,smoke}.spec.ts, tests/visual/p04-perf.spec.ts. Tools: scripts/design/check_store_bundle.mjs (0 lab markers), store_stills.mjs, night_capture.mjs stillsAt/poster --tier, lan-serve.sh (storefront; --lab). Phone (Wi-Fi only): `scripts/design/lan-serve.sh` → http://<LAN-IP>:8080/ar.
+Left to Ali from the audits (approved P01d copy/type, not changed alone): Arabic hero/chapter headings use leading 1.25–1.3 (DESIGN §5 says ≈ 1.4; the approved stills use 1.3); the Arabic hero headline is one sentence split across the two worlds («عطور رجالية بلون الليل،» / «ونسائية بلون العنّاب») — read alone in heading navigation the second h2 starts with «و».
 
 ## P03 — gate summary
 Screens: docs/design/screens/p03/ (AR 1440 + 390, EN switch 1440 + 390; spec tests/visual/p03-admin.spec.ts, needs `php artisan db:seed --class=AdminDemoSeeder` locally). Tests: tests/Feature/Admin/* (owner powers, accounts, catalog, orders, settings, home content, dashboard/notifications), tests/Unit/AdminThemeTest.

@@ -194,7 +194,7 @@ export function PerfHud() {
                                     ['once', 'run benchmark'],
                                     ['x3', '×3 thermal'],
                                     ['ab', 'A/B suite'],
-                                    ['rungs', 'rungs L2/L3 ×3'],
+                                    ['rungs', 'rungs L3/L4 ×3'],
                                 ] as const
                             ).map(([mode, label]) => (
                                 <button

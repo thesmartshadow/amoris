@@ -211,7 +211,11 @@ function useNightQuality(forced: string | null, enabled: boolean) {
 type Stage = {
     store: NightStore;
     tier: NightTier | null;
+    /** the canvas runs */
     live: boolean;
+    /** the page lays out for the live scene: from the server on, until the visit turns out
+     *  LOW / reduced / 3D off (P04 "3D first": going live no longer re-lays-out the page) */
+    layoutLive: boolean;
     /** the view the page showed last (a history remount compares against it) */
     lastView: { current: NightView | null };
     /** lab: the film is frozen at this time (frame strips) */
@@ -219,6 +223,18 @@ type Stage = {
 };
 
 const StageContext = createContext<Stage | null>(null);
+/** the scene store alone: it never changes for the life of the stage, so the sections that
+ *  only talk to the canvas never re-render when the stage's quality or tier changes (P04) */
+const StoreContext = createContext<NightStore | null>(null);
+
+export function useNightStore(): NightStore {
+    const store = useContext(StoreContext);
+    if (!store) {
+        throw new Error('NightStage missing');
+    }
+
+    return store;
+}
 
 export function useStage(): Stage {
     const stage = useContext(StageContext);
@@ -277,6 +293,7 @@ export function NightStage({
     });
     const live =
         isClient && allow3d && view !== null && typeof level === 'number';
+    const layoutLive = allow3d && view !== null && level !== 'low';
     // P04 (phone telemetry): Android drops the GL context of a page in the background (screen
     // locked). That loss is not the device failing the scene: build a fresh canvas when the
     // page is visible again. A loss while visible ends in the stills.
@@ -308,56 +325,58 @@ export function NightStage({
     }, [live]);
     const [lastView] = useState<Stage['lastView']>(() => ({ current: null }));
     const value = useMemo(
-        () => ({ store, tier, live, lastView, freezeAt }),
-        [store, tier, live, lastView, freezeAt],
+        () => ({ store, tier, live, layoutLive, lastView, freezeAt }),
+        [store, tier, live, layoutLive, lastView, freezeAt],
     );
     const lang = locale === 'ar' ? 'ar' : 'en';
 
     return (
-        <StageContext.Provider value={value}>
-            {/* LCP: the S2 rest frame rendered from this scene (SSR, AVIF); the canvas fades in over it */}
-            {view === 'night' && (
-                <picture
-                    className={cn(
-                        'pointer-events-none inset-0',
-                        // under a live canvas it is the LCP behind the fade; without one it is
-                        // the hero's picture and scrolls away with it
-                        live ? 'fixed' : 'absolute h-svh',
-                    )}
-                >
-                    <source
-                        media="(max-width: 767px)"
-                        srcSet={`/images/amoris/night/poster-${lang}-phone.avif`}
-                    />
-                    <img
-                        src={`/images/amoris/night/poster-${lang}-desktop.avif`}
-                        alt=""
-                        fetchPriority="high"
-                        decoding="async"
-                        className="size-full object-cover"
-                    />
-                </picture>
-            )}
-            {live && typeof level === 'number' && (
-                <div
-                    // lvh, not inset-0: the address bar moving must never resize the canvas
-                    // (every composer buffer would be reallocated mid-scroll)
-                    className="pointer-events-none fixed inset-x-0 top-0 h-lvh"
-                    data-night-canvas=""
-                >
-                    <Suspense fallback={null}>
-                        <NightScene
-                            key={canvasKey}
-                            store={store}
-                            level={level}
-                            pinned={quality?.pinned ?? false}
-                            onSlow={stepDown}
-                            onContextLost={onContextLost}
+        <StoreContext.Provider value={store}>
+            <StageContext.Provider value={value}>
+                {/* LCP: the S2 rest frame rendered from this scene (SSR, AVIF); the canvas fades in over it */}
+                {view === 'night' && (
+                    <picture
+                        className={cn(
+                            'pointer-events-none inset-0',
+                            // under a live canvas it is the LCP behind the fade; without one it is
+                            // the hero's picture and scrolls away with it
+                            layoutLive ? 'fixed' : 'absolute h-svh',
+                        )}
+                    >
+                        <source
+                            media="(max-width: 767px)"
+                            srcSet={`/images/amoris/night/poster-${lang}-phone.avif`}
                         />
-                    </Suspense>
-                </div>
-            )}
-            {children}
-        </StageContext.Provider>
+                        <img
+                            src={`/images/amoris/night/poster-${lang}-desktop.avif`}
+                            alt=""
+                            fetchPriority="high"
+                            decoding="async"
+                            className="size-full object-cover"
+                        />
+                    </picture>
+                )}
+                {live && typeof level === 'number' && (
+                    <div
+                        // lvh, not inset-0: the address bar moving must never resize the canvas
+                        // (every composer buffer would be reallocated mid-scroll)
+                        className="pointer-events-none fixed inset-x-0 top-0 h-lvh"
+                        data-night-canvas=""
+                    >
+                        <Suspense fallback={null}>
+                            <NightScene
+                                key={canvasKey}
+                                store={store}
+                                level={level}
+                                pinned={quality?.pinned ?? false}
+                                onSlow={stepDown}
+                                onContextLost={onContextLost}
+                            />
+                        </Suspense>
+                    </div>
+                )}
+                {children}
+            </StageContext.Provider>
+        </StoreContext.Provider>
     );
 }

@@ -9,6 +9,34 @@ function numberingSystem(locale: Locale, digits: DigitStyle): string {
     return locale === 'ar' && digits === 'arabic_indic' ? 'arab' : 'latn';
 }
 
+/** Intl formatters are expensive to build (P04 profile: 14 ms of a phone's hydration task):
+ *  one per locale / digit style / kind, reused */
+const formatters = new Map<string, Intl.NumberFormat>();
+
+function formatter(
+    kind: 'price' | 'number',
+    locale: Locale,
+    digits: DigitStyle,
+): Intl.NumberFormat {
+    const key = `${kind}|${locale}|${digits}`;
+    let f = formatters.get(key);
+    if (!f) {
+        f =
+            kind === 'price'
+                ? new Intl.NumberFormat(locale === 'ar' ? 'ar-IQ' : 'en-IQ', {
+                      numberingSystem: numberingSystem(locale, digits),
+                      maximumFractionDigits: 0,
+                  })
+                : new Intl.NumberFormat(locale === 'ar' ? 'ar-IQ' : 'en', {
+                      numberingSystem: numberingSystem(locale, digits),
+                      useGrouping: false,
+                  });
+        formatters.set(key, f);
+    }
+
+    return f;
+}
+
 /**
  * Integer IQD -> display string. Digit style follows the store setting
  * `display.arabic_digits` and the label `display.currency_label` (DOMAIN.md §9);
@@ -20,10 +48,7 @@ export function formatPrice(
     digits: DigitStyle = 'latin',
     currency: string = defaultCurrency[locale],
 ): string {
-    const number = new Intl.NumberFormat(locale === 'ar' ? 'ar-IQ' : 'en-IQ', {
-        numberingSystem: numberingSystem(locale, digits),
-        maximumFractionDigits: 0,
-    }).format(amount);
+    const number = formatter('price', locale, digits).format(amount);
 
     return locale === 'ar' ? `${number} ${currency}` : `${currency} ${number}`;
 }
@@ -34,10 +59,7 @@ export function formatNumber(
     locale: Locale,
     digits: DigitStyle = 'latin',
 ): string {
-    return new Intl.NumberFormat(locale === 'ar' ? 'ar-IQ' : 'en', {
-        numberingSystem: numberingSystem(locale, digits),
-        useGrouping: false,
-    }).format(value);
+    return formatter('number', locale, digits).format(value);
 }
 
 export type Format = {

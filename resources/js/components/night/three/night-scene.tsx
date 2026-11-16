@@ -27,9 +27,9 @@ import { createStudioEnvironment } from '@/components/signature/three/environmen
 import { tokenColor } from '@/components/signature/three/materials';
 import type { BottleGender } from '@/components/signature/three/materials';
 import { useLabel } from '@/components/signature/three/studio';
-import { whenIdle } from '@/lib/client-only';
 import { filmAt } from '../film';
 import {
+    enqueueIdle,
     isPhone,
     nextIdle,
     nightConfig,
@@ -41,7 +41,7 @@ import fullscreenVert from '../shaders/fullscreen.vert.glsl?raw';
 import worldsFrag from '../shaders/worlds.frag.glsl?raw';
 import { COLLECTION_HEADER, collectionHeader } from '../store';
 import type { NightStore, NightTier } from '../store';
-import { AmorisBox, BOX, BOX_WIDTH } from './box';
+import { AmorisBox, BOX, BOX_WIDTH, preparePinstripeMaps } from './box';
 import { NightBottle, restPose } from './night-bottle';
 import { orbit, S4, storyCurves, storyParam, storyStage } from '../story';
 import { monogram } from '@/components/brand/logo-paths';
@@ -59,8 +59,9 @@ RectAreaLightUniformsLib.init();
 
 const SEAM = { rest: 0.5, open: 0.04 } as const;
 /** 'warm' mount stages, one idle task each (P04 phone telemetry): 1 box, 2 sweeps + plinths,
- *  3 floor, 4 the men's bottle, 5 the women's bottle (once the print and both studios exist) */
-const STAGES = 5;
+ *  3 floor, 4 the men's bottle, 5 the women's bottle (once the print and both studios exist),
+ *  6 the notes */
+const STAGES = 6;
 const REST_TURN = (18 * Math.PI) / 180;
 const AWAY_TURN = (22 * Math.PI) / 180;
 const FOCUS_TURN = (6 * Math.PI) / 180;
@@ -280,14 +281,23 @@ function Night({
             return;
         }
         let alive = true;
-        // each stage commits synchronously inside its own idle task, timed for the telemetry
-        void nextIdle(400).then(() => {
+        // each stage commits synchronously inside its own idle task, timed for the telemetry;
+        // the box's pinstripe maps are built in a task of their own before its stage
+        void (async () => {
+            if (stage === 0) {
+                await enqueueIdle(
+                    'pinstripe-maps',
+                    preparePinstripeMaps,
+                    () => alive,
+                );
+            }
+            await nextIdle(400);
             if (alive) {
                 timed(`mount-stage-${stage + 1}`, () =>
                     flushSync(() => setStage(stage + 1)),
                 );
             }
-        });
+        })();
 
         return () => {
             alive = false;
@@ -487,6 +497,31 @@ function Night({
                 gl.setRenderTarget(previous);
                 await pending.catch(() => undefined);
             }
+            // then draw each object once on its own into the 1×1 target: texture and buffer
+            // uploads happen here, one object per idle task, not in the first frame (P04:
+            // the first frame was ≈ 300 ms on the phone)
+            const drawn = new Map<Object3D, boolean>();
+            for (const object of meshes) {
+                drawn.set(object, object.visible);
+            }
+            for (const object of meshes) {
+                await nextIdle();
+                if (!alive) {
+                    break;
+                }
+                for (const other of meshes) {
+                    other.visible = other === object;
+                }
+                const previous = gl.getRenderTarget();
+                gl.setRenderTarget(target);
+                timed(`upload ${object.name || object.type}`, () =>
+                    gl.render(scene, camera),
+                );
+                gl.setRenderTarget(previous);
+            }
+            for (const [object, visible] of drawn) {
+                object.visible = visible;
+            }
             for (const o of shown) {
                 o.visible = false;
             }
@@ -501,44 +536,10 @@ function Night({
             alive = false;
         };
     }, [label, warmOn, warmed, scene, gl, camera, onWarm, stage]);
-    // the notes (1 800 particles, precomputed paths) are needed only mid-story: their setup
-    // runs on an idle frame after the first frame, never in the startup task. They hold no
-    // light (mounting a light later would recompile every lit program).
-    const [late, setLate] = useState(!warmOn);
-    useEffect(() => {
-        if (!warmed || late) {
-            return;
-        }
-
-        return whenIdle(() => setLate(true), 2500);
-    }, [warmed, late]);
-    useEffect(() => {
-        if (!late || !warmOn) {
-            return;
-        }
-        const id = requestAnimationFrame(() => {
-            const root = scene.getObjectByName('night-notes');
-            if (!root) {
-                return;
-            }
-            const target = new WebGLRenderTarget(1, 1);
-            const was = root.visible;
-            root.visible = true;
-            root.traverse((o) => {
-                o.visible = true;
-            });
-            const previous = gl.getRenderTarget();
-            gl.setRenderTarget(target);
-            void gl
-                .compileAsync(root, camera, scene)
-                .catch(() => undefined)
-                .finally(() => target.dispose());
-            gl.setRenderTarget(previous);
-            root.visible = was;
-        });
-
-        return () => cancelAnimationFrame(id);
-    }, [late, warmOn, scene, gl, camera]);
+    // the notes (particles on precomputed paths) mount as the last startup stage, so the
+    // warm-up compiles them with the rest (P04: their late mount + compile was the intro's
+    // long frame on the phone)
+    const late = !warmOn || stage >= 6;
     // without 'warm' (A/B baseline): the P01d behaviour, late roots only, screen variant
     useEffect(() => {
         if (!label || warmOn) {
@@ -575,14 +576,18 @@ function Night({
     useEffect(() => {
         // lab inspection hook (design lab only: configureNight)
         nightConfig().lab?.expose?.({ scene, gl });
-        store.wake = invalidate;
         frames.current = { count: 0, ready: false };
+    }, [scene, gl, tier]);
+    // the capped scheduler replaces invalidate once warm: only re-point the store's wake (a
+    // reset here re-fired onReady and restarted the film's hand-off)
+    useEffect(() => {
+        store.wake = invalidate;
         invalidate();
 
         return () => {
             store.wake = () => {};
         };
-    }, [store, invalidate, tier]);
+    }, [store, invalidate]);
 
     useFrame((_, rawDt) => {
         const dt = Math.min(rawDt, 1 / 30);
@@ -998,6 +1003,62 @@ function Night({
 /** tier-gated post, its own chunk: postprocessing evaluates in a task of its own (P04) */
 const Post = lazy(() => import('./post'));
 
+/** lab telemetry: any shader program linked after the warm-up (a first-use cost inside an
+ *  interaction frame), with when it happened */
+function ProgramWatch() {
+    const gl = useThree((st) => st.gl);
+    const known = useRef<Set<unknown> | null>(null);
+    useFrame(() => {
+        const programs = gl.info.programs ?? [];
+        if (known.current === null) {
+            known.current = new Set(programs);
+
+            return;
+        }
+        for (const program of programs) {
+            if (!known.current.has(program)) {
+                known.current.add(program);
+                const p = program as { name?: string; cacheKey?: string };
+                const key = (p.cacheKey ?? '').split(',');
+                // how it differs from the closest program warmed earlier (which variant bit)
+                let diff = '';
+                let best = Infinity;
+                for (const other of known.current) {
+                    const o = (
+                        (other as { cacheKey?: string }).cacheKey ?? ''
+                    ).split(',');
+                    if (o === key || o[0] !== key[0]) {
+                        continue;
+                    }
+                    const d: string[] = [];
+                    for (
+                        let i = 0;
+                        i < Math.max(o.length, key.length);
+                        i += 1
+                    ) {
+                        if (o[i] !== key[i]) {
+                            d.push(`${i}:${o[i]}>${key[i]}`);
+                        }
+                    }
+                    if (d.length > 0 && d.length < best) {
+                        best = d.length;
+                        diff = d.slice(0, 3).join(' ');
+                    }
+                }
+                reportTime(
+                    `late link ${p.name || key[0]} @${Math.round(performance.now() / 100) / 10}s ${diff}`.slice(
+                        0,
+                        120,
+                    ),
+                    1,
+                );
+            }
+        }
+    }, 1001);
+
+    return null;
+}
+
 /** lab telemetry: how long the first rendered frames took (all JS + render submission) */
 function FirstFrames() {
     const gl = useThree((st) => st.gl);
@@ -1122,6 +1183,7 @@ export default function NightScene({
                 />
             </Suspense>
             {warmed && <FirstFrames />}
+            {warmed && nightConfig().lab && <ProgramWatch />}
             {capped && warmed && <FrameScheduler fullRate={fullRate} />}
             {/* 'dpr' (A/B switch): live quality stepping */}
             {perfOn('dpr') && !pinned && warmed && (

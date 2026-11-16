@@ -49,26 +49,56 @@ export const BOX_WIDTH = 2 * BOX.flap + BOX.spine;
  * The pinstripe as a surface: grooves rising at 27° (an integer frequency, so the
  * tile repeats seamlessly), period ≈ 15 px of 512; normal in RGB, roughness in G.
  */
+let pinstripes: { normal: DataTexture; rough: DataTexture } | null = null;
+
+/** P04 (phone startup): built in an idle job of its own before the box mounts, then reused */
+export function preparePinstripeMaps(): void {
+    pinstripes ??= buildPinstripeMaps();
+}
+
 export function pinstripeMaps(): { normal: DataTexture; rough: DataTexture } {
+    const maps = pinstripes ?? buildPinstripeMaps();
+    // the box owns (and disposes) the pair it took: the next mount builds a fresh one
+    pinstripes = null;
+
+    return maps;
+}
+
+function buildPinstripeMaps(): { normal: DataTexture; rough: DataTexture } {
     const n = 512;
     const normal = new Uint8Array(n * n * 4);
     const rough = new Uint8Array(n * n * 4);
     const fx = -16;
     const fy = 31; // atan(16 / 31) ≈ 27.3°
+    // P04 (phone startup): the stripe depends only on (fx·x + fy·y) mod n — one table of n
+    // texels instead of sin / cos / hypot for each of the 262 144 pixels (same values)
+    const g = Math.hypot(fx, fy);
+    const lut = new Uint8Array(n * 8);
+    for (let k = 0; k < n; k++) {
+        const phase = (2 * Math.PI * k) / n;
+        const slope = -Math.sin(phase) * 0.6;
+        const len = Math.hypot(slope, 1);
+        const r = (0.62 + 0.14 * Math.cos(phase)) * 255;
+        const o = k * 8;
+        lut[o] = (((slope * fx) / g / len) * 0.5 + 0.5) * 255;
+        lut[o + 1] = (((slope * fy) / g / len) * 0.5 + 0.5) * 255;
+        lut[o + 2] = ((1 / len) * 0.5 + 0.5) * 255;
+        lut[o + 3] = 255;
+        lut[o + 4] = lut[o + 5] = lut[o + 6] = r;
+        lut[o + 7] = 255;
+    }
     for (let y = 0; y < n; y++) {
         for (let x = 0; x < n; x++) {
-            const phase = (2 * Math.PI * (fx * x + fy * y)) / n;
-            const slope = -Math.sin(phase) * 0.6;
-            const len = Math.hypot(slope, 1);
+            const k = (((fx * x + fy * y) % n) + n) % n;
+            const o = k * 8;
             const i = (y * n + x) * 4;
-            normal[i] =
-                (((slope * fx) / Math.hypot(fx, fy) / len) * 0.5 + 0.5) * 255;
-            normal[i + 1] =
-                (((slope * fy) / Math.hypot(fx, fy) / len) * 0.5 + 0.5) * 255;
-            normal[i + 2] = ((1 / len) * 0.5 + 0.5) * 255;
+            normal[i] = lut[o];
+            normal[i + 1] = lut[o + 1];
+            normal[i + 2] = lut[o + 2];
             normal[i + 3] = 255;
-            const r = 0.62 + 0.14 * Math.cos(phase);
-            rough[i] = rough[i + 1] = rough[i + 2] = r * 255;
+            rough[i] = lut[o + 4];
+            rough[i + 1] = lut[o + 5];
+            rough[i + 2] = lut[o + 6];
             rough[i + 3] = 255;
         }
     }

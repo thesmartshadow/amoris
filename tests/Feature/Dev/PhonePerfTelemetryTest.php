@@ -98,6 +98,8 @@ describe('the live quality log (P04)', function () {
     afterEach(fn () => @unlink($this->log));
 
     test('start rung, rung now and every step are recorded', function () {
+        // a pinned lab rung reports 'forced L2' (run 2 lost every pinned row to a lowercase-only rule)
+        postPhonePerf($this, phonePerfSample(['quality' => ['start' => 2, 'level' => 2, 'pinned' => true, 'reason' => 'forced L2', 'steps' => []]]))->assertNoContent();
         $quality = ['start' => 3, 'level' => 5, 'pinned' => false, 'reason' => 'phone gpu-tier 1', 'steps' => [
             ['at' => 2100, 'from' => 3, 'to' => 4, 'reason' => 'slow', 'ratio' => 1.6],
             ['at' => 3900, 'from' => 4, 'to' => 5, 'reason' => 'slow', 'ratio' => 1.31],
@@ -105,8 +107,9 @@ describe('the live quality log (P04)', function () {
 
         postPhonePerf($this, phonePerfSample(['quality' => $quality]))->assertNoContent();
 
-        $line = json_decode(trim((string) file_get_contents($this->log)), true);
-        expect($line['quality']['steps'][1]['to'])->toBe(5)->and($line['quality']['start'])->toBe(3);
+        $lines = explode("\n", trim((string) file_get_contents($this->log)));
+        $line = json_decode(end($lines), true);
+        expect($line['quality']['steps'][1]['to'])->toBe(5)->and($line['quality']['start'])->toBe(3)->and($lines)->toHaveCount(2);
     });
 
     test('unknown quality keys and reasons are rejected (validation redirect, as for the other keys)', function () {

@@ -51,7 +51,7 @@ class RecordPhonePerf
             'quality.start' => 'exclude_without:quality|present|nullable|integer|between:-1,20',
             'quality.level' => 'exclude_without:quality|present|nullable|integer|between:-1,20',
             'quality.pinned' => 'exclude_without:quality|required|boolean',
-            'quality.reason' => 'exclude_without:quality|present|string|max:60|regex:/^[a-z0-9 \-]*$/',
+            'quality.reason' => 'exclude_without:quality|present|string|max:60|regex:/^[a-zA-Z0-9 \-]*$/',
             'quality.steps' => 'exclude_without:quality|present|array|max:12',
             'quality.steps.*' => 'exclude_without:quality|array:at,from,to,reason,ratio',
             'quality.steps.*.at' => 'exclude_without:quality|required|integer|min:0',

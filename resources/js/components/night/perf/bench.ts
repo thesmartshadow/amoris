@@ -67,8 +67,9 @@ export function startBench(mode: BenchMode, current: string): void {
             : mode === 'x3'
               ? ['all', 'all', 'all']
               : mode === 'rungs'
-                ? // P04: which rung holds the targets on this device, 3 runs each
-                  ['L2', 'L2', 'L2', 'L3', 'L3', 'L3']
+                ? // P04: which rung holds the targets on this device, 3 runs each (L2 = HIGH
+                  // glass; on the phone L3 already missed the pour, so L3 against L4)
+                  ['L3', 'L3', 'L3', 'L4', 'L4', 'L4']
                 : [
                       'none',
                       'all',

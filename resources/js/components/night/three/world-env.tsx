@@ -122,7 +122,10 @@ export function useWorldEnvironment(
     portal: React.ReactNode;
 } {
     const gl = useThree((s) => s.gl);
-    const invalidate = useThree((s) => s.invalidate);
+    // read at call time: the capped scheduler replaces invalidate once the scene is warm, and
+    // a dependency on it re-ran the capture (studios rebuilt, the women's bottle re-created
+    // its materials → new programs linked inside the pour; phone telemetry, P04)
+    const get = useThree((s) => s.get);
     const { scene, target, camera } = useMemo(() => {
         const target = new WebGLCubeRenderTarget(256, { type: HalfFloatType });
         const scene = new Scene();
@@ -145,7 +148,7 @@ export function useWorldEnvironment(
             `env-capture-${gender}`,
             () => {
                 camera.update(gl, scene);
-                invalidate();
+                get().invalidate();
             },
             isAlive,
         );
@@ -164,7 +167,7 @@ export function useWorldEnvironment(
             alive = false;
             filtered?.dispose();
         };
-    }, [camera, gl, scene, invalidate, pmrem, target, gender]);
+    }, [camera, gl, scene, get, pmrem, target, gender]);
 
     useEffect(() => () => target.dispose(), [target]);
 

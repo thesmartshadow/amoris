@@ -44,6 +44,11 @@ function base(kind: 'summary' | 'bench' | 'final') {
         page: location.pathname.slice(0, 200),
         tier: monitor.tier,
         quality: monitor.quality,
+        // the slowest startup steps first (what the longest task was)
+        startup: [...monitor.startup]
+            .sort((a, b) => b.ms - a.ms)
+            .slice(0, 20)
+            .map((s) => ({ name: s.name.slice(0, 60), ms: Math.round(s.ms) })),
         perf: perfConfig().label.slice(0, 100),
         dpr: Math.round(monitor.dpr * 100) / 100 || window.devicePixelRatio,
         device_dpr: window.devicePixelRatio,

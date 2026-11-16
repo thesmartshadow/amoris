@@ -5,7 +5,7 @@
 // down), never pick LOW on its own. The canvas then measures real frame times and steps down
 // (quality.ts). A forced ?tier= (lab / local debug only) pins a rung: no live stepping.
 import { isPhone } from './config';
-import { MID_START, PINNED } from './quality';
+import { FLOOR, MID_START, PINNED } from './quality';
 
 export type NightStart =
     | { kind: 'live'; level: number; pinned: boolean; reason: string }
@@ -16,6 +16,16 @@ export async function detectNightStart(
 ): Promise<NightStart> {
     if (forced === 'low') {
         return { kind: 'low', reason: 'forced' };
+    }
+    // lab benchmark: `L<n>` pins rung n
+    const rung = forced?.match(/^L(\d)$/);
+    if (rung) {
+        return {
+            kind: 'live',
+            level: Math.min(Number(rung[1]), FLOOR),
+            pinned: true,
+            reason: `forced L${rung[1]}`,
+        };
     }
     if (forced === 'high' || forced === 'mid') {
         return {
@@ -40,10 +50,12 @@ export async function detectNightStart(
         const { getGPUTier } = await import('detect-gpu');
         const gpu = await getGPUTier({ benchmarksURL: '/detect-gpu' });
         if (phone || gpu.isMobile) {
-            // MID; an unknown or weak phone GPU starts one rung cheaper (never LOW)
+            // MID (owner, phone telemetry 2026-11-16: the Mali-G615 — detect-gpu tier 1 — held
+            // 60 fps one rung lower, so tier ≥ 1 starts at MID's top); only a blocklisted GPU
+            // (tier 0) starts one rung cheaper. Never LOW.
             return {
                 kind: 'live',
-                level: gpu.tier >= 2 ? MID_START : MID_START + 1,
+                level: gpu.tier >= 1 ? MID_START : MID_START + 1,
                 pinned: false,
                 reason: `phone gpu-tier ${gpu.tier}`,
             };

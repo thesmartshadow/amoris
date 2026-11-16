@@ -32,6 +32,8 @@ export type NightLabHooks = {
         steps: import('./quality').QualityStep[];
         start: boolean;
     }) => void;
+    /** one startup step and how long its task took (phone telemetry) */
+    time?: (name: string, ms: number) => void;
     /** the paused film of a frozen frame (?t=), for the capture scripts to seek */
     onFrozenFilm?: (film: {
         seek: (time: number) => void;
@@ -72,4 +74,56 @@ export function isPhone(): boolean {
         matchMedia('(pointer: coarse)').matches &&
         Math.min(screen.width, screen.height) < 768
     );
+}
+
+/** Time one startup step for the lab's telemetry (a no-op on the store: no lab hooks). */
+export function timed<T>(name: string, run: () => T): T {
+    const hook = current.lab?.time;
+    if (!hook) {
+        return run();
+    }
+    const start = performance.now();
+    const result = run();
+    hook(name, performance.now() - start);
+
+    return result;
+}
+
+/** Report a step measured elsewhere (async work: the caller measured it). */
+export function reportTime(name: string, ms: number): void {
+    current.lab?.time?.(name, ms);
+}
+
+/** Resolve on an idle moment (or after `timeout`): one piece of startup work per task. */
+export function nextIdle(timeout = 300): Promise<void> {
+    return new Promise((resolve) => {
+        if (typeof window.requestIdleCallback === 'function') {
+            window.requestIdleCallback(() => resolve(), { timeout });
+        } else {
+            window.setTimeout(resolve, 16);
+        }
+    });
+}
+
+let chain: Promise<void> = Promise.resolve();
+
+/**
+ * Startup work that must not share a task: jobs run one after another, each on an idle
+ * moment of its own, each timed for the telemetry. Returns when the job has run (or was
+ * cancelled: `alive()` false skips it).
+ */
+export function enqueueIdle(
+    name: string,
+    job: () => void,
+    alive: () => boolean = () => true,
+): Promise<void> {
+    const run = chain.then(async () => {
+        await nextIdle();
+        if (alive()) {
+            timed(name, job);
+        }
+    });
+    chain = run.catch(() => undefined);
+
+    return run;
 }

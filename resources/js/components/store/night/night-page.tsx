@@ -409,7 +409,6 @@ export function NightPage({
                                 // the S0 is over: a later re-run of this effect must not
                                 // treat the page as still under its cover
                                 delete root.dataset.night;
-
                             });
                         },
                     });

@@ -42,14 +42,39 @@ function Results({ state }: { state: BenchState }) {
 
                             return (
                                 <td key={name} className="text-end">
-                                    {s
-                                        ? `${Math.round(s.fps)}/${s.long_tasks}`
-                                        : '–'}
+                                    {!s
+                                        ? '–'
+                                        : s.frames === 0
+                                          ? // no canvas frames in this scene: nothing to rate
+                                            'n/a'
+                                          : `${Math.round(s.fps)}/${s.long_tasks}`}
                                 </td>
                             );
                         })}
                     </tr>
                 ))}
+                {state.results.length >= 3 && (
+                    // ×3 thermal: run 3 against run 1 (fps change per scene)
+                    <tr className="border-t border-line-on-field text-foil-300">
+                        <td className="pe-1">3−1</td>
+                        {SCENES.map((name) => {
+                            const a = state.results[0].scenes.find(
+                                (x) => x.name === name,
+                            );
+                            const b = state.results[2].scenes.find(
+                                (x) => x.name === name,
+                            );
+
+                            return (
+                                <td key={name} className="text-end">
+                                    {a && b && a.frames > 0 && b.frames > 0
+                                        ? `${b.fps - a.fps >= 0 ? '+' : ''}${Math.round(b.fps - a.fps)}`
+                                        : 'n/a'}
+                                </td>
+                            );
+                        })}
+                    </tr>
+                )}
             </tbody>
         </table>
     );
@@ -99,6 +124,18 @@ export function PerfHud() {
                     <Row
                         k="tier · perf"
                         v={`${monitor.tier} · ${config.label}`}
+                    />
+                    <Row
+                        k="slowest startup step"
+                        v={(() => {
+                            const top = [...monitor.startup].sort(
+                                (a, b) => b.ms - a.ms,
+                            )[0];
+
+                            return top
+                                ? `${Math.round(top.ms)} ms ${top.name}`
+                                : '…';
+                        })()}
                     />
                     <Row
                         k="quality start → now"
@@ -151,12 +188,13 @@ export function PerfHud() {
                             screen
                         </p>
                     ) : (
-                        <div className="mt-2 grid grid-cols-3 gap-1">
+                        <div className="mt-2 grid grid-cols-2 gap-1">
                             {(
                                 [
                                     ['once', 'run benchmark'],
                                     ['x3', '×3 thermal'],
                                     ['ab', 'A/B suite'],
+                                    ['rungs', 'rungs L2/L3 ×3'],
                                 ] as const
                             ).map(([mode, label]) => (
                                 <button

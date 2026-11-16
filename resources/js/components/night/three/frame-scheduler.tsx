@@ -25,7 +25,13 @@ export const schedule = {
     first: true,
 };
 
-export function FrameScheduler() {
+export function FrameScheduler({
+    fullRate = () => false,
+}: {
+    /** P04 (owner: the intro at 60 fps): while this is true (the film, the pour) the target is
+     *  60 fps as during input — the governor steps quality down if real frames miss it */
+    fullRate?: () => boolean;
+}) {
     const set = useThree((s) => s.set);
     const get = useThree((s) => s.get);
 
@@ -52,7 +58,9 @@ export function FrameScheduler() {
             }
             ticks += 1;
             const target =
-                t - lastInput < INTERACTIVE_MS ? 1000 / 60 : 1000 / 30;
+                t - lastInput < INTERACTIVE_MS || fullRate()
+                    ? 1000 / 60
+                    : 1000 / 30;
             // draw every n-th refresh, n chosen so the rate never drops BELOW the target:
             // 60 Hz → 1 / 2, 75 Hz → 1 / 2, 90 Hz → 1 / 3, 120 Hz → 2 / 4, 144 Hz → 2 / 4.
             // (A fixed minimum interval skipped every other 75 Hz refresh: 60 → 37.5 fps.)
@@ -117,7 +125,7 @@ export function FrameScheduler() {
             schedule.capped = false;
             schedule.first = true;
         };
-    }, [set, get]);
+    }, [set, get, fullRate]);
 
     return null;
 }

@@ -4,16 +4,8 @@
 // post. Client-only, loaded with import() after first paint.
 import { MeshReflectorMaterial, useFBO } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import {
-    Bloom,
-    EffectComposer,
-    Noise,
-    ToneMapping,
-    Vignette,
-} from '@react-three/postprocessing';
-import { BlendFunction, ToneMappingMode } from 'postprocessing';
-import type { BloomEffect, NoiseEffect, VignetteEffect } from 'postprocessing';
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
     CanvasTexture,
     Mesh,
@@ -29,7 +21,7 @@ import {
     Vector3,
     WebGLRenderTarget,
 } from 'three';
-import type { PerspectiveCamera, RectAreaLight } from 'three';
+import type { Object3D, PerspectiveCamera, RectAreaLight } from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { createStudioEnvironment } from '@/components/signature/three/environment';
 import { tokenColor } from '@/components/signature/three/materials';
@@ -37,7 +29,14 @@ import type { BottleGender } from '@/components/signature/three/materials';
 import { useLabel } from '@/components/signature/three/studio';
 import { whenIdle } from '@/lib/client-only';
 import { filmAt } from '../film';
-import { isPhone, nightConfig, perfOn } from '../config';
+import {
+    isPhone,
+    nextIdle,
+    nightConfig,
+    perfOn,
+    reportTime,
+    timed,
+} from '../config';
 import fullscreenVert from '../shaders/fullscreen.vert.glsl?raw';
 import worldsFrag from '../shaders/worlds.frag.glsl?raw';
 import { COLLECTION_HEADER, collectionHeader } from '../store';
@@ -59,8 +58,9 @@ import { useWorldEnvironment } from './world-env';
 RectAreaLightUniformsLib.init();
 
 const SEAM = { rest: 0.5, open: 0.04 } as const;
-/** 'warm' mount stages: 1 box, 2 sweeps + plinths, 3 floor; then the bottles */
-const STAGES = 3;
+/** 'warm' mount stages, one idle task each (P04 phone telemetry): 1 box, 2 sweeps + plinths,
+ *  3 floor, 4 the men's bottle, 5 the women's bottle (once the print and both studios exist) */
+const STAGES = 5;
 const REST_TURN = (18 * Math.PI) / 180;
 const AWAY_TURN = (22 * Math.PI) / 180;
 const FOCUS_TURN = (6 * Math.PI) / 180;
@@ -275,13 +275,25 @@ function Night({
         if (stage >= STAGES) {
             return;
         }
+        // the bottles wait for their print and both pre-filtered studios
+        if (stage >= 3 && !(rawLabel && men.uv && women.uv)) {
+            return;
+        }
+        let alive = true;
+        // each stage commits synchronously inside its own idle task, timed for the telemetry
+        void nextIdle(400).then(() => {
+            if (alive) {
+                timed(`mount-stage-${stage + 1}`, () =>
+                    flushSync(() => setStage(stage + 1)),
+                );
+            }
+        });
 
-        return whenIdle(() => setStage(stage + 1), 400);
-    }, [stage]);
-    const label =
-        !perfOn('warm') || (men.uv && women.uv && stage >= STAGES)
-            ? rawLabel
-            : null;
+        return () => {
+            alive = false;
+        };
+    }, [stage, rawLabel, men.uv, women.uv]);
+    const label = !perfOn('warm') || stage >= 4 ? rawLabel : null;
     const size = useThree((s) => s.size);
     const camera = useThree((s) => s.camera) as PerspectiveCamera;
     const invalidate = useThree((s) => s.invalidate);
@@ -432,37 +444,63 @@ function Night({
     const warmOn = perfOn('warm');
     const [warmed, setWarmed] = useState(!warmOn);
     useEffect(() => {
-        if (!label || !warmOn || warmed) {
+        if (!label || !warmOn || warmed || stage < STAGES) {
             return;
         }
+        // P04 (phone telemetry: a 773 ms first frame): one program per idle task. Where the
+        // driver has KHR_parallel_shader_compile the link runs off the main thread anyway;
+        // where it has not, a whole-scene compile was one long task — spread it out.
         let alive = true;
-        const target = new WebGLRenderTarget(1, 1);
-        const shown: { visible: boolean }[] = [];
-        scene.traverse((o) => {
-            if (!o.visible) {
-                shown.push(o);
-                o.visible = true;
+        void (async () => {
+            const target = new WebGLRenderTarget(1, 1);
+            const shown: { visible: boolean }[] = [];
+            scene.traverse((o) => {
+                if (!o.visible) {
+                    shown.push(o);
+                    o.visible = true;
+                }
+            });
+            const seen = new Set<string>();
+            const meshes: Object3D[] = [];
+            scene.traverse((o) => {
+                const material = (o as Mesh).material;
+                if (!material) {
+                    return;
+                }
+                const list = Array.isArray(material) ? material : [material];
+                if (list.some((m) => !seen.has(m.uuid))) {
+                    list.forEach((m) => seen.add(m.uuid));
+                    meshes.push(o);
+                }
+            });
+            for (const object of meshes) {
+                await nextIdle();
+                if (!alive) {
+                    break;
+                }
+                const previous = gl.getRenderTarget();
+                gl.setRenderTarget(target);
+                const pending = timed(
+                    `compile ${object.name || object.type}`,
+                    () => gl.compileAsync(object, camera, scene),
+                );
+                gl.setRenderTarget(previous);
+                await pending.catch(() => undefined);
             }
-        });
-        const previous = gl.getRenderTarget();
-        gl.setRenderTarget(target);
-        const compiled = gl.compileAsync(scene, camera).catch(() => undefined);
-        gl.setRenderTarget(previous);
-        for (const o of shown) {
-            o.visible = false;
-        }
-        void compiled.then(() => {
+            for (const o of shown) {
+                o.visible = false;
+            }
             target.dispose();
             if (alive) {
                 setWarmed(true);
                 onWarm();
             }
-        });
+        })();
 
         return () => {
             alive = false;
         };
-    }, [label, warmOn, warmed, scene, gl, camera, onWarm]);
+    }, [label, warmOn, warmed, scene, gl, camera, onWarm, stage]);
     // the notes (1 800 particles, precomputed paths) are needed only mid-story: their setup
     // runs on an idle frame after the first frame, never in the startup task. They hold no
     // light (mounting a light later would recompile every lit program).
@@ -901,15 +939,19 @@ function Night({
                         pose={poses.men}
                         buffer={tier === 'high' ? transmission.texture : null}
                     />
-                    <NightBottle
-                        gender="women"
-                        tier={tier}
-                        env={women.texture}
-                        envUv={women.uv}
-                        label={label}
-                        pose={poses.women}
-                        buffer={tier === 'high' ? transmission.texture : null}
-                    />
+                    {stage >= 5 && (
+                        <NightBottle
+                            gender="women"
+                            tier={tier}
+                            env={women.texture}
+                            envUv={women.uv}
+                            label={label}
+                            pose={poses.women}
+                            buffer={
+                                tier === 'high' ? transmission.texture : null
+                            }
+                        />
+                    )}
                 </group>
             )}
             {stage >= 3 && (
@@ -953,55 +995,35 @@ function Night({
     );
 }
 
-/** Tier-gated post. Grain and vignette are a lens on the night, never on paper (collection). */
-function Post({
-    store,
-    high,
-    lite,
-}: {
-    store: NightStore;
-    high: boolean;
-    /** quality ladder: no bloom (tone mapping + vignette keep the night's look) */
-    lite: boolean;
-}) {
-    const vignette = useRef<VignetteEffect>(null);
-    const noise = useRef<NoiseEffect>(null);
-    const bloom = useRef<BloomEffect>(null);
-    useFrame(() => {
-        const paper = store.phase === 'collection' ? 0 : 1;
-        // round 4: no bloom on paper (its tone-mapped-back ivory sits above 1.0)
-        if (bloom.current) {
-            bloom.current.intensity = lite ? 0 : (high ? 0.45 : 0.35) * paper;
-        }
-        if (vignette.current) {
-            vignette.current.darkness = 0.55 * paper;
-        }
-        if (noise.current) {
-            noise.current.blendMode.opacity.value = (high ? 0.22 : 0) * paper;
-        }
-    });
+/** tier-gated post, its own chunk: postprocessing evaluates in a task of its own (P04) */
+const Post = lazy(() => import('./post'));
 
-    return (
-        <EffectComposer
-            multisampling={high ? 4 : 0}
-            resolutionScale={high ? 1 : 0.5}
-        >
-            <Bloom
-                ref={bloom}
-                mipmapBlur
-                luminanceThreshold={1}
-                intensity={lite ? 0 : high ? 0.45 : 0.35}
-            />
-            <ToneMapping mode={ToneMappingMode.NEUTRAL} />
-            <Vignette ref={vignette} offset={0.3} darkness={0.55} />
-            <Noise
-                ref={noise}
-                premultiply
-                blendFunction={BlendFunction.SOFT_LIGHT}
-                opacity={high ? 0.22 : 0}
-            />
-        </EffectComposer>
-    );
+/** lab telemetry: how long the first rendered frames took (all JS + render submission) */
+function FirstFrames() {
+    const gl = useThree((st) => st.gl);
+    const t = useRef({ start: 0, n: 0, programs: new Set<unknown>() });
+    useFrame(() => {
+        t.current.start = performance.now();
+        t.current.programs = new Set(gl.info.programs ?? []);
+    }, -1000);
+    useFrame(() => {
+        const s = t.current;
+        if (s.n < 3) {
+            s.n += 1;
+            reportTime(`first-frame-${s.n}`, performance.now() - s.start);
+            // programs that still linked inside the frame (the warm-up missed them)
+            for (const program of gl.info.programs ?? []) {
+                if (!s.programs.has(program)) {
+                    reportTime(
+                        `frame-${s.n} linked ${(program as { name?: string }).name ?? '?'}`,
+                        1,
+                    );
+                }
+            }
+        }
+    }, 1000);
+
+    return null;
 }
 
 type Props = {
@@ -1025,10 +1047,18 @@ export default function NightScene({
 }: Props) {
     const quality = LADDER[level];
     const tier = quality.tier;
+    // the film and the pour are authored at 60 fps (stable function: the scheduler's effect
+    // must not restart)
+    const fullRate = useMemo(
+        () => () => store.phase === 'unbox' || store.pour !== null,
+        [store],
+    );
     const high = tier === 'high';
     // 'warm': nothing renders until every program is linked (behind the SSR poster / S0
     // cover); the first frame then only links the post-processing passes
-    const [warmed, setWarmed] = useState(!perfOn('warm'));
+    const [sceneWarm, setSceneWarm] = useState(!perfOn('warm'));
+    const [postWarm, setPostWarm] = useState(!perfOn('warm'));
+    const warmed = sceneWarm && postWarm;
     // 'cap': phones and MID run on the capped scheduler (frameloop "never" + advance)
     const capped = perfOn('cap') && (isPhone() || !high);
     // the rung's DPR ceiling, 1.5 at most on phones, never above the screen's own
@@ -1059,6 +1089,13 @@ export default function NightScene({
             // round 4 (critic r4 N3): any pixel nothing draws is the night, not black
             onCreated={({ gl }) => {
                 gl.setClearColor(tokenColor('--navy-950'));
+                // three's error checks query program status synchronously after every link
+                // (a stall per program on some drivers): dev builds only
+                gl.debug.checkShaderErrors = import.meta.env.DEV;
+                reportTime(
+                    'has KHR_parallel_shader_compile',
+                    gl.extensions.has('KHR_parallel_shader_compile') ? 1 : 0,
+                );
                 // a lost context (GPU reset, memory pressure) → the stills, never a dead canvas
                 gl.domElement.addEventListener(
                     'webglcontextlost',
@@ -1074,10 +1111,18 @@ export default function NightScene({
                 store={store}
                 tier={tier}
                 notes={quality.notes}
-                onWarm={() => setWarmed(true)}
+                onWarm={() => setSceneWarm(true)}
             />
-            <Post store={store} high={high} lite={quality.post === 'lite'} />
-            {capped && warmed && <FrameScheduler />}
+            <Suspense fallback={null}>
+                <Post
+                    store={store}
+                    high={high}
+                    lite={quality.post === 'lite'}
+                    onReady={() => setPostWarm(true)}
+                />
+            </Suspense>
+            {warmed && <FirstFrames />}
+            {capped && warmed && <FrameScheduler fullRate={fullRate} />}
             {/* 'dpr' (A/B switch): live quality stepping */}
             {perfOn('dpr') && !pinned && warmed && (
                 <QualityGovernor level={level} onSlow={onSlow} />

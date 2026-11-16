@@ -47,6 +47,7 @@ declare global {
         __night?: { tier: string; frames: number; ready: boolean };
         __nightFilm?: Film;
         __nightQuality?: typeof monitor.quality;
+        __nightStartup?: typeof monitor.startup;
     }
 }
 
@@ -93,6 +94,12 @@ if (typeof window !== 'undefined') {
                     steps: q.steps,
                 };
                 window.__nightQuality = monitor.quality;
+            },
+            time: (name, ms) => {
+                if (monitor.startup.length < 300) {
+                    monitor.startup.push({ name, ms });
+                }
+                window.__nightStartup = monitor.startup;
             },
             onFrozenFilm: (film) => {
                 window.__nightFilm = film as Film;
@@ -219,11 +226,23 @@ function Night() {
                             context={context}
                         />
                     ) : (
+                        // one Suspense boundary per section, as the store home (P04)
                         <>
-                            <NightHero context={context} />
-                            <ProductRail section={rail} index={2} />
-                            <StoryScene section={story} context={context} />
-                            <CollectionScene section={s4} context={context} />
+                            <Suspense fallback={null}>
+                                <NightHero context={context} />
+                            </Suspense>
+                            <Suspense fallback={null}>
+                                <ProductRail section={rail} index={2} />
+                            </Suspense>
+                            <Suspense fallback={null}>
+                                <StoryScene section={story} context={context} />
+                            </Suspense>
+                            <Suspense fallback={null}>
+                                <CollectionScene
+                                    section={s4}
+                                    context={context}
+                                />
+                            </Suspense>
                         </>
                     )
                 }

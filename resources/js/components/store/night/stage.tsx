@@ -10,6 +10,7 @@ import {
     createContext,
     lazy,
     Suspense,
+    startTransition,
     useCallback,
     useContext,
     useEffect,
@@ -144,7 +145,9 @@ function useNightQuality(forced: string | null, enabled: boolean) {
                               steps: [],
                           };
                 nightConfig().lab?.onQuality?.({ ...next, start: true });
-                setState(next);
+                // P04 (phone telemetry): going live re-renders the page's scenes; as a
+                // transition React renders it in time slices instead of one long task
+                startTransition(() => setState(next));
             });
         };
         // the S0 preloader needs the tier at once; otherwise wait for idle
@@ -274,6 +277,24 @@ export function NightStage({
     });
     const live =
         isClient && allow3d && view !== null && typeof level === 'number';
+    // P04 (phone telemetry): Android drops the GL context of a page in the background (screen
+    // locked). That loss is not the device failing the scene: build a fresh canvas when the
+    // page is visible again. A loss while visible ends in the stills.
+    const [canvasKey, setCanvasKey] = useState(0);
+    const onContextLost = useCallback(() => {
+        if (document.visibilityState === 'visible') {
+            stepDown(0, 1, 'context-lost');
+
+            return;
+        }
+        const back = () => {
+            if (document.visibilityState === 'visible') {
+                document.removeEventListener('visibilitychange', back);
+                setCanvasKey((k) => k + 1);
+            }
+        };
+        document.addEventListener('visibilitychange', back);
+    }, [stepDown]);
     useEffect(() => {
         if (import.meta.env.SSR || !live) {
             return;
@@ -326,11 +347,12 @@ export function NightStage({
                 >
                     <Suspense fallback={null}>
                         <NightScene
+                            key={canvasKey}
                             store={store}
                             level={level}
                             pinned={quality?.pinned ?? false}
                             onSlow={stepDown}
-                            onContextLost={() => stepDown(0, 1, 'context-lost')}
+                            onContextLost={onContextLost}
                         />
                     </Suspense>
                 </div>

@@ -212,14 +212,14 @@ Rich choreography is allowed and **expected** on brand surfaces (home, collectio
 7. **Liquid, not slime.** Wobble/seam/pour shaders are viscous and damped (high damping, low frequency); they come to rest within ~1.2 s.
 8. **Only compositor work in the DOM:** `transform`, `opacity`, `clip-path`, masks. Heavy work lives in WebGL. One exception: the hero headline's variable-font weight settle during its reveal (brief), with every word's width locked so it never shifts layout.
 
-**Tiers** (detected with `detect-gpu` + device signals, overridable by `?tier=`, dropped automatically on slow frames or context loss)
+**Tiers — owner decision 2026-11-16: "3D first, measure live".** The live 3D scene is the approved experience for everyone who can run it. Phones start at MID, desktops at HIGH; `detect-gpu` may only lower the *starting* rung (never pick LOW on its own). The canvas measures real rendered-frame times against the intended interval and steps down a quality ladder one rung at a time, cheapest first, keeping the look (`resources/js/components/night/quality.ts`: HIGH DPR 1.75 → 1.5 → 1.25 → MID DPR 1.5 → 1.25 → 1 → no bloom + 60 % notes → DPR 0.85 + 40 % → floor DPR 0.75 + 30 %). LOW (stills) only when the floor still fails, on context loss, without WebGL2, with Save-Data, with reduced motion or with 3D off in settings. `?tier=high|mid|low|auto` pins a rung in the lab and, in the local environment only, on any store page.
 | Tier | Who | What |
 |---|---|---|
 | HIGH | desktop dGPU/strong iGPU, ≥ 60 fps target | full transmission glass with backside pass, particles at full count, bloom + DOF + grain + vignette, contact shadows/reflective floor |
 
 _P01d as built (lab): no backside pass (one shared transmission buffer), no DOF, no drei Caustics — see docs/design/P01D-GATE.md §6b before building P08 from this table._
-| MID | good phones, weaker iGPU, ≥ 45 fps target | no transmission (env-map refraction), half-res post (bloom + vignette only), ¼ particles, baked shadow, DPR ≤ 1.5 |
-| LOW | weak devices, no WebGL2, Save-Data | no canvas: SSR AVIF stills from the same scene + CSS ombré + DOM motion (masks, fades) |
+| MID | every phone (start), weaker iGPU, ≥ 45 fps target; made cheaper rung by rung live instead of falling to LOW | no transmission (env-map refraction), half-res post (bloom + vignette only), ¼ particles, baked shadow, DPR ≤ 1.5 |
+| LOW | the ladder's floor still failing, context lost, no WebGL2, Save-Data | no canvas: SSR AVIF stills from the same scene + CSS ombré + DOM motion (masks, fades) |
 | Reduced motion | OS setting or `experience.motion_level = reduced` | no camera moves, no scroll scrub, no intro; stills + text in their final state, fades ≤ `--dur-1` |
 
 Settings: `useMotionSafe()` combines `prefers-reduced-motion`, `experience.motion_level`, `enable_intro_animation`, `enable_3d_hero`; the dev panel keeps toggling them in the lab.

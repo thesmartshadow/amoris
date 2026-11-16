@@ -24,6 +24,14 @@ export type NightLabHooks = {
     onFrame?: (frames: number) => void;
     /** scene + renderer, for the lab's capture scripts */
     expose?: (handles: { scene: unknown; gl: unknown }) => void;
+    /** the live quality: where it started and every step down (phone telemetry) */
+    onQuality?: (quality: {
+        level: number | 'low';
+        pinned: boolean;
+        reason: string;
+        steps: import('./quality').QualityStep[];
+        start: boolean;
+    }) => void;
     /** the paused film of a frozen frame (?t=), for the capture scripts to seek */
     onFrozenFilm?: (film: {
         seek: (time: number) => void;

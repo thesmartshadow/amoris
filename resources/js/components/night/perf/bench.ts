@@ -52,7 +52,9 @@ function locale(): string {
 }
 
 function load(config: string): void {
-    location.href = `/${locale()}/design-lab/night?debug=1&film=1&perf=${encodeURIComponent(config)}`;
+    // P04: tier=auto — the benchmark measures the live quality (start rung + its steps), never
+    // a rung pinned earlier in the session
+    location.href = `/${locale()}/design-lab/night?debug=1&film=1&tier=auto&perf=${encodeURIComponent(config)}`;
 }
 
 export function startBench(mode: BenchMode, current: string): void {

@@ -83,8 +83,32 @@ function newAcc(name: string): Acc {
     };
 }
 
+export type QualityLog = {
+    /** the rung the night started on (-1 = LOW) */
+    start: number | null;
+    /** the rung now (-1 = LOW) */
+    level: number | null;
+    pinned: boolean;
+    reason: string;
+    steps: {
+        at: number;
+        from: number;
+        to: number;
+        reason: string;
+        ratio: number;
+    }[];
+};
+
 class Monitor {
     tier = 'pending';
+    /** P04 live quality: start rung, current rung, every step down */
+    quality: QualityLog = {
+        start: null,
+        level: null,
+        pinned: false,
+        reason: '',
+        steps: [],
+    };
     dpr = 0;
     gpu = '';
     readyAt: number | null = null;

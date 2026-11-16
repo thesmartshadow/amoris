@@ -86,3 +86,34 @@ describe('in the local environment', function () {
         postPhonePerf($this, phonePerfSample())->assertTooManyRequests();
     });
 });
+
+describe('the live quality log (P04)', function () {
+    beforeEach(function () {
+        $this->app->detectEnvironment(fn () => 'local');
+        Route::middleware('web')->group(base_path('routes/dev.php'));
+        $this->log = tempnam(sys_get_temp_dir(), 'phone-perf');
+        $this->app->instance(RecordPhonePerf::class, new RecordPhonePerf($this->log));
+    });
+
+    afterEach(fn () => @unlink($this->log));
+
+    test('start rung, rung now and every step are recorded', function () {
+        $quality = ['start' => 3, 'level' => 5, 'pinned' => false, 'reason' => 'phone gpu-tier 1', 'steps' => [
+            ['at' => 2100, 'from' => 3, 'to' => 4, 'reason' => 'slow', 'ratio' => 1.6],
+            ['at' => 3900, 'from' => 4, 'to' => 5, 'reason' => 'slow', 'ratio' => 1.31],
+        ]];
+
+        postPhonePerf($this, phonePerfSample(['quality' => $quality]))->assertNoContent();
+
+        $line = json_decode(trim((string) file_get_contents($this->log)), true);
+        expect($line['quality']['steps'][1]['to'])->toBe(5)->and($line['quality']['start'])->toBe(3);
+    });
+
+    test('unknown quality keys and reasons are rejected (validation redirect, as for the other keys)', function () {
+        postPhonePerf($this, phonePerfSample(['quality' => ['start' => 3, 'level' => 3, 'pinned' => false, 'reason' => 'x', 'steps' => [], 'extra' => 1]]))->assertStatus(302);
+        postPhonePerf($this, phonePerfSample(['quality' => ['start' => 3, 'level' => -1, 'pinned' => false, 'reason' => 'x', 'steps' => [
+            ['at' => 1, 'from' => 8, 'to' => -1, 'reason' => 'bored', 'ratio' => 2],
+        ]]]))->assertStatus(302);
+        expect((string) file_get_contents($this->log))->toBe('');
+    });
+});

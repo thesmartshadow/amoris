@@ -49,7 +49,8 @@ import { monogram } from '@/components/brand/logo-paths';
 import { Notes, NOTE_ANCHORS } from './notes';
 import { Plinths, PLINTH } from './plinths';
 import { PourOverlay } from './pour';
-import { AdaptiveDpr, FrameScheduler } from './frame-scheduler';
+import { FrameScheduler, QualityGovernor } from './frame-scheduler';
+import { LADDER } from '../quality';
 import { Sweeps } from './sweep';
 import { inverseNeutral } from './tone';
 import type { BottlePose } from './night-bottle';
@@ -247,10 +248,13 @@ function SceneStudio() {
 function Night({
     store,
     tier,
+    notes,
     onWarm,
 }: {
     store: NightStore;
     tier: Exclude<NightTier, 'low'>;
+    /** share of the notes' particles (the quality ladder) */
+    notes: number;
     /** the scene's programs are linked: the frame loop may start */
     onWarm: () => void;
 }) {
@@ -880,7 +884,10 @@ function Night({
             <PourOverlay store={store} />
             <primitive object={depthCut} />
             {late && (
-                <Notes store={store} count={tier === 'high' ? 1800 : 450} />
+                <Notes
+                    store={store}
+                    count={Math.round((tier === 'high' ? 1800 : 450) * notes)}
+                />
             )}
             {stage >= 2 && <Plinths store={store} />}
             {label && (
@@ -947,7 +954,16 @@ function Night({
 }
 
 /** Tier-gated post. Grain and vignette are a lens on the night, never on paper (collection). */
-function Post({ store, high }: { store: NightStore; high: boolean }) {
+function Post({
+    store,
+    high,
+    lite,
+}: {
+    store: NightStore;
+    high: boolean;
+    /** quality ladder: no bloom (tone mapping + vignette keep the night's look) */
+    lite: boolean;
+}) {
     const vignette = useRef<VignetteEffect>(null);
     const noise = useRef<NoiseEffect>(null);
     const bloom = useRef<BloomEffect>(null);
@@ -955,7 +971,7 @@ function Post({ store, high }: { store: NightStore; high: boolean }) {
         const paper = store.phase === 'collection' ? 0 : 1;
         // round 4: no bloom on paper (its tone-mapped-back ivory sits above 1.0)
         if (bloom.current) {
-            bloom.current.intensity = (high ? 0.45 : 0.35) * paper;
+            bloom.current.intensity = lite ? 0 : (high ? 0.45 : 0.35) * paper;
         }
         if (vignette.current) {
             vignette.current.darkness = 0.55 * paper;
@@ -974,7 +990,7 @@ function Post({ store, high }: { store: NightStore; high: boolean }) {
                 ref={bloom}
                 mipmapBlur
                 luminanceThreshold={1}
-                intensity={high ? 0.45 : 0.35}
+                intensity={lite ? 0 : high ? 0.45 : 0.35}
             />
             <ToneMapping mode={ToneMappingMode.NEUTRAL} />
             <Vignette ref={vignette} offset={0.3} darkness={0.55} />
@@ -988,19 +1004,38 @@ function Post({ store, high }: { store: NightStore; high: boolean }) {
     );
 }
 
-type Props = { store: NightStore; tier: Exclude<NightTier, 'low'> };
+type Props = {
+    store: NightStore;
+    /** the rung of the quality ladder (quality.ts) */
+    level: number;
+    /** a forced lab/debug tier: no live stepping */
+    pinned: boolean;
+    /** the governor measured a slow window at this rung (step `rungs` down) */
+    onSlow: (ratio: number, rungs: number) => void;
+    /** the GPU dropped the context: the stage falls back to the stills */
+    onContextLost: () => void;
+};
 
-export default function NightScene({ store, tier }: Props) {
+export default function NightScene({
+    store,
+    level,
+    pinned,
+    onSlow,
+    onContextLost,
+}: Props) {
+    const quality = LADDER[level];
+    const tier = quality.tier;
     const high = tier === 'high';
     // 'warm': nothing renders until every program is linked (behind the SSR poster / S0
     // cover); the first frame then only links the post-processing passes
     const [warmed, setWarmed] = useState(!perfOn('warm'));
     // 'cap': phones and MID run on the capped scheduler (frameloop "never" + advance)
     const capped = perfOn('cap') && (isPhone() || !high);
-    // 'dpr': 1.5 at most on phones (1.75 on HIGH desktops), adaptive below that
-    const dprMax = Math.min(
+    // the rung's DPR ceiling, 1.5 at most on phones, never above the screen's own
+    const dpr = Math.min(
         window.devicePixelRatio,
-        high && !isPhone() ? 1.75 : 1.5,
+        quality.dpr,
+        isPhone() ? 1.5 : quality.dpr,
     );
     // 'pdb': only the lab's poster/still capture reads the canvas back
     const { capture, lab } = nightConfig();
@@ -1009,7 +1044,7 @@ export default function NightScene({ store, tier }: Props) {
     return (
         <Canvas
             frameloop={capped || !warmed ? 'never' : 'demand'}
-            dpr={perfOn('dpr') ? dprMax : high ? [1, 1.75] : [1, 1.5]}
+            dpr={dpr}
             gl={{
                 antialias: false,
                 alpha: false,
@@ -1022,12 +1057,31 @@ export default function NightScene({ store, tier }: Props) {
             camera={{ fov: 26, near: 0.25, far: 80, position: [0, 1.55, 9.5] }}
             aria-hidden
             // round 4 (critic r4 N3): any pixel nothing draws is the night, not black
-            onCreated={({ gl }) => gl.setClearColor(tokenColor('--navy-950'))}
+            onCreated={({ gl }) => {
+                gl.setClearColor(tokenColor('--navy-950'));
+                // a lost context (GPU reset, memory pressure) → the stills, never a dead canvas
+                gl.domElement.addEventListener(
+                    'webglcontextlost',
+                    (e) => {
+                        e.preventDefault();
+                        onContextLost();
+                    },
+                    { once: true },
+                );
+            }}
         >
-            <Night store={store} tier={tier} onWarm={() => setWarmed(true)} />
-            <Post store={store} high={high} />
+            <Night
+                store={store}
+                tier={tier}
+                notes={quality.notes}
+                onWarm={() => setWarmed(true)}
+            />
+            <Post store={store} high={high} lite={quality.post === 'lite'} />
             {capped && warmed && <FrameScheduler />}
-            {perfOn('dpr') && <AdaptiveDpr max={dprMax} />}
+            {/* 'dpr' (A/B switch): live quality stepping */}
+            {perfOn('dpr') && !pinned && warmed && (
+                <QualityGovernor level={level} onSlow={onSlow} />
+            )}
             {Probe && (
                 <Suspense fallback={null}>
                     <Probe />

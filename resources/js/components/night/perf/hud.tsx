@@ -89,7 +89,8 @@ export function PerfHud() {
             >
                 <span>
                     {live ? `${Math.round(live.fps)} fps` : '…'} ·{' '}
-                    {monitor.tier} · p95 {live?.p95 ?? 0} ms
+                    {monitor.tier} L{monitor.quality.level ?? '?'} · p95{' '}
+                    {live?.p95 ?? 0} ms
                 </span>
                 <span className="text-ivory-50/60">{open ? '–' : '+'}</span>
             </button>
@@ -98,6 +99,10 @@ export function PerfHud() {
                     <Row
                         k="tier · perf"
                         v={`${monitor.tier} · ${config.label}`}
+                    />
+                    <Row
+                        k="quality start → now"
+                        v={`L${monitor.quality.start ?? '?'} → L${monitor.quality.level ?? '?'}${monitor.quality.pinned ? ' (pinned)' : ''} · ${monitor.quality.steps.length} steps · ${monitor.quality.reason}`}
                     />
                     <Row
                         k="DPR canvas / device"

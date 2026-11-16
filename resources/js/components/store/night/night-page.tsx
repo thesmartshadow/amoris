@@ -249,6 +249,16 @@ export function NightPage({
                 page.inert = false;
             }
         };
+        if (state === 'preload') {
+            // the opening has started: the next visit — even one that left mid-film, or
+            // whose cover only the CSS failsafe lifted — gets the short version
+            try {
+                sessionStorage.setItem(SEEN_KEY, '1');
+                localStorage.setItem(SEEN_KEY, '1');
+            } catch {
+                // storage blocked: the full opening again next time
+            }
+        }
         if (state === 'preload' && page) {
             page.inert = true;
             // the CSS failsafe hides the cover at 6 s: never leave the page inert past it
@@ -399,6 +409,7 @@ export function NightPage({
                                 // the S0 is over: a later re-run of this effect must not
                                 // treat the page as still under its cover
                                 delete root.dataset.night;
+
                             });
                         },
                     });

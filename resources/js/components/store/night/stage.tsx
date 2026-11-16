@@ -1,13 +1,16 @@
 // AMORIS Night — the persistent stage (P01d round 4, promoted in P04). Inertia remounts the
-// PAGE on back / forward; the store, the tier, the SSR poster and the canvas live in this
+// PAGE on back / forward; the store, the quality, the SSR poster and the canvas live in this
 // layout instead, so a history visit never rebuilds the 3D scene. The canvas is a fixed
-// layer behind the DOM, loaded after first paint, only on HIGH/MID and without reduced
-// motion or the owner's 3D switch off (DOMAIN §9 experience.*).
+// layer behind the DOM, loaded after first paint. Owner decision (2026-11-16): "3D first,
+// measure live" — everyone who can run the scene gets it; the canvas steps down its quality
+// ladder from real frame times and only the ladder's floor still failing (or a lost context)
+// ends in the stills. Reduced motion and the owner's 3D switch (DOMAIN §9) skip the canvas.
 import { usePage } from '@inertiajs/react';
 import {
     createContext,
     lazy,
     Suspense,
+    useCallback,
     useContext,
     useEffect,
     useMemo,
@@ -16,14 +19,23 @@ import {
 import type { ComponentType, ReactNode } from 'react';
 import { createNightStore } from '@/components/night/store';
 import type { NightStore, NightTier } from '@/components/night/store';
-import { detectNightTier } from '@/components/night/tier';
+import { nightConfig } from '@/components/night/config';
+import { LADDER, nextRung } from '@/components/night/quality';
+import type { QualityStep } from '@/components/night/quality';
+import { detectNightStart } from '@/components/night/tier';
 import type { BottleGender } from '@/components/signature/three/materials';
 import { useIsClient, whenIdle } from '@/lib/client-only';
 import { useMotionSafe } from '@/lib/motion/experience';
 import { cn } from '@/lib/utils';
 import type { HomeSection } from '@/types/store';
 
-type SceneProps = { store: NightStore; tier: Exclude<NightTier, 'low'> };
+type SceneProps = {
+    store: NightStore;
+    level: number;
+    pinned: boolean;
+    onSlow: (ratio: number, rungs: number) => void;
+    onContextLost: () => void;
+};
 
 export const SEEN_KEY = 'amoris.night.seen';
 /** a repeat visit joins the film at the hinge (STORYBOARD S0) */
@@ -70,8 +82,42 @@ export function useNightView(): NightView | null {
     return null;
 }
 
-function useTier(forced: string | null, enabled: boolean): NightTier | null {
-    const [tier, setTier] = useState<NightTier | null>(null);
+/** the live quality: the ladder rung, or LOW; null until decided */
+type QualityState = {
+    level: number | 'low';
+    pinned: boolean;
+    reason: string;
+    steps: QualityStep[];
+};
+
+const DEV_TIER_KEY = 'amoris.night.tier';
+
+/** local env only (the server shares `nightDev` there): ?tier=high|mid|low|auto, kept for the
+ *  session so the pour's visits keep it */
+function useDevTier(): string | null {
+    const { nightDev } = usePage<{ nightDev?: { tier: string | null } }>()
+        .props;
+    if (!nightDev || typeof window === 'undefined') {
+        return null;
+    }
+    try {
+        if (nightDev.tier === 'auto') {
+            sessionStorage.removeItem(DEV_TIER_KEY);
+
+            return null;
+        }
+        if (nightDev.tier) {
+            sessionStorage.setItem(DEV_TIER_KEY, nightDev.tier);
+        }
+
+        return nightDev.tier ?? sessionStorage.getItem(DEV_TIER_KEY);
+    } catch {
+        return nightDev.tier;
+    }
+}
+
+function useNightQuality(forced: string | null, enabled: boolean) {
+    const [state, setState] = useState<QualityState | null>(null);
 
     useEffect(() => {
         if (!enabled) {
@@ -79,7 +125,27 @@ function useTier(forced: string | null, enabled: boolean): NightTier | null {
         }
         let alive = true;
         const detect = () => {
-            void detectNightTier(forced).then((t) => alive && setTier(t));
+            void detectNightStart(forced).then((start) => {
+                if (!alive) {
+                    return;
+                }
+                const next: QualityState =
+                    start.kind === 'low'
+                        ? {
+                              level: 'low',
+                              pinned: true,
+                              reason: start.reason,
+                              steps: [],
+                          }
+                        : {
+                              level: start.level,
+                              pinned: start.pinned,
+                              reason: start.reason,
+                              steps: [],
+                          };
+                nightConfig().lab?.onQuality?.({ ...next, start: true });
+                setState(next);
+            });
         };
         // the S0 preloader needs the tier at once; otherwise wait for idle
         if (document.documentElement.dataset.night === 'preload') {
@@ -97,7 +163,46 @@ function useTier(forced: string | null, enabled: boolean): NightTier | null {
         };
     }, [forced, enabled]);
 
-    return tier;
+    /** one rung down (cheapest change first); below the floor: the stills */
+    const stepDown = useCallback(
+        (ratio: number, rungs = 1, reason: QualityStep['reason'] = 'slow') => {
+            setState((current) => {
+                if (!current || current.level === 'low') {
+                    return current;
+                }
+                if (current.pinned && reason !== 'context-lost') {
+                    return current;
+                }
+                const from = current.level;
+                let to = from;
+                if (reason !== 'context-lost') {
+                    for (let i = 0; i < rungs; i += 1) {
+                        to = nextRung(to, window.devicePixelRatio);
+                    }
+                }
+                to = reason === 'context-lost' ? -1 : to;
+                const toLow = to === -1 || to === from;
+                const step: QualityStep = {
+                    at: Math.round(performance.now()),
+                    from,
+                    to: toLow ? -1 : to,
+                    reason: toLow && reason === 'slow' ? 'floor' : reason,
+                    ratio,
+                };
+                const next: QualityState = {
+                    ...current,
+                    level: toLow ? 'low' : to,
+                    steps: [...current.steps, step].slice(-12),
+                };
+                nightConfig().lab?.onQuality?.({ ...next, start: false });
+
+                return next;
+            });
+        },
+        [],
+    );
+
+    return { state, stepDown };
 }
 
 type Stage = {
@@ -134,7 +239,7 @@ export function NightStage({
     children: ReactNode;
     /** lab only: the view of its own pages */
     view?: NightView | null;
-    /** lab only: ?tier= */
+    /** lab only: ?tier= (the store reads its local-env ?tier= itself) */
     forcedTier?: string | null;
     /** lab only: ?t= */
     freezeAt?: number | null;
@@ -144,7 +249,14 @@ export function NightStage({
     const view = forcedView === undefined ? storeView : forcedView;
     const isClient = useIsClient();
     const { allow3d } = useMotionSafe();
-    const tier = useTier(forcedTier, view !== null);
+    const devTier = useDevTier();
+    const { state: quality, stepDown } = useNightQuality(
+        forcedTier ?? devTier,
+        view !== null,
+    );
+    const level = quality?.level ?? null;
+    const tier: NightTier | null =
+        level === null ? null : level === 'low' ? 'low' : LADDER[level].tier;
     const [store] = useState(() => {
         const s = createNightStore(locale === 'ar');
         if (typeof document !== 'undefined') {
@@ -160,8 +272,8 @@ export function NightStage({
 
         return s;
     });
-    const sceneTier = tier === 'high' || tier === 'mid' ? tier : null;
-    const live = isClient && allow3d && view !== null && sceneTier !== null;
+    const live =
+        isClient && allow3d && view !== null && typeof level === 'number';
     useEffect(() => {
         if (import.meta.env.SSR || !live) {
             return;
@@ -205,7 +317,7 @@ export function NightStage({
                     />
                 </picture>
             )}
-            {live && sceneTier && (
+            {live && typeof level === 'number' && (
                 <div
                     // lvh, not inset-0: the address bar moving must never resize the canvas
                     // (every composer buffer would be reallocated mid-scroll)
@@ -213,7 +325,13 @@ export function NightStage({
                     data-night-canvas=""
                 >
                     <Suspense fallback={null}>
-                        <NightScene store={store} tier={sceneTier} />
+                        <NightScene
+                            store={store}
+                            level={level}
+                            pinned={quality?.pinned ?? false}
+                            onSlow={stepDown}
+                            onContextLost={() => stepDown(0, 1, 'context-lost')}
+                        />
                     </Suspense>
                 </div>
             )}

@@ -43,6 +43,7 @@ function base(kind: 'summary' | 'bench' | 'final') {
         kind,
         page: location.pathname.slice(0, 200),
         tier: monitor.tier,
+        quality: monitor.quality,
         perf: perfConfig().label.slice(0, 100),
         dpr: Math.round(monitor.dpr * 100) / 100 || window.devicePixelRatio,
         device_dpr: window.devicePixelRatio,

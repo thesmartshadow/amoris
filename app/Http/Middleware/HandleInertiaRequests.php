@@ -38,8 +38,15 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        // Local env only (owner, P04): ?tier=high|mid|low|auto pins the night's quality on any
+        // store page so a phone can compare tiers; production never shares the key.
+        $nightDev = app()->isLocal()
+            ? ['nightDev' => ['tier' => in_array($request->query('tier'), ['high', 'mid', 'low', 'auto'], true) ? $request->query('tier') : null]]
+            : [];
+
         return [
             ...parent::share($request),
+            ...$nightDev,
             'name' => config('app.name'),
             // Closures: resolved after route middleware (SetLocale) has run.
             'locale' => fn () => app()->getLocale(),

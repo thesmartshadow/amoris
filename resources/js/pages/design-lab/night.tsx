@@ -2,7 +2,7 @@
 // page is a thin wrapper over the production components (components/store/night/*): the lab
 // fixtures are mapped to the same props the store gets from the server, and the lab adds its
 // tooling on top — the dev panel, the phone HUD + telemetry (?debug=1), the measurement
-// switches (?perf=, ?capture=1), ?tier=high|mid|low, ?film=1|0 and ?t=<s> (freeze the film).
+// switches (?perf=, ?capture=1), ?tier=high|mid|low|auto, ?film=1|0 and ?t=<s> (freeze the film).
 // None of it is imported by a store page.
 import { usePage } from '@inertiajs/react';
 import { lazy, Suspense, useEffect } from 'react';
@@ -46,6 +46,7 @@ declare global {
         __nightThree?: unknown;
         __night?: { tier: string; frames: number; ready: boolean };
         __nightFilm?: Film;
+        __nightQuality?: typeof monitor.quality;
     }
 }
 
@@ -81,6 +82,17 @@ if (typeof window !== 'undefined') {
                     window.__night.ready = true;
                 }
                 monitor.ready();
+            },
+            onQuality: (q) => {
+                const level = q.level === 'low' ? -1 : q.level;
+                monitor.quality = {
+                    start: q.start ? level : monitor.quality.start,
+                    level,
+                    pinned: q.pinned,
+                    reason: q.reason.slice(0, 60),
+                    steps: q.steps,
+                };
+                window.__nightQuality = monitor.quality;
             },
             onFrozenFilm: (film) => {
                 window.__nightFilm = film as Film;
@@ -239,13 +251,19 @@ function LabStage({ children }: { children: ReactNode }) {
             return q;
         }
         try {
+            // ?tier=auto: back to the live quality (no pinned rung)
+            if (q === 'auto') {
+                sessionStorage.removeItem('amoris.night.tier');
+
+                return null;
+            }
             if (q) {
                 sessionStorage.setItem('amoris.night.tier', q);
             }
 
             return q ?? sessionStorage.getItem('amoris.night.tier');
         } catch {
-            return q;
+            return q === 'auto' ? null : q;
         }
     })();
     const freezeAt = query.has('t') ? Number(query.get('t')) : null;

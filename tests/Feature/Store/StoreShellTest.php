@@ -133,3 +133,11 @@ test('a database failure gets Laravel\'s static 500, never a brand page that nee
         ->and((string) $response->getContent())->not->toContain('store/error')
         ->not->toContain('connection refused');
 });
+
+test('the night tier override (?tier=) exists in the local environment only', function () {
+    $this->get('/ar?tier=low')->assertInertia(fn (Assert $page) => $page->missing('nightDev'));
+
+    $this->app->detectEnvironment(fn () => 'local');
+    $this->get('/ar?tier=low')->assertInertia(fn (Assert $page) => $page->where('nightDev.tier', 'low'));
+    $this->get('/ar?tier=ultra')->assertInertia(fn (Assert $page) => $page->where('nightDev.tier', null));
+});

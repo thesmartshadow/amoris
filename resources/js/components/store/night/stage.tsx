@@ -1,13 +1,17 @@
 // AMORIS Night — the persistent stage (P01d round 4, promoted in P04). Inertia remounts the
-// PAGE on back / forward; the store, the tier, the SSR poster and the canvas live in this
+// PAGE on back / forward; the store, the quality, the SSR poster and the canvas live in this
 // layout instead, so a history visit never rebuilds the 3D scene. The canvas is a fixed
-// layer behind the DOM, loaded after first paint, only on HIGH/MID and without reduced
-// motion or the owner's 3D switch off (DOMAIN §9 experience.*).
+// layer behind the DOM, loaded after first paint. Owner decision (2026-11-16): "3D first,
+// measure live" — everyone who can run the scene gets it; the canvas steps down its quality
+// ladder from real frame times and only the ladder's floor still failing (or a lost context)
+// ends in the stills. Reduced motion and the owner's 3D switch (DOMAIN §9) skip the canvas.
 import { usePage } from '@inertiajs/react';
 import {
     createContext,
     lazy,
     Suspense,
+    startTransition,
+    useCallback,
     useContext,
     useEffect,
     useMemo,
@@ -16,14 +20,23 @@ import {
 import type { ComponentType, ReactNode } from 'react';
 import { createNightStore } from '@/components/night/store';
 import type { NightStore, NightTier } from '@/components/night/store';
-import { detectNightTier } from '@/components/night/tier';
+import { nightConfig } from '@/components/night/config';
+import { LADDER, nextRung } from '@/components/night/quality';
+import type { QualityStep } from '@/components/night/quality';
+import { detectNightStart } from '@/components/night/tier';
 import type { BottleGender } from '@/components/signature/three/materials';
 import { useIsClient, whenIdle } from '@/lib/client-only';
 import { useMotionSafe } from '@/lib/motion/experience';
 import { cn } from '@/lib/utils';
 import type { HomeSection } from '@/types/store';
 
-type SceneProps = { store: NightStore; tier: Exclude<NightTier, 'low'> };
+type SceneProps = {
+    store: NightStore;
+    level: number;
+    pinned: boolean;
+    onSlow: (ratio: number, rungs: number) => void;
+    onContextLost: () => void;
+};
 
 export const SEEN_KEY = 'amoris.night.seen';
 /** a repeat visit joins the film at the hinge (STORYBOARD S0) */
@@ -70,8 +83,42 @@ export function useNightView(): NightView | null {
     return null;
 }
 
-function useTier(forced: string | null, enabled: boolean): NightTier | null {
-    const [tier, setTier] = useState<NightTier | null>(null);
+/** the live quality: the ladder rung, or LOW; null until decided */
+type QualityState = {
+    level: number | 'low';
+    pinned: boolean;
+    reason: string;
+    steps: QualityStep[];
+};
+
+const DEV_TIER_KEY = 'amoris.night.tier';
+
+/** local env only (the server shares `nightDev` there): ?tier=high|mid|low|auto, kept for the
+ *  session so the pour's visits keep it */
+function useDevTier(): string | null {
+    const { nightDev } = usePage<{ nightDev?: { tier: string | null } }>()
+        .props;
+    if (!nightDev || typeof window === 'undefined') {
+        return null;
+    }
+    try {
+        if (nightDev.tier === 'auto') {
+            sessionStorage.removeItem(DEV_TIER_KEY);
+
+            return null;
+        }
+        if (nightDev.tier) {
+            sessionStorage.setItem(DEV_TIER_KEY, nightDev.tier);
+        }
+
+        return nightDev.tier ?? sessionStorage.getItem(DEV_TIER_KEY);
+    } catch {
+        return nightDev.tier;
+    }
+}
+
+function useNightQuality(forced: string | null, enabled: boolean) {
+    const [state, setState] = useState<QualityState | null>(null);
 
     useEffect(() => {
         if (!enabled) {
@@ -79,7 +126,29 @@ function useTier(forced: string | null, enabled: boolean): NightTier | null {
         }
         let alive = true;
         const detect = () => {
-            void detectNightTier(forced).then((t) => alive && setTier(t));
+            void detectNightStart(forced).then((start) => {
+                if (!alive) {
+                    return;
+                }
+                const next: QualityState =
+                    start.kind === 'low'
+                        ? {
+                              level: 'low',
+                              pinned: true,
+                              reason: start.reason,
+                              steps: [],
+                          }
+                        : {
+                              level: start.level,
+                              pinned: start.pinned,
+                              reason: start.reason,
+                              steps: [],
+                          };
+                nightConfig().lab?.onQuality?.({ ...next, start: true });
+                // P04 (phone telemetry): going live re-renders the page's scenes; as a
+                // transition React renders it in time slices instead of one long task
+                startTransition(() => setState(next));
+            });
         };
         // the S0 preloader needs the tier at once; otherwise wait for idle
         if (document.documentElement.dataset.night === 'preload') {
@@ -97,13 +166,56 @@ function useTier(forced: string | null, enabled: boolean): NightTier | null {
         };
     }, [forced, enabled]);
 
-    return tier;
+    /** one rung down (cheapest change first); below the floor: the stills */
+    const stepDown = useCallback(
+        (ratio: number, rungs = 1, reason: QualityStep['reason'] = 'slow') => {
+            setState((current) => {
+                if (!current || current.level === 'low') {
+                    return current;
+                }
+                if (current.pinned && reason !== 'context-lost') {
+                    return current;
+                }
+                const from = current.level;
+                let to = from;
+                if (reason !== 'context-lost') {
+                    for (let i = 0; i < rungs; i += 1) {
+                        to = nextRung(to, window.devicePixelRatio);
+                    }
+                }
+                to = reason === 'context-lost' ? -1 : to;
+                const toLow = to === -1 || to === from;
+                const step: QualityStep = {
+                    at: Math.round(performance.now()),
+                    from,
+                    to: toLow ? -1 : to,
+                    reason: toLow && reason === 'slow' ? 'floor' : reason,
+                    ratio,
+                };
+                const next: QualityState = {
+                    ...current,
+                    level: toLow ? 'low' : to,
+                    steps: [...current.steps, step].slice(-12),
+                };
+                nightConfig().lab?.onQuality?.({ ...next, start: false });
+
+                return next;
+            });
+        },
+        [],
+    );
+
+    return { state, stepDown };
 }
 
 type Stage = {
     store: NightStore;
     tier: NightTier | null;
+    /** the canvas runs */
     live: boolean;
+    /** the page lays out for the live scene: from the server on, until the visit turns out
+     *  LOW / reduced / 3D off (P04 "3D first": going live no longer re-lays-out the page) */
+    layoutLive: boolean;
     /** the view the page showed last (a history remount compares against it) */
     lastView: { current: NightView | null };
     /** lab: the film is frozen at this time (frame strips) */
@@ -111,6 +223,18 @@ type Stage = {
 };
 
 const StageContext = createContext<Stage | null>(null);
+/** the scene store alone: it never changes for the life of the stage, so the sections that
+ *  only talk to the canvas never re-render when the stage's quality or tier changes (P04) */
+const StoreContext = createContext<NightStore | null>(null);
+
+export function useNightStore(): NightStore {
+    const store = useContext(StoreContext);
+    if (!store) {
+        throw new Error('NightStage missing');
+    }
+
+    return store;
+}
 
 export function useStage(): Stage {
     const stage = useContext(StageContext);
@@ -134,7 +258,7 @@ export function NightStage({
     children: ReactNode;
     /** lab only: the view of its own pages */
     view?: NightView | null;
-    /** lab only: ?tier= */
+    /** lab only: ?tier= (the store reads its local-env ?tier= itself) */
     forcedTier?: string | null;
     /** lab only: ?t= */
     freezeAt?: number | null;
@@ -144,7 +268,14 @@ export function NightStage({
     const view = forcedView === undefined ? storeView : forcedView;
     const isClient = useIsClient();
     const { allow3d } = useMotionSafe();
-    const tier = useTier(forcedTier, view !== null);
+    const devTier = useDevTier();
+    const { state: quality, stepDown } = useNightQuality(
+        forcedTier ?? devTier,
+        view !== null,
+    );
+    const level = quality?.level ?? null;
+    const tier: NightTier | null =
+        level === null ? null : level === 'low' ? 'low' : LADDER[level].tier;
     const [store] = useState(() => {
         const s = createNightStore(locale === 'ar');
         if (typeof document !== 'undefined') {
@@ -160,8 +291,27 @@ export function NightStage({
 
         return s;
     });
-    const sceneTier = tier === 'high' || tier === 'mid' ? tier : null;
-    const live = isClient && allow3d && view !== null && sceneTier !== null;
+    const live =
+        isClient && allow3d && view !== null && typeof level === 'number';
+    const layoutLive = allow3d && view !== null && level !== 'low';
+    // P04 (phone telemetry): Android drops the GL context of a page in the background (screen
+    // locked). That loss is not the device failing the scene: build a fresh canvas when the
+    // page is visible again. A loss while visible ends in the stills.
+    const [canvasKey, setCanvasKey] = useState(0);
+    const onContextLost = useCallback(() => {
+        if (document.visibilityState === 'visible') {
+            stepDown(0, 1, 'context-lost');
+
+            return;
+        }
+        const back = () => {
+            if (document.visibilityState === 'visible') {
+                document.removeEventListener('visibilitychange', back);
+                setCanvasKey((k) => k + 1);
+            }
+        };
+        document.addEventListener('visibilitychange', back);
+    }, [stepDown]);
     useEffect(() => {
         if (import.meta.env.SSR || !live) {
             return;
@@ -175,49 +325,58 @@ export function NightStage({
     }, [live]);
     const [lastView] = useState<Stage['lastView']>(() => ({ current: null }));
     const value = useMemo(
-        () => ({ store, tier, live, lastView, freezeAt }),
-        [store, tier, live, lastView, freezeAt],
+        () => ({ store, tier, live, layoutLive, lastView, freezeAt }),
+        [store, tier, live, layoutLive, lastView, freezeAt],
     );
     const lang = locale === 'ar' ? 'ar' : 'en';
 
     return (
-        <StageContext.Provider value={value}>
-            {/* LCP: the S2 rest frame rendered from this scene (SSR, AVIF); the canvas fades in over it */}
-            {view === 'night' && (
-                <picture
-                    className={cn(
-                        'pointer-events-none inset-0',
-                        // under a live canvas it is the LCP behind the fade; without one it is
-                        // the hero's picture and scrolls away with it
-                        live ? 'fixed' : 'absolute h-svh',
-                    )}
-                >
-                    <source
-                        media="(max-width: 767px)"
-                        srcSet={`/images/amoris/night/poster-${lang}-phone.avif`}
-                    />
-                    <img
-                        src={`/images/amoris/night/poster-${lang}-desktop.avif`}
-                        alt=""
-                        fetchPriority="high"
-                        decoding="async"
-                        className="size-full object-cover"
-                    />
-                </picture>
-            )}
-            {live && sceneTier && (
-                <div
-                    // lvh, not inset-0: the address bar moving must never resize the canvas
-                    // (every composer buffer would be reallocated mid-scroll)
-                    className="pointer-events-none fixed inset-x-0 top-0 h-lvh"
-                    data-night-canvas=""
-                >
-                    <Suspense fallback={null}>
-                        <NightScene store={store} tier={sceneTier} />
-                    </Suspense>
-                </div>
-            )}
-            {children}
-        </StageContext.Provider>
+        <StoreContext.Provider value={store}>
+            <StageContext.Provider value={value}>
+                {/* LCP: the S2 rest frame rendered from this scene (SSR, AVIF); the canvas fades in over it */}
+                {view === 'night' && (
+                    <picture
+                        className={cn(
+                            'pointer-events-none inset-0',
+                            // under a live canvas it is the LCP behind the fade; without one it is
+                            // the hero's picture and scrolls away with it
+                            layoutLive ? 'fixed' : 'absolute h-svh',
+                        )}
+                    >
+                        <source
+                            media="(max-width: 767px)"
+                            srcSet={`/images/amoris/night/poster-${lang}-phone.avif`}
+                        />
+                        <img
+                            src={`/images/amoris/night/poster-${lang}-desktop.avif`}
+                            alt=""
+                            fetchPriority="high"
+                            decoding="async"
+                            className="size-full object-cover"
+                        />
+                    </picture>
+                )}
+                {live && typeof level === 'number' && (
+                    <div
+                        // lvh, not inset-0: the address bar moving must never resize the canvas
+                        // (every composer buffer would be reallocated mid-scroll)
+                        className="pointer-events-none fixed inset-x-0 top-0 h-lvh"
+                        data-night-canvas=""
+                    >
+                        <Suspense fallback={null}>
+                            <NightScene
+                                key={canvasKey}
+                                store={store}
+                                level={level}
+                                pinned={quality?.pinned ?? false}
+                                onSlow={stepDown}
+                                onContextLost={onContextLost}
+                            />
+                        </Suspense>
+                    </div>
+                )}
+                {children}
+            </StageContext.Provider>
+        </StoreContext.Provider>
     );
 }

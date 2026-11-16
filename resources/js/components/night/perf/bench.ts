@@ -10,7 +10,7 @@ import { monitor } from './monitor';
 import type { SceneStats } from './monitor';
 import { sendBench } from './telemetry';
 
-export type BenchMode = 'once' | 'x3' | 'ab';
+export type BenchMode = 'once' | 'x3' | 'ab' | 'rungs';
 
 export type BenchRun = { config: string; scenes: SceneStats[] };
 
@@ -51,8 +51,13 @@ function locale(): string {
     return location.pathname.split('/')[1] || 'ar';
 }
 
+/** a queue entry: a ?perf= config, or `L<n>` = the shipped config pinned at rung n */
 function load(config: string): void {
-    location.href = `/${locale()}/design-lab/night?debug=1&film=1&perf=${encodeURIComponent(config)}`;
+    // P04: tier=auto — the benchmark measures the live quality (start rung + its steps), never
+    // a rung pinned earlier in the session; `rungs` pins each rung in turn
+    const rung = /^L\d$/.test(config) ? config : 'auto';
+    const perf = rung === 'auto' ? config : 'all';
+    location.href = `/${locale()}/design-lab/night?debug=1&film=1&tier=${rung}&perf=${encodeURIComponent(perf)}`;
 }
 
 export function startBench(mode: BenchMode, current: string): void {
@@ -61,13 +66,17 @@ export function startBench(mode: BenchMode, current: string): void {
             ? [current]
             : mode === 'x3'
               ? ['all', 'all', 'all']
-              : [
-                    'none',
-                    'all',
-                    ...PERF_TECHNIQUES.map((t) => `-${t}`),
-                    // the full set again at the end: thermal drift shows as all₁ ≠ all₂
-                    'all',
-                ];
+              : mode === 'rungs'
+                ? // P04: which rung holds the targets on this device, 3 runs each (L2 = HIGH
+                  // glass; on the phone L3 already missed the pour, so L3 against L4)
+                  ['L3', 'L3', 'L3', 'L4', 'L4', 'L4']
+                : [
+                      'none',
+                      'all',
+                      ...PERF_TECHNIQUES.map((t) => `-${t}`),
+                      // the full set again at the end: thermal drift shows as all₁ ≠ all₂
+                      'all',
+                  ];
     const state: BenchState = {
         id: Math.random().toString(36).slice(2, 10),
         mode,
@@ -170,7 +179,9 @@ async function journey(): Promise<SceneStats[]> {
     end();
 
     await scene('seam', async () => {
-        const hero = document.querySelector('[aria-label="AMORIS"]');
+        // P04: the hero is [data-scene=hero] (its aria-label became aria-labelledby — the
+        // seam step found nothing and returned at once: 0 ms, 0 frames)
+        const hero = document.querySelector('[data-scene="hero"]');
         if (!hero) {
             return;
         }
@@ -198,9 +209,14 @@ async function journey(): Promise<SceneStats[]> {
 
     await scene('cards', async () => {
         for (const g of ['men', 'women']) {
-            const li = document.querySelector(
-                `li:has(> article[data-gender="${g}"])`,
-            );
+            // P04: the S4 Collection's own cards (the bestsellers rail's cards come first in
+            // the DOM and are DOM-only), the visible list (phones: the band; wide: the plinths)
+            const li =
+                [
+                    ...document.querySelectorAll<HTMLElement>(
+                        `[data-scene="s4"] li:has(> article[data-gender="${g}"])`,
+                    ),
+                ].find((el) => el.getClientRects().length > 0) ?? null;
             if (li) {
                 const r = li.getBoundingClientRect();
                 // a finger resting on the card: down, a few moves, up (as a real touch sends)

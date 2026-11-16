@@ -15,7 +15,7 @@ class RecordPhonePerf
     private const STATS = 'frames,fps,p50,p95,max,js_p50,js_p95,long_tasks,long_max';
 
     private const TOP_LEVEL = [
-        'v', 'session', 'kind', 'page', 'tier', 'perf', 'dpr', 'device_dpr', 'viewport', 'gpu',
+        'v', 'session', 'kind', 'page', 'tier', 'quality', 'startup', 'perf', 'dpr', 'device_dpr', 'viewport', 'gpu',
         'ua', 't', 'ready_ms', 'startup_long_max', 'hidden', 'window', 'loaf', 'bench',
     ];
 
@@ -46,6 +46,24 @@ class RecordPhonePerf
             'kind' => 'required|in:summary,bench,final',
             'page' => 'required|string|max:200|starts_with:/',
             'tier' => 'required|in:high,mid,low,pending',
+            // P04 live quality: the start rung, the rung now (-1 = LOW), every step down
+            'quality' => 'sometimes|array:start,level,pinned,reason,steps',
+            'quality.start' => 'exclude_without:quality|present|nullable|integer|between:-1,20',
+            'quality.level' => 'exclude_without:quality|present|nullable|integer|between:-1,20',
+            'quality.pinned' => 'exclude_without:quality|required|boolean',
+            'quality.reason' => 'exclude_without:quality|present|string|max:60|regex:/^[a-zA-Z0-9 \-]*$/',
+            'quality.steps' => 'exclude_without:quality|present|array|max:12',
+            'quality.steps.*' => 'exclude_without:quality|array:at,from,to,reason,ratio',
+            'quality.steps.*.at' => 'exclude_without:quality|required|integer|min:0',
+            'quality.steps.*.from' => 'exclude_without:quality|required|integer|between:-1,20',
+            'quality.steps.*.to' => 'exclude_without:quality|required|integer|between:-1,20',
+            'quality.steps.*.reason' => 'exclude_without:quality|required|in:slow,floor,context-lost',
+            'quality.steps.*.ratio' => 'exclude_without:quality|required|numeric|min:0|max:1000',
+            // P04: the slowest timed startup steps
+            'startup' => 'sometimes|array|max:20',
+            'startup.*' => 'array:name,ms',
+            'startup.*.name' => 'required|string|max:60',
+            'startup.*.ms' => 'required|integer|min:0|max:120000',
             'perf' => 'required|string|max:100|regex:/^[a-z,\-]*$/',
             'dpr' => 'required|numeric|between:0.25,6',
             'device_dpr' => 'required|numeric|between:0.25,6',
@@ -75,9 +93,10 @@ class RecordPhonePerf
             'bench.id' => 'required_with:bench|string|regex:/^[a-z0-9]{4,16}$/',
             'bench.run' => 'required_with:bench|integer|between:1,20',
             'bench.runs' => 'required_with:bench|integer|between:1,20',
-            'bench.config' => 'required_with:bench|string|max:100|regex:/^[a-z,\-]*$/',
+            'bench.config' => 'required_with:bench|string|max:100|regex:/^[a-zA-Z0-9,\-]*$/',
             'bench.scenes' => 'required_with:bench|array|max:12',
-            'bench.scenes.*' => 'array:name,ms,'.self::STATS,
+            'bench.scenes.*' => 'array:name,ms,top,'.self::STATS,
+            'bench.scenes.*.top' => 'sometimes|string|max:120',
             'bench.scenes.*.name' => 'required|in:intro,seam,story,cards,pour,back',
             'bench.scenes.*.ms' => 'required|integer|min:0|max:120000',
             'bench.scenes.*.frames' => 'required|integer|min:0',

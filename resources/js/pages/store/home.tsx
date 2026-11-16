@@ -4,7 +4,7 @@
 // Collection, the canvas fixed behind. S3 + S4 run on the canvas only when they follow each
 // other (lab order); anywhere else they render their stills + DOM.
 import { usePage } from '@inertiajs/react';
-import { createRef } from 'react';
+import { createRef, Suspense } from 'react';
 import type { ReactNode } from 'react';
 import {
     Banners,
@@ -136,7 +136,13 @@ function Sections({
         out.unshift(<Banners key="banners" banners={banners} />);
     }
 
-    return out;
+    // P04 (phone telemetry): one Suspense boundary per section — React hydrates each one on
+    // its own instead of the whole page in one long task (the server HTML is unchanged)
+    return out.map((node, i) => (
+        <Suspense key={i} fallback={null}>
+            {node}
+        </Suspense>
+    ));
 }
 
 export default function Home({ sections, banners }: Props) {

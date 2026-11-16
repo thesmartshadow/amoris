@@ -212,14 +212,14 @@ Rich choreography is allowed and **expected** on brand surfaces (home, collectio
 7. **Liquid, not slime.** Wobble/seam/pour shaders are viscous and damped (high damping, low frequency); they come to rest within ~1.2 s.
 8. **Only compositor work in the DOM:** `transform`, `opacity`, `clip-path`, masks. Heavy work lives in WebGL. One exception: the hero headline's variable-font weight settle during its reveal (brief), with every word's width locked so it never shifts layout.
 
-**Tiers** (detected with `detect-gpu` + device signals, overridable by `?tier=`, dropped automatically on slow frames or context loss)
+**Tiers — owner decision 2026-11-16: "3D first, measure live".** The live 3D scene is the approved experience for everyone who can run it. Phones start at MID, desktops at HIGH; `detect-gpu` may only lower the *starting* rung (never pick LOW on its own). The canvas measures real rendered-frame times against the intended interval and steps down a quality ladder one rung at a time, cheapest first, keeping the look (`resources/js/components/night/quality.ts`: HIGH DPR 1.75 → 1.5 → 1.25 → MID DPR 1.5 → 1.25 → 1 → no bloom + 60 % notes → DPR 0.85 + 40 % → floor DPR 0.75 + 30 %). LOW (stills) only when the floor still fails, on context loss, without WebGL2, with Save-Data, with reduced motion or with 3D off in settings. `?tier=high|mid|low|auto` pins a rung in the lab and, in the local environment only, on any store page.
 | Tier | Who | What |
 |---|---|---|
 | HIGH | desktop dGPU/strong iGPU, ≥ 60 fps target | full transmission glass with backside pass, particles at full count, bloom + DOF + grain + vignette, contact shadows/reflective floor |
 
 _P01d as built (lab): no backside pass (one shared transmission buffer), no DOF, no drei Caustics — see docs/design/P01D-GATE.md §6b before building P08 from this table._
-| MID | good phones, weaker iGPU, ≥ 45 fps target | no transmission (env-map refraction), half-res post (bloom + vignette only), ¼ particles, baked shadow, DPR ≤ 1.5 |
-| LOW | weak devices, no WebGL2, Save-Data | no canvas: SSR AVIF stills from the same scene + CSS ombré + DOM motion (masks, fades) |
+| MID | every phone (start), weaker iGPU, ≥ 45 fps target; made cheaper rung by rung live instead of falling to LOW | no transmission (env-map refraction), half-res post (bloom + vignette only), ¼ particles, baked shadow, DPR ≤ 1.5 |
+| LOW | the ladder's floor still failing, context lost, no WebGL2, Save-Data | no canvas: SSR AVIF stills from the same scene + CSS ombré + DOM motion (masks, fades) |
 | Reduced motion | OS setting or `experience.motion_level = reduced` | no camera moves, no scroll scrub, no intro; stills + text in their final state, fades ≤ `--dur-1` |
 
 Settings: `useMotionSafe()` combines `prefers-reduced-motion`, `experience.motion_level`, `enable_intro_animation`, `enable_3d_hero`; the dev panel keeps toggling them in the lab.
@@ -242,6 +242,26 @@ P01c signature moments (Two Boxes widening, card sheen, add-to-cart flight, card
 - ≤ **300KB gz** chunk, dynamic import after first paint, client-only, absent from the SSR bundle; DPR ≤ 1.5; paused off-screen; disposal + context-loss handling. LCP is never the canvas (the still is painted first).
 
 - **P01d update:** drei `MeshTransmissionMaterial` + Lightformer studio on HIGH; MID/LOW per §10 tiers. Chunk budget for 3D + post + particles **≤ 450 KB gz**, loaded after LCP; the SSR poster AVIF (rendered from the same scene) is the LCP and the canvas cross-fades in. `frameloop` runs only while a shot, scroll scrub or damped input is active, then returns to `demand`. The ≥ 1024px gate is replaced by the tier detection (MID runs on phones).
+
+- **P04 final — live tiers (owner decision 2026-11-16, closed on the owner's phone).** Supersedes the gate and tier lines above wherever they differ; §10 "Tiers" is the rule, this is how it is built and what it measured.
+  - **Ladder** (`night/quality.ts`): L0–L2 HIGH at DPR 1.75 / 1.5 / 1.25 · L3–L5 MID at DPR 1.5 / 1.25 / 1 · L6 DPR 1, bloom off, notes 60 % · L7 DPR 0.85, notes 40 % · L8 (floor) DPR 0.75, notes 30 %. DPR is always min(device, rung, 1.5 on phones). The reflective floor is HIGH on desktop only.
+  - **Start rung** (`night/tier.ts`): phones **L3** (L4 only when detect-gpu reports tier 0); desktops L0 (gpu tier 3) / L2 (tier 2) / L3. detect-gpu failing → phone L3, desktop L2. detect-gpu never chooses LOW.
+  - **Live step-down** (`QualityGovernor`): measures rendered frames against the scheduler's intended interval after a 30-frame / 1 s settle; a window ≥ 1.25× slow steps one rung, ≥ 3× skips one; in the first 8 s one bad window is enough, later two in a row; a 2 s stall counts as severe. It never steps up within a visit. Scheduler: 60 fps during input, the film and the pour; capped otherwise; `demand` when idle.
+  - **LOW (stills)** only when the floor still fails, without WebGL2, with Save-Data, reduced motion, 3D off in settings, or a context loss while the page is visible (a loss while hidden rebuilds the canvas on return).
+  - **Start-up**: scene built in 6 idle stages, programs compiled one per idle task, post passes pre-compiled in their real variants, environment captures as idle jobs, postprocessing in its own lazy chunk; the SSR poster stays the LCP and the page is interactive throughout.
+  - **Debug**: `?tier=high|mid|low|L0…L8|auto` pins a rung — lab, and store pages in the local environment only (`nightDev`).
+  - **Owner's phone, final run** (Mali-G615 MC6, 60 Hz, DPR 3 → 1.5; start L3, 0 steps; benchmark ×3, fps avg / long tasks during interaction):
+
+    | Scene | run 1 | run 2 | run 3 |
+    |---|---|---|---|
+    | intro film | 57.6 / 0 | 56.8 / 0 | 57.3 / 0 |
+    | seam drag | 59.9 / 0 | 59.8 / 0 | 60.1 / 0 |
+    | story | 59.9 / 0 | 60.0 / 0 | 59.7 / 0 |
+    | S4 cards | 59.6 / 0 | 60.7 / 0 | 60.9 / 0 |
+    | pour | 56.1 / 0 | 56.4 / 0 | 56.9 / 0 |
+    | back | 58.6 / 0 | 58.3 / 0 | 58.8 / 0 |
+
+    Acceptance (owner): every scene ≥ 56 fps, no visible freeze, all 3 runs → **L3 is the phone start** (highest rung measured that holds; no thermal drift run 1 → 3). Start-up on that phone: ready 3.4–3.9 s behind the poster/cover; slowest steps listed in PROGRESS.md Later (P09).
 
 ## 12. Imagery
 - **AMORIS house line (P01c):** product imagery comes from the 3D scene's AVIF stills until studio photos exist.

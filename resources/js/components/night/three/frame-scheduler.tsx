@@ -4,11 +4,12 @@
 //          display refresh: at least 60 fps for 2.5 s after any touch / pointer / scroll /
 //          key input, at least 30 fps otherwise (the film, a settling meniscus). Nothing
 //          runs while the tab is hidden (rAF stops).
-//  'dpr' — AdaptiveDpr: DPR capped at 1.5 on phones; steps down 0.25 when continuous frames
-//          run 20 % over the interval the scheduler meant, back up when they hold it. drei's PerformanceMonitor was
-//          not used: it measures fps from the first frame of each window, so with a demand
-//          frame loop every idle gap (and every capped 30 fps stretch) reads as a slow window
-//          and it would always decline (decision log, round 4).
+//  'dpr' — QualityGovernor (P04, owner: "3D first, measure live"): steps down the quality
+//          ladder (DPR, glass, post, particles — quality.ts) when continuous frames miss the
+//          interval the scheduler meant. drei's PerformanceMonitor is not used: it measures
+//          fps from the first frame of each window, so with a demand frame loop every idle
+//          gap (and every capped 30 fps stretch) reads as a slow window and it would always
+//          decline (decision log, round 4).
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 
@@ -16,9 +17,21 @@ const INTERACTIVE_MS = 2500;
 
 /** the interval the scheduler meant for the last frame (AdaptiveDpr judges against it);
  *  0 = uncapped (demand loop: one frame per refresh while something animates) */
-export const schedule = { expected: 0 };
+export const schedule = {
+    expected: 0,
+    /** the capped scheduler drives the frames (continuity is known exactly) */
+    capped: false,
+    /** this frame is the first after idle (not a continuation of an animation) */
+    first: true,
+};
 
-export function FrameScheduler() {
+export function FrameScheduler({
+    fullRate = () => false,
+}: {
+    /** P04 (owner: the intro at 60 fps): while this is true (the film, the pour) the target is
+     *  60 fps as during input — the governor steps quality down if real frames miss it */
+    fullRate?: () => boolean;
+}) {
     const set = useThree((s) => s.set);
     const get = useThree((s) => s.get);
 
@@ -31,6 +44,8 @@ export function FrameScheduler() {
         let lastTick = 0;
         let ticks = 0;
         let advancing = false;
+        let firstNext = true;
+        schedule.capped = true;
         const loop = (t: number) => {
             raf = 0;
             const dt = t - lastTick;
@@ -43,7 +58,9 @@ export function FrameScheduler() {
             }
             ticks += 1;
             const target =
-                t - lastInput < INTERACTIVE_MS ? 1000 / 60 : 1000 / 30;
+                t - lastInput < INTERACTIVE_MS || fullRate()
+                    ? 1000 / 60
+                    : 1000 / 30;
             // draw every n-th refresh, n chosen so the rate never drops BELOW the target:
             // 60 Hz → 1 / 2, 75 Hz → 1 / 2, 90 Hz → 1 / 3, 120 Hz → 2 / 4, 144 Hz → 2 / 4.
             // (A fixed minimum interval skipped every other 75 Hz refresh: 60 → 37.5 fps.)
@@ -52,6 +69,8 @@ export function FrameScheduler() {
                 ticks = 0;
                 pending -= 1;
                 schedule.expected = every * period;
+                schedule.first = firstNext;
+                firstNext = false;
                 // the scene re-invalidates from inside its own frame: that is a continuation,
                 // not a first frame after idle
                 advancing = true;
@@ -66,6 +85,7 @@ export function FrameScheduler() {
             if (pending <= 0 && !advancing) {
                 // first frame after idle: draw on the next refresh
                 ticks = Number.MAX_SAFE_INTEGER;
+                firstNext = true;
             }
             pending = Math.min(60, Math.max(pending, frames));
             if (raf === 0) {
@@ -102,67 +122,114 @@ export function FrameScheduler() {
             window.removeEventListener('resize', resize);
             set({ invalidate: previous });
             schedule.expected = 0;
+            schedule.capped = false;
+            schedule.first = true;
         };
-    }, [set, get]);
+    }, [set, get, fullRate]);
 
     return null;
 }
 
-/** continuous frames (closer than this) are measured; anything further apart is idle */
-const GAP_MS = 100;
 const WINDOW = 45;
+/** a single frame longer than this is a stall (tab switch, GC), not a rate */
+const STALL_MS = 2000;
+/** after mounting or a step, frames are ignored while programs link and buffers resize:
+ *  this many frames or this long, whichever comes first */
+const SETTLE_FRAMES = 30;
+const SETTLE_MS = 1000;
+/** a p75 this far over the target skips a rung (a device that is far too slow gets there
+ *  within the first seconds, still one step at a time on screen) */
+const SEVERE = 3;
+/** p75 frame time over the intended interval that counts as missing the target */
+const SLOW = 1.25;
+/** early on one slow window steps down; later two in a row (a pour or a scene switch can
+ *  hitch once without the device being too slow) */
+const EARLY_MS = 8000;
 
-export function AdaptiveDpr({ max, min = 1 }: { max: number; min?: number }) {
-    const setDpr = useThree((s) => s.setDpr);
+/**
+ * The live quality governor (owner decision, 2026-11-16). It measures RENDERED frames only
+ * (continuous runs; idle gaps of the demand loop are not slowness) against the interval the
+ * scheduler meant (a capped 30 fps film frame of 33 ms is on time) and asks the stage to step
+ * one rung down the quality ladder when the p75 of a window misses it. It never steps up: a
+ * device that was too slow once stays where it is for the visit (no flip-flopping, thermals).
+ */
+export function QualityGovernor({
+    level,
+    onSlow,
+}: {
+    /** the current rung: a change resets the measurement */
+    level: number;
+    /** `rungs`: 1, or 2 when the window missed by SEVERE or more */
+    onSlow: (ratio: number, rungs: number) => void;
+}) {
+    const get = useThree((st) => st.get);
     const state = useRef({
-        dpr: max,
         last: 0,
         ratios: [] as number[],
-        good: 0,
-        flips: 0,
-        locked: false,
+        skip: SETTLE_FRAMES,
+        settleUntil: 0,
+        bad: 0,
+        startedAt: 0,
+        /** the previous frame asked for this one (demand loop) */
+        continued: false,
     });
 
     useEffect(() => {
-        setDpr(state.current.dpr);
-    }, [setDpr]);
+        const s = state.current;
+        s.ratios = [];
+        s.skip = SETTLE_FRAMES;
+        s.settleUntil = performance.now() + SETTLE_MS;
+        s.bad = 0;
+        if (s.startedAt === 0) {
+            s.startedAt = performance.now();
+        }
+    }, [level]);
+
+    // Continuity comes from the frame loop, never from the gap length: a device slow enough
+    // to need help renders frames far apart, and those must count. Capped: the scheduler
+    // flags the first frame after idle. Demand loop: the frame before requested this one.
+    useFrame(() => {
+        state.current.continued = get().internal.frames >= 2;
+    }, 1000);
 
     useFrame(() => {
         const s = state.current;
         const now = performance.now();
         const dt = now - s.last;
         s.last = now;
-        if (s.locked || dt > GAP_MS) {
+        const continued = schedule.capped ? !schedule.first : s.continued;
+        if (!continued || dt > STALL_MS) {
             return;
         }
-        // judged against what was meant: a capped 30 fps frame (33 ms) is on time
+        if (s.skip > 0 && now < s.settleUntil) {
+            s.skip -= 1;
+
+            return;
+        }
+        s.skip = 0;
         const expected = schedule.expected || 1000 / 60;
         s.ratios.push(dt / expected);
-        if (s.ratios.length < WINDOW) {
+        // a slow device fills a window slowly: judge it on fewer frames
+        const enough =
+            s.ratios.length >= WINDOW ||
+            (s.ratios.length >= 12 && dt > expected * 2);
+        if (!enough) {
             return;
         }
         const sorted = [...s.ratios].sort((a, b) => a - b);
         const p75 = sorted[Math.floor(sorted.length * 0.75)];
         s.ratios = [];
-        if (p75 > 1.2 && s.dpr > min) {
-            s.dpr = Math.max(min, s.dpr - 0.25);
-            s.good = 0;
-            s.flips += 1;
-            setDpr(s.dpr);
-        } else if (p75 < 1.05 && s.dpr < max) {
-            // recover only after three steady windows in a row
-            s.good += 1;
-            if (s.good >= 3) {
-                s.dpr = Math.min(max, s.dpr + 0.25);
-                s.good = 0;
-                s.flips += 1;
-                setDpr(s.dpr);
-            }
-        } else {
-            s.good = 0;
+        if (p75 <= SLOW) {
+            s.bad = 0;
+
+            return;
         }
-        // flip-flopping costs more than it saves: settle where it is
-        s.locked = s.flips >= 6;
+        s.bad += 1;
+        const early = now - s.startedAt < EARLY_MS;
+        if (early || s.bad >= 2) {
+            s.bad = 0;
+            onSlow(Math.round(p75 * 100) / 100, p75 >= SEVERE ? 2 : 1);
+        }
     });
 
     return null;

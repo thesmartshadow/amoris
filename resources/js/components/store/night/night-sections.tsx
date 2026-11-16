@@ -9,6 +9,7 @@ import { useRef } from 'react';
 import type { NightStore } from '@/components/night/store';
 import type { BottleGender } from '@/components/signature/three/materials';
 import { StoreCard } from '@/components/store/store-card';
+import { useIsClient } from '@/lib/client-only';
 import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -18,7 +19,7 @@ import type {
     StorySection,
 } from '@/types/store';
 import type { NightPageContext } from './night-page';
-import { useStage } from './stage';
+import { useNightStore } from './stage';
 
 /** Words as inline-blocks: the film reveals them one by one; Arabic letters are never split. */
 function Words({ text }: { text: string }) {
@@ -108,7 +109,7 @@ function World({
 /** S2: the two worlds. A finger swipes between them (pan-y keeps vertical scroll native). */
 export function NightHero({ context }: { context: NightPageContext }) {
     const t = useT();
-    const { store } = useStage();
+    const store = useNightStore();
     const last = useRef({ x: 0, t: 0 });
 
     const onPointerMove = (e: PointerEvent<HTMLElement>) => {
@@ -310,7 +311,7 @@ export function StoryScene({
     const t = useT();
     const format = useFormat();
     const { locale } = usePage().props;
-    const { store } = useStage();
+    const store = useNightStore();
     const live = context.liveStory;
     // the notes follow the story bottle; without a canvas the stills show the men's bottle,
     // so the notes must too (they are product facts, never mixed)
@@ -325,10 +326,11 @@ export function StoryScene({
             notes.heart.length > 0 ||
             notes.base.length > 0);
     // the notes are anchored to the 3D monogram on wide screens; on phones they stay in flow
+    // client only: the server (and hydration) render the in-flow notes, the anchored labels
+    // follow on the client (the page lays out live from the server on since P04)
+    const isClient = useIsClient();
     const anchored =
-        live &&
-        typeof window !== 'undefined' &&
-        window.matchMedia('(min-width: 1024px)').matches;
+        live && isClient && window.matchMedia('(min-width: 1024px)').matches;
     const place = (where: string) => (live ? where : '');
     const block = blockClass(live);
     const shown = new Set(section.chapters);
@@ -471,7 +473,7 @@ export function CollectionScene({
 }) {
     const t = useT();
     const format = useFormat();
-    const { store } = useStage();
+    const store = useNightStore();
     const live = context.liveStory;
     const ml = section.products[0]?.sizes[0]?.ml;
     const plinthHover = (gender: string) => {

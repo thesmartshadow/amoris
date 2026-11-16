@@ -3,7 +3,7 @@
 // the page and the footer. Inertia keeps it mounted across visits, so the header never
 // re-renders its way through a pour.
 import { usePage } from '@inertiajs/react';
-import { useEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { AnnouncementBar } from '@/components/store/announcement-bar';
 import { SAFE_SIDES } from '@/components/store/chrome';
@@ -103,7 +103,10 @@ export function StoreLayout({
                     <SiteHeader />
                 </div>
                 {children}
-                <SiteFooter />
+                {/* hydrated on its own (one boundary per region, P04) */}
+                <Suspense fallback={null}>
+                    <SiteFooter />
+                </Suspense>
             </div>
         </ExperienceProvider>
     );

@@ -86,3 +86,66 @@ describe('in the local environment', function () {
         postPhonePerf($this, phonePerfSample())->assertTooManyRequests();
     });
 });
+
+describe('the live quality log (P04)', function () {
+    beforeEach(function () {
+        $this->app->detectEnvironment(fn () => 'local');
+        Route::middleware('web')->group(base_path('routes/dev.php'));
+        $this->log = tempnam(sys_get_temp_dir(), 'phone-perf');
+        $this->app->instance(RecordPhonePerf::class, new RecordPhonePerf($this->log));
+    });
+
+    afterEach(fn () => @unlink($this->log));
+
+    test('start rung, rung now and every step are recorded', function () {
+        // a pinned lab rung reports 'forced L2' (run 2 lost every pinned row to a lowercase-only rule)
+        postPhonePerf($this, phonePerfSample(['quality' => ['start' => 2, 'level' => 2, 'pinned' => true, 'reason' => 'forced L2', 'steps' => []]]))->assertNoContent();
+        $quality = ['start' => 3, 'level' => 5, 'pinned' => false, 'reason' => 'phone gpu-tier 1', 'steps' => [
+            ['at' => 2100, 'from' => 3, 'to' => 4, 'reason' => 'slow', 'ratio' => 1.6],
+            ['at' => 3900, 'from' => 4, 'to' => 5, 'reason' => 'slow', 'ratio' => 1.31],
+        ]];
+
+        postPhonePerf($this, phonePerfSample(['quality' => $quality]))->assertNoContent();
+
+        $lines = explode("\n", trim((string) file_get_contents($this->log)));
+        $line = json_decode(end($lines), true);
+        expect($line['quality']['steps'][1]['to'])->toBe(5)->and($line['quality']['start'])->toBe(3)->and($lines)->toHaveCount(2);
+    });
+
+    test('unknown quality keys and reasons are rejected (validation redirect, as for the other keys)', function () {
+        postPhonePerf($this, phonePerfSample(['quality' => ['start' => 3, 'level' => 3, 'pinned' => false, 'reason' => 'x', 'steps' => [], 'extra' => 1]]))->assertStatus(302);
+        postPhonePerf($this, phonePerfSample(['quality' => ['start' => 3, 'level' => -1, 'pinned' => false, 'reason' => 'x', 'steps' => [
+            ['at' => 1, 'from' => 8, 'to' => -1, 'reason' => 'bored', 'ratio' => 2],
+        ]]]))->assertStatus(302);
+        expect((string) file_get_contents($this->log))->toBe('');
+    });
+});
+
+describe('startup steps and per-scene longest task (P04)', function () {
+    beforeEach(function () {
+        $this->app->detectEnvironment(fn () => 'local');
+        Route::middleware('web')->group(base_path('routes/dev.php'));
+        $this->log = tempnam(sys_get_temp_dir(), 'phone-perf');
+        $this->app->instance(RecordPhonePerf::class, new RecordPhonePerf($this->log));
+    });
+
+    afterEach(fn () => @unlink($this->log));
+
+    test('timed startup steps and a pinned-rung benchmark are recorded', function () {
+        $stats = ['frames' => 120, 'fps' => 59.0, 'p50' => 16.6, 'p95' => 20.0, 'max' => 30.0, 'js_p50' => 3.0, 'js_p95' => 5.0, 'long_tasks' => 1, 'long_max' => 58];
+        $sample = phonePerfSample([
+            'kind' => 'bench',
+            'startup' => [['name' => 'compile night-bottle', 'ms' => 42], ['name' => 'env-capture-men', 'ms' => 31]],
+            'bench' => ['id' => 'abcd1234', 'run' => 1, 'runs' => 6, 'config' => 'L2', 'scenes' => [
+                ['name' => 'pour', 'ms' => 3000, 'top' => '58ms night-scene.js FrameRequestCallback', ...$stats],
+            ]],
+        ]);
+
+        postPhonePerf($this, $sample)->assertNoContent();
+
+        $line = json_decode(trim((string) file_get_contents($this->log)), true);
+        expect($line['startup'][0]['name'])->toBe('compile night-bottle')
+            ->and($line['bench']['config'])->toBe('L2')
+            ->and($line['bench']['scenes'][0]['top'])->toContain('FrameRequestCallback');
+    });
+});

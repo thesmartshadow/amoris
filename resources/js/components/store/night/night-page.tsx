@@ -3,7 +3,14 @@
 // history arrival, the S3/S4 scroll driver and the phone thumb bar. Pages compose their own
 // sections inside it (render prop), in the owner's order.
 import { router } from '@inertiajs/react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 import { flushSync } from 'react-dom';
 import type { MouseEvent, ReactNode, Ref, RefObject } from 'react';
 import { monogram } from '@/components/brand/logo-paths';
@@ -31,8 +38,9 @@ export type NightHrefs = Record<NightView, string>;
 export type NightPageContext = {
     go: Go;
     hrefs: NightHrefs;
+    /** the page lays out for the live scene (the canvas may still be starting) */
     live: boolean;
-    /** S3/S4 run on the canvas (scroll-driven) */
+    /** S3/S4 lay out for the canvas (scroll-driven once it runs) */
     liveStory: boolean;
     heroRef: RefObject<HTMLElement | null>;
     storyRef: RefObject<HTMLElement | null>;
@@ -193,7 +201,7 @@ export function NightPage({
     const departing = pourFrom !== null && pourFrom === view;
     const main = useRef<HTMLElement>(null);
     const { reduced } = useMotionSafe();
-    const { store, tier, live, lastView, freezeAt } = useStage();
+    const { store, tier, live, layoutLive, lastView, freezeAt } = useStage();
     const liveStory = live && wantsLiveStory;
     const heroRef = useRef<HTMLElement>(null);
     const canvas = useRef<HTMLCanvasElement>(null);
@@ -249,6 +257,16 @@ export function NightPage({
                 page.inert = false;
             }
         };
+        if (state === 'preload') {
+            // the opening has started: the next visit — even one that left mid-film, or
+            // whose cover only the CSS failsafe lifted — gets the short version
+            try {
+                sessionStorage.setItem(SEEN_KEY, '1');
+                localStorage.setItem(SEEN_KEY, '1');
+            } catch {
+                // storage blocked: the full opening again next time
+            }
+        }
         if (state === 'preload' && page) {
             page.inert = true;
             // the CSS failsafe hides the cover at 6 s: never leave the page inert past it
@@ -543,14 +561,17 @@ export function NightPage({
         );
     };
 
-    const go: Go = (e, to) => {
+    const pourRef = useRef(pour);
+    pourRef.current = pour;
+    // stable across renders (the latest pour behind a ref), so the memoised sections keep it
+    const go = useCallback<Go>((e, to) => {
         // new tab / window: the browser's own behaviour
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) {
             return;
         }
         e.preventDefault();
-        pour(e.currentTarget.href, to);
-    };
+        pourRef.current(e.currentTarget.href, to);
+    }, []);
 
     // round 4: back / forward. Inertia restores a history page by remounting the page
     // component; the store and the canvas live in the persistent NightStage layout, so they
@@ -699,6 +720,36 @@ export function NightPage({
         };
     }, [liveStory, collection, store]);
 
+    // P04 (phone telemetry): the section tree is memoised on what lays it out — the stage
+    // going live, a pour's state or the thumb bar no longer re-render every rail and card
+    const { night: hrefNight, men: hrefMen, women: hrefWomen } = hrefs;
+    const sections = useMemo(
+        () =>
+            children({
+                go,
+                hrefs: { night: hrefNight, men: hrefMen, women: hrefWomen },
+                // the sections lay out for the live scene from the first paint (the canvas
+                // joins when it is ready)
+                live: layoutLive,
+                liveStory: layoutLive && wantsLiveStory,
+                heroRef,
+                storyRef,
+                collectionRef,
+                storyGender,
+                setStoryGender,
+            }),
+        [
+            children,
+            go,
+            hrefNight,
+            hrefMen,
+            hrefWomen,
+            layoutLive,
+            wantsLiveStory,
+            storyGender,
+        ],
+    );
+
     return (
         <>
             {view === 'night' && (
@@ -722,17 +773,7 @@ export function NightPage({
                         : 'inset(0 0 -100vh 0)',
                 }}
             >
-                {children({
-                    go,
-                    hrefs,
-                    live,
-                    liveStory,
-                    heroRef,
-                    storyRef,
-                    collectionRef,
-                    storyGender,
-                    setStoryGender,
-                })}
+                {sections}
             </main>
             {thumbBar && view === 'night' && (
                 <ThumbBar show={heroGone} go={go} hrefs={hrefs} />

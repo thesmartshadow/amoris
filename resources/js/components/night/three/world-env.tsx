@@ -11,8 +11,7 @@ import type {
     Texture,
     WebGLRenderTarget,
 } from 'three';
-import { whenIdle } from '@/lib/client-only';
-import { perfOn } from '../config';
+import { enqueueIdle, perfOn } from '../config';
 import { tokenColor } from '@/components/signature/three/materials';
 import type { BottleGender } from '@/components/signature/three/materials';
 
@@ -123,7 +122,10 @@ export function useWorldEnvironment(
     portal: React.ReactNode;
 } {
     const gl = useThree((s) => s.gl);
-    const invalidate = useThree((s) => s.invalidate);
+    // read at call time: the capped scheduler replaces invalidate once the scene is warm, and
+    // a dependency on it re-ran the capture (studios rebuilt, the women's bottle re-created
+    // its materials → new programs linked inside the pour; phone telemetry, P04)
+    const get = useThree((s) => s.get);
     const { scene, target, camera } = useMemo(() => {
         const target = new WebGLCubeRenderTarget(256, { type: HalfFloatType });
         const scene = new Scene();
@@ -134,26 +136,38 @@ export function useWorldEnvironment(
 
     const [uv, setUv] = useState<Texture | null>(null);
     useEffect(() => {
-        // children of the portal are mounted in this commit: capture once
-        camera.update(gl, scene);
-        invalidate();
-        // round 4: three pre-filters a cube env map (PMREM) synchronously the first time a
-        // standard material draws with it — a shader compile + 6 face renders inside the
-        // startup frame. Done here on an idle task of its own instead.
+        // P04 (phone telemetry: a 744 ms React task): the six-face capture compiles the
+        // Lightformer shader and renders the studio — never inside the scene's commit. Each
+        // world's capture and each pre-filter is an idle job of its own (enqueueIdle runs
+        // them one after another). Three pre-filters a cube env map (PMREM) synchronously the
+        // first time a standard material draws with it: done here, ahead of that frame.
+        let alive = true;
         let filtered: WebGLRenderTarget | null = null;
-        if (!perfOn('warm')) {
-            return;
+        const isAlive = () => alive;
+        void enqueueIdle(
+            `env-capture-${gender}`,
+            () => {
+                camera.update(gl, scene);
+                get().invalidate();
+            },
+            isAlive,
+        );
+        if (perfOn('warm')) {
+            void enqueueIdle(
+                `env-prefilter-${gender}`,
+                () => {
+                    filtered = pmrem.fromCubemap(target.texture);
+                    setUv(filtered.texture);
+                },
+                isAlive,
+            );
         }
-        const cancel = whenIdle(() => {
-            filtered = pmrem.fromCubemap(target.texture);
-            setUv(filtered.texture);
-        }, 1500);
 
         return () => {
-            cancel();
+            alive = false;
             filtered?.dispose();
         };
-    }, [camera, gl, scene, invalidate, pmrem, target]);
+    }, [camera, gl, scene, get, pmrem, target, gender]);
 
     useEffect(() => () => target.dispose(), [target]);
 

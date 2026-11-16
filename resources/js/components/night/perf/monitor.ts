@@ -18,7 +18,15 @@ export type Stats = {
     long_max: number;
 };
 
-export type SceneStats = Stats & { name: string; ms: number };
+export type SceneStats = Stats & {
+    name: string;
+    ms: number;
+    /** P04: the scene's longest animation frame — script and invoker ('' = none > 50 ms) */
+    top: string;
+};
+
+/** P04: one timed startup step (scene mount stages, env captures, program compiles) */
+export type StartupStep = { name: string; ms: number };
 
 export type Loaf = {
     dur: number;
@@ -30,6 +38,8 @@ export type Loaf = {
 type Acc = {
     name: string;
     start: number;
+    /** the longest long-animation-frame inside this accumulator */
+    top: { dur: number; what: string };
     dts: number[];
     js: number[];
     frames: number;
@@ -76,6 +86,7 @@ function newAcc(name: string): Acc {
     return {
         name,
         start: performance.now(),
+        top: { dur: 0, what: '' },
         dts: [],
         js: [],
         frames: 0,
@@ -83,8 +94,34 @@ function newAcc(name: string): Acc {
     };
 }
 
+export type QualityLog = {
+    /** the rung the night started on (-1 = LOW) */
+    start: number | null;
+    /** the rung now (-1 = LOW) */
+    level: number | null;
+    pinned: boolean;
+    reason: string;
+    steps: {
+        at: number;
+        from: number;
+        to: number;
+        reason: string;
+        ratio: number;
+    }[];
+};
+
 class Monitor {
     tier = 'pending';
+    /** P04: timed startup steps, in order */
+    startup: StartupStep[] = [];
+    /** P04 live quality: start rung, current rung, every step down */
+    quality: QualityLog = {
+        start: null,
+        level: null,
+        pinned: false,
+        reason: '',
+        steps: [],
+    };
     dpr = 0;
     gpu = '';
     readyAt: number | null = null;
@@ -139,6 +176,14 @@ class Monitor {
                     const top = [...(e.scripts ?? [])].sort(
                         (a, b) => b.duration - a.duration,
                     )[0];
+                    const what =
+                        `${(top?.sourceURL ?? '').replace(location.origin, '').replace(/^.*\//, '')} ${top?.invoker ?? ''}`.slice(
+                            0,
+                            120,
+                        );
+                    if (this.scene && e.duration > this.scene.top.dur) {
+                        this.scene.top = { dur: round(e.duration), what };
+                    }
                     this.loafs.push({
                         dur: round(e.duration),
                         blocking: round(e.blockingDuration ?? 0),
@@ -235,7 +280,15 @@ class Monitor {
         }
         const ms = performance.now() - acc.start;
 
-        return { name: acc.name, ms: Math.round(ms), ...summarise(acc) };
+        return {
+            name: acc.name,
+            ms: Math.round(ms),
+            ...summarise(acc),
+            top:
+                acc.top.dur > 50
+                    ? `${acc.top.dur}ms ${acc.top.what}`.slice(0, 120)
+                    : '',
+        };
     }
 
     topLoafs(): Loaf[] {

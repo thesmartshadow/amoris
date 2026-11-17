@@ -46,7 +46,11 @@ export default function Profile({ profile, status }: Props) {
         name: profile.name,
         email: profile.email,
         phone: profile.phone ?? '',
+        current_password: '',
     });
+    // a new email needs the current password (server rule): asked only once the email changes
+    const emailChanging =
+        details.data.email.trim().toLowerCase() !== profile.email;
     const password = useForm({ current_password: '', password: '' });
 
     return (
@@ -67,7 +71,10 @@ export default function Profile({ profile, status }: Props) {
                             e.preventDefault();
                             details.put(updateProfile.url({ locale }), {
                                 preserveScroll: true,
-                                onSuccess: showStatus,
+                                onSuccess: () => {
+                                    details.reset('current_password');
+                                    showStatus();
+                                },
                                 onError: focusFirstInvalid,
                             });
                         }}
@@ -115,6 +122,32 @@ export default function Profile({ profile, status }: Props) {
                                 />
                             )}
                         </Field>
+                        {emailChanging && (
+                            <Field
+                                label={t('store.auth.field.current_password')}
+                                hint={t(
+                                    'store.account.profile.email_password_hint',
+                                )}
+                                error={details.errors.current_password}
+                            >
+                                {(a) => (
+                                    <PasswordInput
+                                        {...a}
+                                        name="current_password"
+                                        autoComplete="current-password"
+                                        enterKeyHint="next"
+                                        required
+                                        value={details.data.current_password}
+                                        onChange={(e) =>
+                                            details.setData(
+                                                'current_password',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                )}
+                            </Field>
+                        )}
                         <Field
                             label={t('store.account.profile.phone')}
                             hint={t('store.account.address.phone_hint')}

@@ -408,5 +408,6 @@
     "store.cart.merged.removed": ":name, :size ml: no longer available, so we removed it",
     "store.cart.merged.close": "Close",
     "store.account.addresses.delete_named": "The address :place will be removed from your account. Your past orders are not affected.",
-    "store.account.addresses.saved_count": "Your saved addresses: :count of :max"
+    "store.account.addresses.saved_count": "Your saved addresses: :count of :max",
+    "store.account.profile.email_password_hint": "To change the email, enter your current password."
 }

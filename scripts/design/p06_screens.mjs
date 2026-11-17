@@ -99,9 +99,7 @@ for (const locale of ['ar', 'en']) {
         // the password toggle shown, on the profile page
         await go(page, `/${locale}/account/profile`);
         await page.locator('input[name=current_password]').fill('example-only');
-        await page
-            .locator('input[name=current_password] + button[aria-pressed]')
-            .click();
+        await page.locator('input[name=current_password] + button').click();
         await shot(page, `profile-password-shown-${tag}`, false);
 
         await context.close();

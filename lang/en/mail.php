@@ -20,4 +20,11 @@ return [
         'button' => 'Choose a new password',
         'note' => 'The link is valid for :minutes minutes. If you did not ask for this, do nothing.',
     ],
+    'email_changed' => [
+        'subject' => 'The email of your account was changed',
+        'heading' => 'Your account email was changed',
+        'line' => 'The email of your account is now :email. Sign-in links and order emails will go there from now on.',
+        'button' => 'Open the store',
+        'note' => 'If you did not make this change, call the store right away using the numbers at the bottom of the site.',
+    ],
 ];

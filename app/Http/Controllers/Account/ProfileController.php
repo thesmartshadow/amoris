@@ -26,7 +26,7 @@ class ProfileController extends Controller
 
     public function update(Request $request, UpdateProfile $update): RedirectResponse
     {
-        $update($this->customer($request), $request->only(['name', 'email', 'phone']));
+        $update($this->customer($request), $request->only(['name', 'email', 'phone', 'current_password']));
 
         return back()->with('status', __('store.account.profile.saved'));
     }

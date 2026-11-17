@@ -72,3 +72,14 @@ test('known, unknown and throttled emails get the same neutral answer (no accoun
     Notification::assertSentToTimes($user, ResetCustomerPassword::class, 1);
     expect($neutral)->toMatch('/\p{Arabic}/u');
 });
+
+test('the reset form answers a known and an unknown email with the same words', function (string $locale) {
+    User::factory()->create(['email' => 'known@example.com']);
+
+    $same = trans('passwords.token', [], $locale);
+
+    $this->post("/{$locale}/reset-password", ['token' => 'fake', 'email' => 'known@example.com', 'password' => 'whatever-123'])
+        ->assertSessionHasErrors(['email' => $same]);
+    $this->post("/{$locale}/reset-password", ['token' => 'fake', 'email' => 'nobody@example.com', 'password' => 'whatever-123'])
+        ->assertSessionHasErrors(['email' => $same]);
+})->with(['ar', 'en']);

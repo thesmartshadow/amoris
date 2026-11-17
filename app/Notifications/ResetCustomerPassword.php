@@ -4,12 +4,14 @@ namespace App\Notifications;
 
 use App\Models\User;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/** "Choose a new password" in the account's language. Queued. */
-final class ResetCustomerPassword extends Notification implements ShouldQueue
+/** "Choose a new password" in the account's language. Queued, encrypted (the token never sits
+ *  readable in Redis or failed_jobs). */
+final class ResetCustomerPassword extends Notification implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 

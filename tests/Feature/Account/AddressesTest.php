@@ -4,6 +4,8 @@ use App\Actions\Account\SaveAddress;
 use App\Models\Address;
 use App\Models\Governorate;
 use App\Models\User;
+use App\Notifications\EmailChangedNotice;
+use Illuminate\Support\Facades\Notification;
 
 function addressInput(array $overrides = []): array
 {
@@ -102,7 +104,7 @@ test('an account keeps at most the address limit', function () {
 });
 
 test('changing the email asks for confirmation again; the password change needs the current one', function () {
-    $this->put('/en/account/profile', ['name' => 'Zainab', 'email' => 'new@example.com', 'phone' => ''])->assertSessionHasNoErrors();
+    $this->put('/en/account/profile', ['name' => 'Zainab', 'email' => 'new@example.com', 'phone' => '', 'current_password' => 'password'])->assertSessionHasNoErrors();
     expect($this->user->fresh())->email->toBe('new@example.com')->email_verified_at->toBeNull();
 
     $this->put('/en/account/password', ['current_password' => 'wrong', 'password' => 'another-password'])->assertSessionHasErrors('current_password');
@@ -122,4 +124,22 @@ test('an address on a governorate the owner later closed can still be edited', f
 
     // but it is not offered to a new address
     $this->post('/ar/account/addresses', addressInput(['governorate_id' => $closing->id]))->assertSessionHasErrors('governorate_id');
+});
+
+test('a new email needs the current password and the previous address is told', function () {
+    Notification::fake();
+    $old = $this->user->email;
+
+    $this->put('/ar/account/profile', ['name' => 'زينب', 'email' => 'taken-over@example.com'])->assertSessionHasErrors('current_password');
+    expect($this->user->fresh()->email)->toBe($old);
+
+    $this->put('/ar/account/profile', ['name' => 'زينب', 'email' => 'mine@example.com', 'current_password' => 'password'])->assertSessionHasNoErrors();
+    expect($this->user->fresh()->email)->toBe('mine@example.com');
+    Notification::assertSentOnDemand(
+        EmailChangedNotice::class,
+        fn ($notification, $channels, $notifiable) => $notifiable->routes['mail'] === $old && $notification->newEmail === 'mine@example.com',
+    );
+
+    // name or phone alone never asks for the password
+    $this->put('/ar/account/profile', ['name' => 'زينب علي', 'email' => 'mine@example.com', 'phone' => ''])->assertSessionHasNoErrors();
 });

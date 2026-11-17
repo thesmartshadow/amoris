@@ -101,6 +101,10 @@ jobs:
             - name: Start app with production SSR
               run: |
                   php artisan migrate --force
+                  # the e2e specs read the demo catalog + home sections (APP_ENV=local from
+                  # .env.example) and the admin demo account (settings → storefront spec)
+                  php artisan db:seed --force
+                  php artisan db:seed --class=AdminDemoSeeder --force
                   php artisan inertia:start-ssr > storage/logs/ssr.log 2>&1 &
                   php artisan serve --host=127.0.0.1 --port=8080 > storage/logs/serve.log 2>&1 &
                   for _ in $(seq 1 30); do curl -sf http://127.0.0.1:8080/up > /dev/null && exit 0; sleep 1; done

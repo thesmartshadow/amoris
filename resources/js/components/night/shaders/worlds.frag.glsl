@@ -20,6 +20,11 @@ uniform float uCollection;  // 1 = a collection page: its header ombré over pap
 uniform float uCollectionMen;
 uniform float uHeader;      // header height, fraction of the viewport
 uniform vec3 uIvory50;
+// P06 step 0: the collection header's colours, tone-mapped back onto their tokens (like the
+// paper) so the canvas meets the DOM chrome (--navy-900) without a step
+uniform vec3 uHeadNavy;
+uniform vec3 uHeadWine950;
+uniform vec3 uHeadWine900;
 uniform float uSeamGrow;    // S1 hand-off: the foil lines grow from the floor up, 0..1
 varying vec2 vUv;
 
@@ -62,8 +67,9 @@ void main() {
 
     // collection: the header is the gender's ombré (62 / 73 / 86 %) fading onto paper
     float yt = 1.0 - y;
-    vec3 top = mix(uWine950, uNavy950, uCollectionMen);
-    vec3 mid = mix(uWine900, uNavy900, uCollectionMen);
+    // men: the field continues the chrome's navy-900 (no darker band under the header)
+    vec3 top = mix(uHeadWine950, uHeadNavy, uCollectionMen);
+    vec3 mid = mix(uHeadWine900, uHeadNavy, uCollectionMen);
     vec3 header = mix(top, mid, smoothstep(0.0, 0.3 * uHeader, yt));
     header = mix(header, uIvory50, smoothstep(0.62 * uHeader, 0.86 * uHeader, yt));
     col = mix(col, header, uCollection);

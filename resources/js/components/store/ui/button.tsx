@@ -26,7 +26,7 @@ export const buttonVariants = cva(
                 variant: 'primary',
                 tone: 'paper',
                 className:
-                    'foil-sheen border border-foil-500 bg-navy-900 text-ivory-50 hover:bg-navy-800',
+                    'foil-sheen border border-foil-500 bg-g-fill text-ivory-50 hover:bg-g-fill-hover',
             },
             {
                 variant: 'primary',

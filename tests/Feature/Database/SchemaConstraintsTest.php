@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\MassAssignmentException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 test('variant stock cannot go below zero even with a raw update', function () {
     $variant = ProductVariant::factory()->create();
@@ -175,4 +176,11 @@ test('a rules snapshot of an unknown version is rejected by the database', funct
 
     expect(fn () => DB::table('orders')->where('id', $order->id)->update(['rules_snapshot' => json_encode(['v' => 2])]))
         ->toThrow(QueryException::class, 'orders_rules_snapshot_v1');
+});
+
+test('customers have no two-factor columns (no customer 2FA; owner MFA is planned for the admin panel)', function () {
+    expect(Schema::getColumnListing('users'))
+        ->not->toContain('two_factor_secret')
+        ->not->toContain('two_factor_recovery_codes')
+        ->not->toContain('two_factor_confirmed_at');
 });

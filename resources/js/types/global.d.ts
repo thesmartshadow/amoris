@@ -14,7 +14,8 @@ declare module '@inertiajs/core' {
             locale: 'ar' | 'en';
             dir: 'rtl' | 'ltr';
             auth: Auth;
-            sidebarOpen: boolean;
+            /** the customer's hearted product ids (empty for guests) */
+            wishlist: number[];
             /** the same page in each locale (path + query kept) */
             alternates: Record<'ar' | 'en', string>;
             /** bottles in the visitor's database cart */

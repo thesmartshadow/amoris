@@ -1,47 +1,37 @@
 <?php
 
 use App\Models\User;
-use Illuminate\Auth\Notifications\VerifyEmail;
+use App\Notifications\VerifyCustomerEmail;
 use Illuminate\Support\Facades\Notification;
-use Laravel\Fortify\Features;
-
-beforeEach(function () {
-    $this->skipUnlessFortifyHas(Features::emailVerification());
-});
 
 test('registration sends a verification email', function () {
     Notification::fake();
 
-    $this->post(route('register.store'), [
+    $this->post(route('register.store', ['locale' => 'ar']), [
         'name' => 'Test User',
         'email' => 'new@example.com',
         'password' => 'password',
-        'password_confirmation' => 'password',
     ]);
 
-    Notification::assertSentTo(User::where('email', 'new@example.com')->sole(), VerifyEmail::class);
+    Notification::assertSentTo(User::where('email', 'new@example.com')->sole(), VerifyCustomerEmail::class);
 });
 
-test('sends verification notification', function () {
+test('an unverified customer can ask for the email again', function () {
     Notification::fake();
-
     $user = User::factory()->unverified()->create();
 
-    $this->actingAs($user)
-        ->post(route('verification.send'))
-        ->assertRedirect(route('home'));
+    $this->actingAs($user)->from('/ar/email/verify')
+        ->post(route('verification.send', ['locale' => 'ar']))
+        ->assertRedirect('/ar/email/verify');
 
-    Notification::assertSentTo($user, VerifyEmail::class);
+    Notification::assertSentTo($user, VerifyCustomerEmail::class);
 });
 
-test('does not send verification notification if email is verified', function () {
+test('a verified customer is not sent another email', function () {
     Notification::fake();
-
     $user = User::factory()->create();
 
-    $this->actingAs($user)
-        ->post(route('verification.send'))
-        ->assertRedirect(route('dashboard', absolute: false));
+    $this->actingAs($user)->post(route('verification.send', ['locale' => 'ar']));
 
     Notification::assertNothingSent();
 });

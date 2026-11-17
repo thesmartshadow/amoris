@@ -199,7 +199,6 @@ export type ProductDetail = {
     sizes: ProductSize[];
     inStock: boolean;
     images: ProductImage[];
-    wishlisted: boolean;
 };
 
 export type Suggestions = {

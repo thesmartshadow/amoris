@@ -5,6 +5,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -14,7 +15,19 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        $middleware->encryptCookies(except: ['appearance']);
+
+        // Customers (guard web) sign in under the page's locale; a signed-in customer on a guest
+        // page (login, register) goes to their account. The admin panel has its own (Filament).
+        $locale = fn (Request $request): string => in_array($request->segment(1), config('app.supported_locales'), true)
+            ? (string) $request->segment(1)
+            : app()->getLocale();
+        $middleware->redirectGuestsTo(fn (Request $request) => route('login', ['locale' => $locale($request)]));
+        $middleware->redirectUsersTo(fn (Request $request) => route('store.account', ['locale' => $locale($request)]));
+
+        // a password change signs the customer's other sessions out (UpdatePassword →
+        // logoutOtherDevices compares the session's password hash on every request)
+        $middleware->authenticateSessions();
 
         $middleware->web(append: [
             HandleAppearance::class,
@@ -25,6 +38,25 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // A rate-limited storefront form (sign in, register, reset, account edits) stays on the
+        // page: the limit is said next to the field, in the page's language, instead of the
+        // 429 page replacing what was typed. Page loads and the admin keep the 429 response.
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
+            if (! $request->header('X-Inertia') || $request->isMethodSafe() || $request->is('admin', 'admin/*', 'livewire*')) {
+                return null;
+            }
+
+            // the field the form shows its message on: the email on auth forms, the cart line's own
+            // error on add-to-cart, else the first submitted field
+            $field = match (true) {
+                $request->has('email') => 'email',
+                $request->routeIs('store.cart.add') => 'cart',
+                default => array_key_first($request->except(['_token', '_method'])) ?? 'throttle',
+            };
+
+            return back()->withErrors([$field => __('auth.throttle', ['seconds' => (int) ($e->getHeaders()['Retry-After'] ?? 60)])]);
+        });
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

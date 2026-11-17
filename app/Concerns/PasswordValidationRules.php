@@ -2,28 +2,37 @@
 
 namespace App\Concerns;
 
+use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rules\Password;
 
+/**
+ * Customer passwords (P06): sensible, not hostile — at least 8 characters, and in production
+ * not a password known from public breaches. No composition rules and no confirmation field
+ * (the forms offer "show password" instead). Admin passwords keep Password::defaults().
+ */
 trait PasswordValidationRules
 {
     /**
-     * Get the validation rules used to validate passwords.
-     *
-     * @return array<int, Password|ValidationRule|array<mixed>|string>
+     * @return array<int, Rule|ValidationRule|array<mixed>|string>
      */
     protected function passwordRules(): array
     {
-        return ['required', 'string', Password::default(), 'confirmed'];
+        return ['required', 'string', 'max:255', self::customerPassword()];
     }
 
     /**
-     * Get the validation rules used to validate the current password.
-     *
-     * @return array<int, Password|ValidationRule|array<mixed>|string>
+     * @return array<int, ValidationRule|array<mixed>|string>
      */
     protected function currentPasswordRules(): array
     {
-        return ['required', 'string', 'current_password'];
+        return ['required', 'string', 'current_password:web'];
+    }
+
+    public static function customerPassword(): Password
+    {
+        $rule = Password::min(8);
+
+        return app()->isProduction() ? $rule->uncompromised() : $rule;
     }
 }

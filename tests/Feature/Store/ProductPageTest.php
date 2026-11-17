@@ -124,8 +124,11 @@ test('the heart knows the signed-in customer\'s own wishlist', function () {
     $item->user_id = $other->id;
     $item->save();
 
-    $this->actingAs($user)->get('/en/products/loved')->assertInertia(fn (Assert $page) => $page->where('product.wishlisted', false));
-    $this->actingAs($other)->get('/en/products/loved')->assertInertia(fn (Assert $page) => $page->where('product.wishlisted', true));
+    // one shared list of the customer's hearted product ids (cards and the product page read it)
+    $this->actingAs($user)->get('/en/products/loved')->assertInertia(fn (Assert $page) => $page->where('wishlist', []));
+    $this->actingAs($other)->get('/en/products/loved')->assertInertia(fn (Assert $page) => $page->where('wishlist', [$product->id]));
+    $this->post('/en/logout');
+    $this->get('/en/products/loved')->assertInertia(fn (Assert $page) => $page->where('wishlist', []));
 });
 
 test('similar: a fragrance family entered only in Arabic still matches', function () {

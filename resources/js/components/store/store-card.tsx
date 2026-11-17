@@ -3,7 +3,7 @@
 // choose-size bar revealed on hover/focus (always shown on touch), and the bottle keeping its
 // view-transition-name into the product page. No fake commerce: until the cart (P07) and the
 // wishlist (P06) exist, the bar opens the product page and the heart goes to sign-in.
-import { Link, usePage } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { HeartIcon } from 'lucide-react';
 import { useRef } from 'react';
 import { MonogramFramed } from '@/components/brand/logo';
@@ -15,8 +15,8 @@ import { PriceBlock } from '@/components/store/price-block';
 import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
 import { useMotionSafe } from '@/lib/motion/experience';
+import { useWishlistHeart } from '@/components/store/wishlist-heart';
 import { cn } from '@/lib/utils';
-import { signIn } from '@/routes/store/wishlist';
 import type { Gender, StoreCard as Card } from '@/types/store';
 
 /** no Arabic letters: the brand prints in Latin caps (shared with the product page) */
@@ -58,19 +58,24 @@ export function shownSize(product: Card): Card['sizes'][number] | null {
         : product.sizes.reduce((a, b) => (b.price < a.price ? b : a));
 }
 
+const heartClass =
+    'absolute end-1 top-1 z-10 grid size-11 place-items-center text-ivory-50 outline-none hover:text-foil-300 focus-visible:outline focus-visible:outline-1 focus-visible:outline-foil-500';
+
 export function StoreCard({
     product,
     wide = false,
     eager = false,
+    reloadOnHeart,
 }: {
     product: Card;
     /** a rail's first card: two columns wide with the siblings' frame height and bottle scale */
     wide?: boolean;
     eager?: boolean;
+    /** props to reload with the wishlist after a toggle (the wishlist page drops the card) */
+    reloadOnHeart?: string[];
 }) {
     const t = useT();
     const format = useFormat();
-    const { auth, locale } = usePage().props;
     const { reduced } = useMotionSafe();
     const morph = useRef<HTMLDivElement>(null);
     const shown = shownSize(product);
@@ -78,12 +83,8 @@ export function StoreCard({
     const sizes = product.sizes
         .map((s) => format.number(s.ml))
         .join(format.digits === 'arabic_indic' ? '، ' : ' · ');
-    // a guest signs in and comes back to this page; a customer's heart opens the product
-    // (the per-card toggle and the wishlist page come with the accounts, P06)
-    const { url } = usePage();
-    const heart = auth.user
-        ? product.href
-        : signIn.url({ locale }, { query: { return: url } });
+    // a guest signs in and comes back to this page; a customer's heart toggles in place
+    const heart = useWishlistHeart(product);
     const bottle = cn(
         'relative h-full w-auto',
         !product.inStock && 'opacity-55',
@@ -172,19 +173,36 @@ export function StoreCard({
                             className="absolute start-3 top-3 z-10 h-7 w-auto text-foil-500"
                         />
                     )}
-                    <Link
-                        href={heart}
-                        // until the wishlist exists (P06) a guest is asked to sign in: say so
-                        aria-label={t(
-                            auth.user
-                                ? 'store.card.wishlist_add'
-                                : 'store.card.wishlist_sign_in',
-                            { name: product.name },
-                        )}
-                        className="absolute end-1 top-1 z-10 grid size-11 place-items-center text-ivory-50 outline-none hover:text-foil-300 focus-visible:outline focus-visible:outline-1 focus-visible:outline-foil-500"
-                    >
-                        <HeartIcon className="size-5" />
-                    </Link>
+                    {heart.signedIn ? (
+                        <button
+                            type="button"
+                            aria-label={t(
+                                heart.wished
+                                    ? 'store.card.wishlist_remove'
+                                    : 'store.card.wishlist_add',
+                                { name: product.name },
+                            )}
+                            onClick={() => heart.toggle(reloadOnHeart)}
+                            className={heartClass}
+                        >
+                            <HeartIcon
+                                className={cn(
+                                    'size-5',
+                                    heart.wished && 'fill-current',
+                                )}
+                            />
+                        </button>
+                    ) : (
+                        <Link
+                            href={heart.signInHref}
+                            aria-label={t('store.card.wishlist_sign_in', {
+                                name: product.name,
+                            })}
+                            className={heartClass}
+                        >
+                            <HeartIcon className="size-5" />
+                        </Link>
+                    )}
                 </div>
                 {product.inStock && shown ? (
                     <Link
@@ -197,7 +215,7 @@ export function StoreCard({
                         // destination): the bar is for pointers and touch
                         tabIndex={-1}
                         aria-hidden
-                        className="absolute inset-x-0 bottom-0 z-10 grid min-h-11 translate-y-full place-items-center border-t border-foil-500 bg-navy-900 px-3 text-sm text-ivory-50 transition-transform duration-(--dur-2) ease-out outline-none group-focus-within:translate-y-0 group-hover:translate-y-0 hover:bg-navy-800 focus-visible:translate-y-0 focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-foil-500 motion-reduce:transition-none [@media(hover:none)]:static [@media(hover:none)]:translate-y-0"
+                        className="absolute inset-x-0 bottom-0 z-10 grid min-h-11 translate-y-full place-items-center border-t border-foil-500 bg-g-fill px-3 text-sm text-ivory-50 transition-transform duration-(--dur-2) ease-out outline-none group-focus-within:translate-y-0 group-hover:translate-y-0 hover:bg-g-fill-hover focus-visible:translate-y-0 focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-foil-500 motion-reduce:transition-none [@media(hover:none)]:static [@media(hover:none)]:translate-y-0"
                     >
                         {t('store.card.choose_size')}
                     </Link>
@@ -253,10 +271,12 @@ export function StoreCard({
                     />
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-2">
+                    {/* P06 step 0 (owner): "sold out" is seen once per card — in the bar,
+                        which is aria-hidden, so here it stays for screen readers only */}
                     <span
                         className={cn(
                             'text-sm whitespace-nowrap',
-                            product.inStock ? 'text-ink-600' : 'text-wine-900',
+                            product.inStock ? 'text-ink-600' : 'sr-only',
                         )}
                     >
                         {t(

@@ -4,7 +4,7 @@
 // server), add to cart (the server validates and prices; nothing but the size and quantity is
 // sent), the wishlist heart, and on phones a sticky bar in the thumb zone while the main button
 // is off screen. P08 hooks its flight animation on the `amoris:cart-added` event.
-import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { HeartIcon, MinusIcon, PlusIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useShowAddedToast } from '@/components/store/cart-feedback';
@@ -15,7 +15,7 @@ import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { add } from '@/routes/store/cart';
-import { signIn, toggle } from '@/routes/store/wishlist';
+import { useWishlistHeart } from '@/components/store/wishlist-heart';
 import type { ProductDetail } from '@/types/store';
 
 export const CART_ADDED_EVENT = 'amoris:cart-added';
@@ -24,7 +24,7 @@ export function ProductBuy({ product }: { product: ProductDetail }) {
     const t = useT();
     const format = useFormat();
     const page = usePage();
-    const { locale, auth } = page.props;
+    const { locale } = page.props;
     const first =
         product.sizes.find((s) => s.inStock) ?? product.sizes[0] ?? null;
     const [ml, setMl] = useState(first?.ml ?? 0);
@@ -94,7 +94,6 @@ export function ProductBuy({ product }: { product: ProductDetail }) {
             },
         });
     };
-    const here = page.url;
 
     return (
         <div className="grid gap-6">
@@ -186,11 +185,7 @@ export function ProductBuy({ product }: { product: ProductDetail }) {
                             ? t('store.product.adding')
                             : t('store.product.add_to_cart')}
                     </Button>
-                    <Wishlist
-                        product={product}
-                        signedIn={!!auth.user}
-                        here={here}
-                    />
+                    <Wishlist product={product} />
                 </div>
                 {canBuy && max > 1 && (
                     <p className="text-sm text-ink-600">
@@ -243,25 +238,17 @@ export function ProductBuy({ product }: { product: ProductDetail }) {
     );
 }
 
-function Wishlist({
-    product,
-    signedIn,
-    here,
-}: {
-    product: ProductDetail;
-    signedIn: boolean;
-    here: string;
-}) {
+function Wishlist({ product }: { product: ProductDetail }) {
     const t = useT();
-    const { locale } = usePage().props;
+    const heart = useWishlistHeart(product);
     const cls =
         'grid min-h-12 w-12 shrink-0 place-items-center border border-ink-600 outline-none hover:border-foil-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-foil-ink';
 
-    if (!signedIn) {
+    if (!heart.signedIn) {
         // a guest signs in, then comes back to this very page (server-checked path)
         return (
             <Link
-                href={signIn.url({ locale }, { query: { return: here } })}
+                href={heart.signInHref}
                 aria-label={t('store.product.wishlist_sign_in')}
                 className={cls}
             >
@@ -273,25 +260,18 @@ function Wishlist({
     return (
         <button
             type="button"
-            aria-pressed={product.wishlisted}
             aria-label={t(
-                product.wishlisted
+                heart.wished
                     ? 'store.product.wishlist_remove'
                     : 'store.product.wishlist_add',
             )}
-            onClick={() =>
-                router.post(
-                    toggle.url({ locale, product: product.slug }),
-                    {},
-                    { preserveScroll: true, only: ['product'] },
-                )
-            }
+            onClick={() => heart.toggle()}
             className={cls}
         >
             <HeartIcon
                 className={cn(
                     'size-5',
-                    product.wishlisted && 'fill-wine-900 text-wine-900',
+                    heart.wished && 'fill-wine-900 text-wine-900',
                 )}
             />
         </button>

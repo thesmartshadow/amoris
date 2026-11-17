@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Store;
 
+use App\Domain\Storefront\ReturnPath;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,20 +17,15 @@ class WishlistSignIn extends Controller
     {
         $back = $request->query('return');
         $locale = app()->getLocale();
-        $safe = is_string($back) && strlen($back) <= 500 && self::isStorePath($back);
+        $safe = is_string($back) && ReturnPath::isStorePath($back);
 
         redirect()->setIntendedUrl(url($safe ? $back : "/{$locale}"));
 
-        return redirect()->route('login');
+        return redirect()->route('login', ['locale' => $locale]);
     }
 
     public static function isStorePath(string $path): bool
     {
-        return preg_match('#^/(ar|en)(/[A-Za-z0-9\-._~%]+)*/?(\?[A-Za-z0-9\-._~%&=,+]*)?$#', $path) === 1
-            && ! str_contains($path, '//')
-            && ! str_contains(strtolower(rawurldecode($path)), '//')
-            && ! str_contains($path, '\\')
-            // no dot segments: `/ar/../admin` would resolve outside the storefront
-            && preg_match('#(^|/)\.{1,2}(/|\?|$)#', rawurldecode(explode('?', $path, 2)[0])) !== 1;
+        return ReturnPath::isStorePath($path);
     }
 }

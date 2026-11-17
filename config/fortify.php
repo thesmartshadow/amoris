@@ -73,7 +73,8 @@ return [
     |
     */
 
-    'home' => '/dashboard',
+    // unused: the app's Login/Register responses send customers to the intended page or the account
+    'home' => '/',
 
     /*
     |--------------------------------------------------------------------------
@@ -116,6 +117,7 @@ return [
 
     'limiters' => [
         'login' => 'login',
+        'verification' => '6,1',
     ],
 
     /*

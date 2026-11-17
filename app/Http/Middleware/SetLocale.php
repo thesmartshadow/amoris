@@ -28,6 +28,9 @@ class SetLocale
         if (is_string($locale)) {
             App::setLocale($locale);
             URL::defaults(['locale' => $locale]);
+            // Fortify's own fallback redirects (e.g. a verified customer asking for another
+            // verification link) land on the account in this language, not on `/`
+            config(['fortify.home' => '/'.$locale.'/account']);
             $route->forgetParameter('locale');
             StoreShell::share();
         }

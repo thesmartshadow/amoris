@@ -204,6 +204,14 @@
     --color-g-field: var(--g-field);
     --color-g-line: var(--g-line);
     --color-g-tint: var(--g-tint);
+    /* P06 step 0 (owner): primary fills follow the product's gender field; navy outside a
+       gender scope. Hover lifts the same hue toward paper instead of switching to navy. */
+    --color-g-fill: var(--g-field, var(--navy-900));
+    --color-g-fill-hover: color-mix(
+        in oklch,
+        var(--g-field, var(--navy-900)) 86%,
+        var(--ivory-50)
+    );
     --color-line-on-field: var(--line-on-field);
 }
 @theme {

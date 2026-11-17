@@ -151,7 +151,8 @@ function restFraming(width: number, height: number, rtl: boolean): Rest {
     const needH = phone ? 6.3 : 4.05;
     const needW = phone ? 2.92 : 5.2;
     const dist = Math.max(needH / (2 * t), needW / (2 * t * aspect));
-    const collDist = (phone ? 7.5 : 5.5) / (2 * t);
+    // phones (P06 step 0): the header is 38 svh, so the shot widens to keep the bottle inside it
+    const collDist = (phone ? 10 : 5.5) / (2 * t);
     // top-down height over the stamp so it matches the S0 monogram: min(28vh, 40vw)
     // (the same box as the 2D monogram: its width is ≤ 40vw, so its height ≤ 40vw × vbH/vbW)
     const frac = Math.min(0.28 * height, 0.4 * width * MONO_RATIO) / height;
@@ -168,9 +169,9 @@ function restFraming(width: number, height: number, rtl: boolean): Rest {
         width: 2 * dist * t * aspect,
         collPos: new Vector3(0, 0.9, collDist),
         // phones (critic r4d D6): look lower, so the whole bottle — its thick clear base
-        // included — stands inside the 55 svh header instead of being cut by the paper
-        collTarget: new Vector3(0, phone ? -0.45 : 0.6, 0),
-        // phones (round 4, critic r4 D7): the bottle stays in the 55 svh header, at the end
+        // included — stands inside the 38 svh header instead of being cut by the paper
+        collTarget: new Vector3(0, phone ? -1.45 : 0.6, 0),
+        // phones (round 4, critic r4 D7; P06: 38 svh): the bottle stays in the header, at the end
         // side beside the title (the pour's shared object survives the page change)
         collX:
             (rtl ? -1 : 1) *
@@ -204,6 +205,15 @@ function useWorldsBackdrop(store: NightStore) {
                     // the paper under a collection header: tone-mapped back onto the token
                     uIvory50: {
                         value: inverseNeutral(tokenColor('--ivory-50')),
+                    },
+                    uHeadNavy: {
+                        value: inverseNeutral(tokenColor('--navy-900')),
+                    },
+                    uHeadWine950: {
+                        value: inverseNeutral(tokenColor('--wine-950')),
+                    },
+                    uHeadWine900: {
+                        value: inverseNeutral(tokenColor('--wine-900')),
                     },
                     uNavy950: { value: tokenColor('--navy-950') },
                     uNavy900: { value: tokenColor('--navy-900') },

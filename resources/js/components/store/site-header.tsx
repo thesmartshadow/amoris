@@ -24,10 +24,10 @@ import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-// the sign-in page only (importing @/routes would pull every route definition into the store);
-// a signed-in visitor is sent on from /login (P06 builds the account pages)
-import { create as login } from '@/actions/Laravel/Fortify/Http/Controllers/AuthenticatedSessionController';
+// sign-out only (importing @/routes would pull every route definition into the store)
+import { destroy as logout } from '@/actions/Laravel/Fortify/Http/Controllers/AuthenticatedSessionController';
 import {
+    account,
     brands,
     cart,
     collection,
@@ -107,7 +107,8 @@ function useScrolled(): boolean {
 function MobileMenu() {
     const t = useT();
     const nav = useNav();
-    const { locale, alternates } = usePage().props;
+    const { locale, alternates, auth } = usePage().props;
+    const signedIn = auth.user !== null;
     const other = locale === 'ar' ? 'en' : 'ar';
     const [open, setOpen] = useState(false);
     const row =
@@ -159,7 +160,11 @@ function MobileMenu() {
                             </Link>
                         </li>
                         <li>
-                            <Link href={login.url()} className={row}>
+                            {/* a guest is sent to sign in and comes back to the account */}
+                            <Link
+                                href={account.url({ locale })}
+                                className={row}
+                            >
                                 {t('store.header.account')}
                             </Link>
                         </li>
@@ -171,6 +176,18 @@ function MobileMenu() {
                                 {t('store.header.wishlist')}
                             </Link>
                         </li>
+                        {signedIn && (
+                            <li>
+                                <Link
+                                    href={logout.url({ locale })}
+                                    method="post"
+                                    as="button"
+                                    className={cn(row, 'w-full text-start')}
+                                >
+                                    {t('store.auth.signout')}
+                                </Link>
+                            </li>
+                        )}
                         <li>
                             <a
                                 href={alternates?.[other] ?? `/${other}`}
@@ -297,7 +314,7 @@ export function SiteHeader({
                 <span className="hidden lg:contents">
                     <IconAction
                         label={t('store.header.account')}
-                        href={login.url()}
+                        href={account.url({ locale })}
                     >
                         <UserIcon className="size-5" />
                     </IconAction>

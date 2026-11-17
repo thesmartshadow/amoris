@@ -12,13 +12,14 @@ import {
     UserIcon,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { Monogram, Wordmark } from '@/components/brand/logo';
 import {
     Overlay,
     OverlayTrigger,
     SheetContent,
 } from '@/components/store/ui/overlay';
+import { openSearch } from '@/components/store/search/search-events';
 import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/i18n';
@@ -44,10 +45,13 @@ function IconAction({
     href,
     children,
     cartTarget = false,
+    onClick,
 }: {
     label: string;
     href: string;
     children: ReactNode;
+    /** with JavaScript the search button opens the overlay instead of the page */
+    onClick?: (e: MouseEvent<Element>) => void;
     /** the add-to-cart flight lands here (P01c / P07) */
     cartTarget?: boolean;
 }) {
@@ -55,6 +59,7 @@ function IconAction({
         <Link
             href={href}
             aria-label={label}
+            onClick={onClick}
             data-cart-target={cartTarget ? '' : undefined}
             className={cn(
                 'relative grid min-h-11 min-w-11 place-items-center px-1 text-ivory-50 hover:text-foil-500',
@@ -142,7 +147,14 @@ function MobileMenu() {
                             </li>
                         ))}
                         <li>
-                            <Link href={search.url({ locale })} className={row}>
+                            <Link
+                                href={search.url({ locale })}
+                                className={row}
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    openSearch();
+                                }}
+                            >
                                 {t('store.header.search')}
                             </Link>
                         </li>
@@ -254,6 +266,10 @@ export function SiteHeader({
                 <IconAction
                     label={t('store.header.search')}
                     href={search.url({ locale })}
+                    onClick={(e) => {
+                        e.preventDefault();
+                        openSearch();
+                    }}
                 >
                     <SearchIcon className="size-5" />
                 </IconAction>

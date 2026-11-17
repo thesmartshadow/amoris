@@ -113,6 +113,8 @@ test.describe('phone', () => {
     }) => {
         await page.goto('/ar');
         await expect(page.locator('[data-cart-target]')).toHaveCount(1);
+        // P05: the JS starts after the first paint; tap once the page is interactive
+        await page.waitForLoadState('networkidle');
         await page.getByRole('button', { name: 'القائمة' }).click();
         const sheet = page.getByRole('dialog', { name: 'القائمة' });
         for (const name of ['رجالي', 'نسائي', 'للجنسين', 'بحث', 'English']) {

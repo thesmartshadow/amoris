@@ -8,13 +8,14 @@ import type { PointerEvent, Ref } from 'react';
 import { useRef } from 'react';
 import type { NightStore } from '@/components/night/store';
 import type { BottleGender } from '@/components/signature/three/materials';
-import { StoreCard } from '@/components/store/store-card';
+import { ListingBody } from '@/components/store/listing/listing-body';
 import { useIsClient } from '@/lib/client-only';
 import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type {
     CollectionSection,
+    ListingProps,
     StoreCard as Card,
     StorySection,
 } from '@/types/store';
@@ -67,17 +68,18 @@ function World({
                 gender === 'women' && 'items-end max-lg:justify-items-end',
             )}
         >
-            <h2
-                // the pour back to the night focuses this heading
-                tabIndex={-1}
+            {/* the two lines are one sentence: read once, by the hero's h2 (owner, P05) */}
+            <p
+                aria-hidden
+                data-display-heading=""
                 className={cn(
-                    'w-max max-w-[min(15rem,30vw)] font-display text-[clamp(1.25rem,2.8vw,2.5rem)] leading-[1.3] font-medium text-balance text-ivory-50 outline-none max-lg:row-start-2 max-lg:max-w-[40vw] max-lg:self-start [@media(max-height:31rem)]:max-w-[28vw]',
+                    'w-max max-w-[min(15rem,30vw)] font-display text-[clamp(1.25rem,2.8vw,2.5rem)] leading-[1.3] font-medium text-balance text-ivory-50 max-lg:row-start-2 max-lg:max-w-[40vw] max-lg:self-start [@media(max-height:31rem)]:max-w-[28vw]',
                     // each world's text aligns to its outer edge, so the two columns mirror
                     gender === 'women' ? 'text-end' : 'text-start',
                 )}
             >
                 <Words text={t(`store.night.${gender}.title`)} />
-            </h2>
+            </p>
             <a
                 data-night-cue=""
                 href={context.hrefs[gender]}
@@ -175,6 +177,11 @@ export function NightHero({ context }: { context: NightPageContext }) {
             <h1 id="night-hero-title" className="sr-only">
                 {t('store.hero.heading')}
             </h1>
+            {/* the two worlds' headline as ONE heading (owner, P05): screen readers hear one
+                sentence; the visible lines below are its picture. The pour back focuses it. */}
+            <h2 id="night-worlds-title" tabIndex={-1} className="sr-only">
+                {`${t('store.night.men.title')} ${t('store.night.women.title')}`}
+            </h2>
             <World gender="men" store={store} context={context} />
             <World gender="women" store={store} context={context} />
             <p
@@ -588,11 +595,12 @@ export function CollectionScene({
  *  it); paper below. Shop surface: calm motion only. */
 export function CollectionPageBody({
     gender,
-    products,
+    listing,
     context,
 }: {
     gender: BottleGender | 'unisex';
-    products: Card[];
+    /** P05: the collection is a full listing (filters, sort, load more) */
+    listing: ListingProps;
     context: NightPageContext | null;
 }) {
     const t = useT();
@@ -618,8 +626,8 @@ export function CollectionPageBody({
                         src={`/images/amoris/bottle-${gender}-front-640.avif`}
                         alt=""
                         width={640}
-                        height={1280}
-                        className="pointer-events-none absolute end-[8vw] bottom-[24svh] h-[46svh] w-auto max-lg:hidden"
+                        height={1560}
+                        className="pointer-events-none absolute end-[8vw] bottom-[24svh] h-[46svh] w-auto max-lg:end-[5vw] max-lg:bottom-[12svh] max-lg:h-[32svh]"
                     />
                 )}
                 {context && (
@@ -646,28 +654,9 @@ export function CollectionPageBody({
                     <TitleWords text={t(`store.night.${gender}.collection`)} />
                 </h1>
             </header>
-            <section
-                aria-labelledby="collection-products"
-                className="relative bg-ivory-50 px-4 pt-6 pb-24 text-ink-900 lg:px-12"
-            >
-                {/* h1 → h2 → card h3 (no skipped level) */}
-                <h2 id="collection-products" className="sr-only">
-                    {t('store.collection.products')}
-                </h2>
-                {products.length === 0 ? (
-                    <p className="mx-auto max-w-[1360px] py-16 text-base text-ink-600">
-                        {t('store.collection.empty')}
-                    </p>
-                ) : (
-                    <ul className="mx-auto grid max-w-[1360px] grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4 lg:gap-x-6">
-                        {products.map((p, i) => (
-                            <li key={p.id}>
-                                <StoreCard product={p} eager={i < 2} />
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </section>
+            <div className="relative bg-ivory-50 px-4 pt-6 pb-24 lg:px-12">
+                <ListingBody {...listing} headingId="collection-products" />
+            </div>
         </div>
     );
 }

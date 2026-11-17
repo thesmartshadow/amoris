@@ -3,6 +3,9 @@
 use App\Domain\Auth\AdminPermission;
 use App\Enums\AdminRole;
 use App\Models\Admin;
+use App\Models\Brand;
+use App\Models\Product;
+use App\Models\ProductVariant;
 use Tests\TestCase;
 
 /*
@@ -63,4 +66,22 @@ function staffWith(AdminPermission ...$extra): Admin
     $staff->givePermissionTo(array_map(fn (AdminPermission $permission) => $permission->value, $extra));
 
     return $staff->fresh() ?? $staff;
+}
+
+/**
+ * A product on sale with one size per entry: [size_ml => [price, stock]] (stock 0 = sold out).
+ *
+ * @param  array<string, mixed>  $attributes
+ * @param  array<int, array{0: int, 1: int}>  $sizes
+ */
+function perfume(array $attributes = [], array $sizes = [50 => [50_000, 5]], ?Brand $brand = null): Product
+{
+    $product = Product::factory()->for($brand ?? Brand::factory())->create($attributes);
+
+    foreach ($sizes as $ml => [$price, $stock]) {
+        $variant = ProductVariant::factory()->for($product);
+        ($stock > 0 ? $variant->withStock($stock) : $variant)->create(['size_ml' => $ml, 'price' => $price]);
+    }
+
+    return $product->refresh();
 }

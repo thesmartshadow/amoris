@@ -189,9 +189,9 @@ test('the collection page lists the gender with the house line first', function 
     $this->get('/ar/collections/men')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('store/collection')
         ->where('gender', 'men')
-        ->has('products', 2)
-        ->where('products.0.id', $amoris->id)
-        ->where('products.1.id', $other->id));
+        ->has('products.data', 2)
+        ->where('products.data.0.id', $amoris->id)
+        ->where('products.data.1.id', $other->id));
 
     $this->get('/ar/collections/kids')->assertNotFound();
 });

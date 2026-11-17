@@ -20,6 +20,7 @@ class ProductObserver
 
         if (! $product->exists || $product->isDirty(self::INDEXED)) {
             $product->search_text = $this->indexer->textFor($product);
+            $product->search_names = $this->indexer->namesFor($product);
         }
     }
 }

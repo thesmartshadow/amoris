@@ -9,7 +9,9 @@ use App\Models\ProductVariant;
 
 /**
  * Builds `products.search_text`: brand + product names in both languages, fragrance family,
- * notes and SKUs, normalized with ArabicNormalizer (the query is normalized the same way).
+ * notes, SKUs and sizes ("100ml 100 مل"), normalized with ArabicNormalizer (the query is
+ * normalized the same way); and `products.search_names`: the brand and product names alone,
+ * " | "-separated, for exact/prefix ranking.
  */
 final class ProductSearchIndexer
 {
@@ -30,10 +32,31 @@ final class ProductSearchIndexer
         }
 
         if ($product->exists) {
-            $parts = [...$parts, ...ProductVariant::query()->where('product_id', $product->id)->orderBy('id')->pluck('sku')->all()];
+            $variants = ProductVariant::query()->where('product_id', $product->id)->orderBy('id')->get(['sku', 'size_ml']);
+            $parts = [...$parts, ...$variants->pluck('sku')->all()];
+
+            foreach ($variants->pluck('size_ml')->unique() as $ml) {
+                $parts = [...$parts, "{$ml}ml", "{$ml} مل"];
+            }
         }
 
         return ArabicNormalizer::normalize(implode(' ', array_filter($parts, 'is_string')));
+    }
+
+    public function namesFor(Product $product): string
+    {
+        $brand = Brand::query()->find($product->brand_id);
+        $names = [
+            ...array_values($brand?->getTranslations('name') ?? []),
+            ...array_values($product->getTranslations('name')),
+        ];
+
+        $names = array_unique(array_filter(array_map(
+            fn (mixed $name): string => is_string($name) ? str_replace('|', ' ', ArabicNormalizer::normalize($name)) : '',
+            $names,
+        )));
+
+        return implode(' | ', $names);
     }
 
     public function reindex(int $productId): void
@@ -41,7 +64,10 @@ final class ProductSearchIndexer
         $product = Product::query()->find($productId);
 
         if ($product !== null) {
-            Product::query()->whereKey($productId)->update(['search_text' => $this->textFor($product)]);
+            Product::query()->whereKey($productId)->update([
+                'search_text' => $this->textFor($product),
+                'search_names' => $this->namesFor($product),
+            ]);
         }
     }
 

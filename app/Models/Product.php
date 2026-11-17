@@ -44,6 +44,7 @@ use Spatie\Translatable\HasTranslations;
  * @property int|null $price_from
  * @property bool $in_stock
  * @property string $search_text
+ * @property string $search_names
  * @property array<string, string>|null $seo_title
  * @property array<string, string>|null $seo_description
  * @property CarbonImmutable|null $created_at

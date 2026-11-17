@@ -1,11 +1,20 @@
 <?php
 
 use App\Domain\Storefront\StoreShell;
+use App\Http\Controllers\Store\AddCartItem;
+use App\Http\Controllers\Store\CountListing;
 use App\Http\Controllers\Store\NotYetAvailable;
 use App\Http\Controllers\Store\RedirectToDefaultLocale;
+use App\Http\Controllers\Store\SearchSuggestions;
+use App\Http\Controllers\Store\ShowBrands;
 use App\Http\Controllers\Store\ShowCollection;
 use App\Http\Controllers\Store\ShowHome;
+use App\Http\Controllers\Store\ShowListing;
 use App\Http\Controllers\Store\ShowPolicy;
+use App\Http\Controllers\Store\ShowProduct;
+use App\Http\Controllers\Store\ShowSearch;
+use App\Http\Controllers\Store\WishlistSignIn;
+use App\Http\Controllers\Store\WishlistToggle;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -18,18 +27,28 @@ Route::prefix('{locale}')
     ->name('store.')
     ->group(function () {
         Route::get('/', ShowHome::class)->name('home');
-        // The pour's landing page (P01d); P05 adds filters, sort and pagination to this route.
+        // The pour's landing page (P01d) + the listing's filters, sort and pagination (P05).
         Route::get('collections/{gender}', ShowCollection::class)->whereIn('gender', ['men', 'women', 'unisex'])->name('collection');
         Route::get('policies/{policy}', ShowPolicy::class)->whereIn('policy', StoreShell::POLICIES)->name('policy');
 
-        // Named now so every storefront link is a route; pages arrive in P05 (product, search,
-        // brand, category), P06 (wishlist) and P07 (cart).
-        Route::get('products/{product}', NotYetAvailable::class)->where('product', '[a-z0-9-]+')->name('product');
-        Route::get('search', NotYetAvailable::class)->name('search');
-        Route::get('brands', NotYetAvailable::class)->name('brands');
-        Route::get('offers', NotYetAvailable::class)->name('offers');
-        Route::get('brands/{brand}', NotYetAvailable::class)->where('brand', '[a-z0-9-]+')->name('brand');
-        Route::get('categories/{category}', NotYetAvailable::class)->where('category', '[a-z0-9-]+')->name('category');
+        // Catalog (P05)
+        Route::get('products', [ShowListing::class, 'all'])->name('products');
+        Route::get('products/{product}', ShowProduct::class)->where('product', '[a-z0-9-]+')->name('product');
+        Route::get('offers', [ShowListing::class, 'offers'])->name('offers');
+        Route::get('brands', ShowBrands::class)->name('brands');
+        Route::get('brands/{brand}', [ShowListing::class, 'brand'])->where('brand', '[a-z0-9-]+')->name('brand');
+        Route::get('categories/{category}', [ShowListing::class, 'category'])->where('category', '[a-z0-9-]+')->name('category');
+        Route::get('search', ShowSearch::class)->name('search');
+        Route::middleware('throttle:store-lookup')->group(function () {
+            Route::get('search/suggest', SearchSuggestions::class)->name('search.suggest');
+            Route::get('listing/count', CountListing::class)->name('listing.count');
+        });
+        Route::post('cart/items', AddCartItem::class)->middleware('throttle:store-write')->name('cart.add');
+        Route::post('wishlist/{product}', WishlistToggle::class)->where('product', '[a-z0-9-]+')
+            ->middleware(['auth:web', 'throttle:store-write'])->name('wishlist.toggle');
+        Route::get('wishlist/sign-in', WishlistSignIn::class)->name('wishlist.sign-in');
+
+        // Pages of later phases, named now so every link is a route: P06 (wishlist), P07 (cart).
         Route::get('wishlist', NotYetAvailable::class)->name('wishlist');
         Route::get('cart', NotYetAvailable::class)->name('cart');
 

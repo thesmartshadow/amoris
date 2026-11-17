@@ -17,7 +17,7 @@ export function Checkbox({
             <CheckboxPrimitive.Root
                 id={id}
                 className={cn(
-                    'grid size-5 shrink-0 place-items-center border border-ink-600 bg-ivory-50 outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-foil-500 data-[state=checked]:border-navy-900 data-[state=checked]:bg-navy-900',
+                    'grid size-5 shrink-0 place-items-center border border-ink-600 bg-ivory-50 outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-foil-ink data-[state=checked]:border-navy-900 data-[state=checked]:bg-navy-900',
                     className,
                 )}
                 {...props}

@@ -99,6 +99,11 @@
     --bottle-gold: #dca563;
     /* men's glass body: the photo navy (#041b44 through glass) is more saturated than --navy-900 */
     --bottle-glass-men: #0a2152;
+    /* women's glass (owner, P05 step 0): the real bottle reads oxblood (photo #3d0102, oklch
+       hue 28°), not the packaging wine (hue 358°) — same lightness/chroma as --wine-900/950,
+       photo hue. Glass only: fields, boxes, cards and the pour keep the brand wine. */
+    --bottle-glass-women: #721110;
+    --bottle-glass-women-deep: #400907;
     --bottle-cap-women: #1d1c20;
     --bottle-cap-men: #4a4e57; /* ← critic r1: photo mid-charcoal #575c67 */
     --bottle-grain: #8e939c;
@@ -325,6 +330,11 @@
     --text-4xl--line-height: 1.4;
     --text-5xl--line-height: 1.35;
 }
+/* Arabic headings (owner, P05 step 0): DESIGN §5's 1.4, wherever a component set a tighter
+   Latin leading. Unlayered, so it wins over the leading-* utilities; Latin islands keep theirs. */
+:is(h1, h2, h3, [data-display-heading]):lang(ar) {
+    line-height: 1.4;
+}
 
 /* P01c: card → product View Transitions (Inertia `viewTransition`): the named bottle
    travels, the page crossfades. Reduced motion: no transition animation at all. */
@@ -400,4 +410,10 @@
         transform: translateY(100%);
         opacity: 0;
     }
+}
+
+/* P05: opening a dialog (filter sheet, search) locks the page scroll; a stable gutter keeps the
+   header from shifting sideways when the scrollbar disappears */
+html {
+    scrollbar-gutter: stable;
 }

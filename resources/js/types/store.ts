@@ -105,3 +105,114 @@ export type Shell = {
     description: string;
     policies: string[];
 };
+
+// ── P05 catalog ────────────────────────────────────────────────────────────────
+
+export type ListingSort =
+    | 'featured'
+    | 'newest'
+    | 'price_asc'
+    | 'price_desc'
+    | 'bestsellers'
+    | 'relevance';
+
+export type ListingFilters = {
+    sort: ListingSort;
+    gender: Gender | null;
+    category: string | null;
+    brands: string[];
+    min: number | null;
+    max: number | null;
+    sizes: number[];
+    inStock: boolean;
+    q: string;
+};
+
+export type ListingFacets = {
+    genders: Gender[];
+    brands: { slug: string; name: string; house: boolean; count: number }[];
+    categories: { slug: string; name: string }[];
+    sizes: number[];
+    price: { min: number; max: number } | null;
+};
+
+export type ListingSeo = {
+    canonical: string;
+    robots: string | null;
+    prev: string | null;
+    next: string | null;
+};
+
+/** Inertia scroll prop (a Laravel paginator; "load more" merges `data`). */
+export type ProductPage = {
+    data: StoreCard[];
+    current_page: number;
+    last_page: number;
+    next_page_url: string | null;
+    prev_page_url: string | null;
+};
+
+export type Listing = {
+    kind: 'all' | 'gender' | 'brand' | 'category' | 'offers' | 'search';
+    title: string;
+    gender?: Gender | null;
+    house?: boolean;
+    countIn: string;
+    defaultSort: ListingSort;
+    sorts: ListingSort[];
+};
+
+export type ListingProps = {
+    listing: Listing;
+    products: ProductPage;
+    total: number;
+    filters: ListingFilters;
+    facets?: ListingFacets;
+    seo: ListingSeo;
+};
+
+export type ProductSize = {
+    id: number;
+    ml: number;
+    price: number;
+    compareAt: number | null;
+    inStock: boolean;
+    maxQty: number;
+};
+
+export type ProductImage = {
+    avif: { src: string; srcset: string };
+    webp: { src: string; srcset: string } | null;
+};
+
+export type ProductDetail = {
+    id: number;
+    slug: string;
+    name: string;
+    brand: { name: string; latin: string; href: string; house: boolean };
+    description: string | null;
+    gender: Gender;
+    concentration: string;
+    concentrationName: string;
+    family: string | null;
+    notes: { top: string[]; heart: string[]; base: string[] };
+    sizes: ProductSize[];
+    inStock: boolean;
+    images: ProductImage[];
+    wishlisted: boolean;
+};
+
+export type Suggestions = {
+    products: (Pick<
+        StoreCard,
+        | 'id'
+        | 'name'
+        | 'brand'
+        | 'house'
+        | 'gender'
+        | 'href'
+        | 'image'
+        | 'inStock'
+    > & { price: number | null })[];
+    brands: { name: string; house: boolean; href: string }[];
+};

@@ -1,13 +1,15 @@
 // Saved addresses (P06): the default first, each with edit / make default / delete
 // (delete asks once). Up to `max` addresses.
 import { Link, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { MiddotLabel } from '@/components/brand/middot-label';
 import {
     AccountPage,
     EmptyState,
     SectionTitle,
     StatusNote,
+    isolate,
+    returnFocus,
 } from '@/components/store/account/account-shell';
 import { AddressLines } from '@/components/store/account/address-lines';
 import type { Address } from '@/components/store/account/address-lines';
@@ -38,6 +40,7 @@ export default function Addresses({ addresses, max, status }: Props) {
     const { locale } = usePage().props;
     const [deleting, setDeleting] = useState<Address | null>(null);
     const [busy, setBusy] = useState(false);
+    const opener = useRef<HTMLElement | null>(null);
     const canAdd = addresses.length < max;
 
     return (
@@ -58,7 +61,7 @@ export default function Addresses({ addresses, max, status }: Props) {
                         ) : null
                     }
                 >
-                    {t('store.account.addresses.count', {
+                    {t('store.account.addresses.saved_count', {
                         count: format.number(addresses.length),
                         max: format.number(max),
                     })}
@@ -141,7 +144,10 @@ export default function Addresses({ addresses, max, status }: Props) {
                                     <button
                                         type="button"
                                         className={action}
-                                        onClick={() => setDeleting(a)}
+                                        onClick={(e) => {
+                                            opener.current = e.currentTarget;
+                                            setDeleting(a);
+                                        }}
                                     >
                                         {t('store.account.addresses.delete')}
                                     </button>
@@ -159,7 +165,16 @@ export default function Addresses({ addresses, max, status }: Props) {
                 {deleting && (
                     <DialogContent
                         title={t('store.account.addresses.delete_title')}
-                        description={t('store.account.addresses.delete_body')}
+                        description={t('store.account.addresses.delete_named', {
+                            place: isolate(
+                                deleting.label ??
+                                    `${deleting.governorate} · ${deleting.area}`,
+                            ),
+                        })}
+                        onCloseAutoFocus={(e) => {
+                            e.preventDefault();
+                            returnFocus(opener.current);
+                        }}
                     >
                         <div className="grid gap-3 sm:grid-cols-2">
                             <OverlayClose asChild>

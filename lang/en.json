@@ -373,10 +373,8 @@
     "store.account.addresses.edit": "Edit",
     "store.account.addresses.delete": "Delete",
     "store.account.addresses.delete_title": "Delete this address?",
-    "store.account.addresses.delete_body": "It will be removed from your account. Your past orders are not affected.",
     "store.account.addresses.delete_confirm": "Delete address",
     "store.account.addresses.keep": "Keep it",
-    "store.account.addresses.count": ":count of :max",
     "store.account.address.new_title": "New address",
     "store.account.address.edit_title": "Edit address",
     "store.account.address.label": "Address name (optional)",
@@ -408,5 +406,7 @@
     "store.cart.merged.title": "We updated your cart",
     "store.cart.merged.reduced": ":name, :size ml: now :qty, as many as we have",
     "store.cart.merged.removed": ":name, :size ml: no longer available, so we removed it",
-    "store.cart.merged.close": "Close"
+    "store.cart.merged.close": "Close",
+    "store.account.addresses.delete_named": "The address :place will be removed from your account. Your past orders are not affected.",
+    "store.account.addresses.saved_count": "Your saved addresses: :count of :max"
 }

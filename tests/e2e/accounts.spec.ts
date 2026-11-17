@@ -91,13 +91,11 @@ test('ar phone: register → sign out → sign in → address → wishlist', asy
     await page.goto('/ar/products/taif-rose');
     const heart = page.getByRole('button', { name: 'أضف إلى المفضلة' });
     await heart.click();
-    await expect(
-        page.getByRole('button', { name: 'أزل من المفضلة' }),
-    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'أزل من المفضلة' })).toBeVisible();
     await page.goto('/ar/wishlist');
     const cards = page.locator('main ul > li article');
     await expect(cards).toHaveCount(1);
-    await cards.first().getByRole('button', { pressed: true }).click();
+    await cards.first().getByRole('button', { name: /^أزل .+ من المفضلة$/ }).click();
     await expect(cards).toHaveCount(0);
     await expect(page.getByText('المفضلة فارغة')).toBeVisible();
 

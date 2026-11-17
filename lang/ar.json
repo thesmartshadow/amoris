@@ -373,10 +373,8 @@
     "store.account.addresses.edit": "تعديل",
     "store.account.addresses.delete": "حذف",
     "store.account.addresses.delete_title": "حذف هذا العنوان؟",
-    "store.account.addresses.delete_body": "سيُحذف من حسابك. طلباتك السابقة لا تتأثر.",
     "store.account.addresses.delete_confirm": "احذف العنوان",
     "store.account.addresses.keep": "تراجع",
-    "store.account.addresses.count": ":count من :max",
     "store.account.address.new_title": "عنوان جديد",
     "store.account.address.edit_title": "تعديل العنوان",
     "store.account.address.label": "اسم العنوان (اختياري)",
@@ -405,8 +403,10 @@
     "store.account.wishlist.empty_body": "اضغط القلب على أي عطر لتجده هنا لاحقاً.",
     "store.account.wishlist.unavailable": "عطور في مفضلتك لم تعد معروضة: :count",
     "store.card.wishlist_remove": "أزل :name من المفضلة",
-    "store.cart.merged.title": "حدّثنا سلتك",
+    "store.cart.merged.title": "عدّلنا سلتك",
     "store.cart.merged.reduced": ":name، :size مل: الكمية الآن :qty حسب المتوفر",
     "store.cart.merged.removed": ":name، :size مل: لم يعد متوفراً فأزلناه",
-    "store.cart.merged.close": "إغلاق"
+    "store.cart.merged.close": "إغلاق",
+    "store.account.addresses.delete_named": "سيُحذف العنوان :place من حسابك. طلباتك السابقة لا تتأثر.",
+    "store.account.addresses.saved_count": "عناوينك المحفوظة: :count من :max"
 }

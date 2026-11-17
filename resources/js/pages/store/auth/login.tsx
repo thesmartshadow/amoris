@@ -6,7 +6,7 @@ import { Checkbox } from '@/components/store/ui/checkbox';
 import { Field, Input } from '@/components/store/ui/field';
 import { PasswordInput } from '@/components/store/ui/password-input';
 import { useT } from '@/lib/i18n';
-import { focusFirstInvalid } from '@/lib/use-account-form';
+import { focusFirstInvalid } from '@/lib/focus-first-invalid';
 import { StoreLayout } from '@/layouts/store-layout';
 import { create as register } from '@/actions/Laravel/Fortify/Http/Controllers/RegisteredUserController';
 import { store } from '@/routes/login';

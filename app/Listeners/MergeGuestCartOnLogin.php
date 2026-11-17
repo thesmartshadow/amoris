@@ -9,6 +9,7 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
+use Throwable;
 
 /**
  * A customer signs in (or registers, which signs in): the session's guest cart joins their
@@ -25,13 +26,25 @@ final class MergeGuestCartOnLogin
         }
 
         $session = $this->request->session();
-        $token = $session->pull(CurrentCart::SESSION_KEY);
+        $token = $session->get(CurrentCart::SESSION_KEY);
 
         if (! is_string($token) || ! Str::isUuid($token)) {
+            $session->forget(CurrentCart::SESSION_KEY);
+
             return;
         }
 
-        $notes = ($this->merge)($event->user, $token);
+        // a failed merge never blocks signing in, and the guest cart stays in the session
+        // (the next sign-in or the cart page can still reach it)
+        try {
+            $notes = ($this->merge)($event->user, $token);
+        } catch (Throwable $e) {
+            report($e);
+
+            return;
+        }
+
+        $session->forget(CurrentCart::SESSION_KEY);
 
         if ($notes !== []) {
             Inertia::flash('cartMerged', $notes);

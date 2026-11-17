@@ -5,7 +5,7 @@ import { AuthPage, StatusNote } from '@/components/store/account/account-shell';
 import { Button } from '@/components/store/ui/button';
 import { Field, Input } from '@/components/store/ui/field';
 import { useT } from '@/lib/i18n';
-import { focusFirstInvalid } from '@/lib/use-account-form';
+import { focusFirstInvalid } from '@/lib/focus-first-invalid';
 import { StoreLayout } from '@/layouts/store-layout';
 import { create as login } from '@/actions/Laravel/Fortify/Http/Controllers/AuthenticatedSessionController';
 import { email } from '@/routes/password';

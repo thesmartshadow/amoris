@@ -3,10 +3,12 @@
 // it, and asks once before cancelling — it cannot be undone.
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeftIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { MiddotLabel } from '@/components/brand/middot-label';
 import {
     AccountPage,
+    isolate,
+    returnFocus,
     SectionTitle,
     StatusNote,
 } from '@/components/store/account/account-shell';
@@ -98,11 +100,14 @@ export default function Order({ order, status }: Props) {
                   ...order.history,
               ];
     const cancel = useForm({});
+    const opener = useRef<HTMLButtonElement>(null);
 
     return (
         <AccountPage
             section="orders"
-            title={t('store.account.orders.number', { number: order.number })}
+            title={t('store.account.orders.number', {
+                number: isolate(order.number),
+            })}
         >
             <div className="grid gap-10 lg:grid-cols-12 lg:gap-x-6">
                 <div className="grid content-start gap-4 lg:col-span-12">
@@ -158,7 +163,10 @@ export default function Order({ order, status }: Props) {
                                 <span className="row-span-2 self-center text-end price text-base">
                                     {format.price(line.lineTotal)}
                                 </span>
-                                <span className="font-display text-lg">
+                                <span
+                                    dir="auto"
+                                    className="font-display text-lg"
+                                >
                                     {line.name}
                                 </span>
                                 <span className="col-span-2 text-sm text-ink-600">
@@ -185,7 +193,9 @@ export default function Order({ order, status }: Props) {
                         {order.discountTotal > 0 && (
                             <Row
                                 label={t('store.account.order.discount')}
-                                value={`− ${format.price(order.discountTotal)}`}
+                                value={isolate(
+                                    `− ${format.price(order.discountTotal)}`,
+                                )}
                             />
                         )}
                         <Row
@@ -273,6 +283,7 @@ export default function Order({ order, status }: Props) {
                     {order.canCancel && (
                         <Overlay open={confirming} onOpenChange={setConfirming}>
                             <Button
+                                ref={opener}
                                 variant="secondary"
                                 className="w-full"
                                 onClick={() => setConfirming(true)}
@@ -281,8 +292,12 @@ export default function Order({ order, status }: Props) {
                             </Button>
                             <DialogContent
                                 title={t('store.account.order.cancel_title', {
-                                    number: order.number,
+                                    number: isolate(order.number),
                                 })}
+                                onCloseAutoFocus={(e) => {
+                                    e.preventDefault();
+                                    returnFocus(opener.current);
+                                }}
                                 description={t(
                                     'store.account.order.cancel_body',
                                 )}

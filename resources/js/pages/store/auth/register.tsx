@@ -10,7 +10,7 @@ import {
 } from '@/components/store/ui/password-input';
 import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
-import { focusFirstInvalid } from '@/lib/use-account-form';
+import { focusFirstInvalid } from '@/lib/focus-first-invalid';
 import { StoreLayout } from '@/layouts/store-layout';
 import { create as login } from '@/actions/Laravel/Fortify/Http/Controllers/AuthenticatedSessionController';
 import { store } from '@/routes/register';

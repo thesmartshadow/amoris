@@ -22,7 +22,7 @@ class ShowAccount extends Controller
         return Inertia::render('store/account/overview', [
             'profile' => $view->profile($user),
             'defaultAddress' => $default === null ? null : $view->address($default, $locale),
-            'orders' => $user->orders()->latest('placed_at')->latest('id')->limit(3)->get()
+            'orders' => $user->orders()->withSum('items as items_qty', 'qty')->latest('placed_at')->latest('id')->limit(3)->get()
                 ->map(fn ($order) => $view->orderSummary($order, $locale))->all(),
             'counts' => [
                 'orders' => $user->orders()->count(),

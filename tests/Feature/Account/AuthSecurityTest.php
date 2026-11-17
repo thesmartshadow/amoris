@@ -76,3 +76,36 @@ test('the wishlist sign-in link keeps only a storefront return path', function (
     $this->get('/en/wishlist/sign-in?return='.rawurlencode('https://evil.example/en'))->assertRedirect('/en/login');
     $this->post('/en/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/en');
 });
+
+test('a password changed elsewhere signs this session out', function () {
+    $user = User::factory()->create();
+    $this->post('/ar/login', ['email' => $user->email, 'password' => 'password']);
+    $this->get('/ar/account')->assertOk();
+
+    // the password is changed on another device
+    $user->forceFill(['password' => 'a-brand-new-password'])->save();
+    $this->app['auth']->forgetGuards();
+
+    $this->get('/ar/account')->assertRedirect('/ar/login');
+    $this->assertGuest('web');
+});
+
+test('a rate-limited form stays on the page with the limit next to the field', function () {
+    $user = User::factory()->create();
+    foreach (range(1, 5) as $i) {
+        $this->post('/ar/login', ['email' => $user->email, 'password' => 'wrong']);
+    }
+
+    $this->from('/ar/login')->withHeaders(['X-Inertia' => 'true'])
+        ->post('/ar/login', ['email' => $user->email, 'password' => 'wrong'])
+        ->assertRedirect('/ar/login')
+        ->assertSessionHasErrors('email');
+
+    expect(session('errors')->first('email'))->toMatch('/\p{Arabic}/u')->toMatch('/\d/');
+});
+
+test('a verified customer asking for another link goes to their account in the page language', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post('/en/email/verification-notification')->assertRedirect('/en/account');
+});

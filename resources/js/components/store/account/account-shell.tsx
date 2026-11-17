@@ -2,6 +2,7 @@
 // field), then paper for the reading and the forms (DESIGN §7). Account pages add the section
 // nav under the band; the content sits on the plain 12-column grid (DESIGN §4).
 import { Link, usePage } from '@inertiajs/react';
+import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { MiddotLabel } from '@/components/brand/middot-label';
 import { StoreHead } from '@/components/store/store-head';
@@ -12,6 +13,24 @@ import { CHROME_OFFSET } from '@/layouts/store-layout';
 import { destroy as logout } from '@/actions/Laravel/Fortify/Http/Controllers/AuthenticatedSessionController';
 import { account, wishlist } from '@/routes/store';
 import { addresses, orders, profile } from '@/routes/store/account';
+
+/** Unicode isolate (FSI…PDI): a Latin email, order number or name keeps its own direction
+ *  inside an Arabic sentence, also in plain strings such as titles. */
+export function isolate(text: string): string {
+    return `\u2068${text}\u2069`;
+}
+
+/**
+ * Where focus goes when a dialog closes: back to the control that opened it, or — when that
+ * control is gone (the address was deleted, the order cancelled) — to the page title.
+ */
+export function returnFocus(opener: HTMLElement | null): void {
+    const target =
+        opener?.isConnected === true
+            ? opener
+            : document.querySelector<HTMLElement>('main h1');
+    target?.focus();
+}
 
 export const pageWidth =
     'mx-auto w-full max-w-[calc(1360px+6rem)] px-4 lg:px-12';
@@ -31,7 +50,10 @@ function Band({
                 <MiddotLabel className="text-sm text-foil-300">
                     {eyebrow}
                 </MiddotLabel>
-                <h1 className="font-display text-3xl font-medium lg:text-5xl">
+                <h1
+                    tabIndex={-1}
+                    className="font-display text-3xl font-medium outline-none lg:text-5xl"
+                >
                     {title}
                 </h1>
                 {children}
@@ -143,6 +165,13 @@ export function AccountPage({
 }) {
     const t = useT();
     const { locale } = usePage().props;
+    const strip = useRef<HTMLUListElement>(null);
+    // phones: the strip scrolls sideways; the current section is brought into it
+    useEffect(() => {
+        strip.current
+            ?.querySelector('[aria-current="page"]')
+            ?.scrollIntoView({ inline: 'center', block: 'nearest' });
+    }, [section]);
 
     return (
         <>
@@ -162,7 +191,10 @@ export function AccountPage({
                     <div className={cn(pageWidth, 'flex items-stretch')}>
                         {/* a strip that scrolls sideways on phones; the active section is marked
                             by a foil rule and aria-current, not by colour alone */}
-                        <ul className="-mx-4 flex flex-1 [scrollbar-width:none] overflow-x-auto px-4 lg:mx-0 lg:px-0">
+                        <ul
+                            ref={strip}
+                            className="-mx-4 flex flex-1 [scrollbar-width:none] overflow-x-auto px-4 lg:mx-0 lg:px-0"
+                        >
                             {sections.map(([key, href, id]) => (
                                 <li key={id} className="shrink-0">
                                     <Link

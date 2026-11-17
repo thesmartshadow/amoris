@@ -29,6 +29,14 @@ export function useWishlistHeart(product: { id: number; slug: string }): {
                     preserveScroll: true,
                     preserveState: true,
                     only: ['wishlist', ...reload],
+                    // a page that drops the card (the wishlist): focus goes to its title
+                    onSuccess: () => {
+                        if (reload.length > 0) {
+                            document
+                                .querySelector<HTMLElement>('main h1')
+                                ?.focus();
+                        }
+                    },
                     optimistic: (props) => ({
                         wishlist: wished
                             ? (props.wishlist ?? []).filter(

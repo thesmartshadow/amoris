@@ -3,6 +3,7 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import {
     AccountPage,
+    isolate,
     EmptyState,
     SectionTitle,
     StatusNote,
@@ -51,7 +52,7 @@ export default function Overview({
     return (
         <AccountPage
             section="overview"
-            title={t('store.account.greeting', { name: profile.name })}
+            title={t('store.account.greeting', { name: isolate(profile.name) })}
         >
             <div className="grid gap-10 lg:grid-cols-12 lg:gap-x-6">
                 <div className="grid content-start gap-4 lg:col-span-12">

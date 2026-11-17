@@ -81,7 +81,9 @@ final class AccountView
             'paymentStatus' => $order->payment_status->value,
             'total' => $order->total,
             'deliveryFee' => $order->delivery_fee,
-            'items' => (int) $order->items()->sum('qty'),
+            // summed in the list query (withSum), from the loaded lines on the detail page
+            'items' => (int) ($order->getAttribute('items_qty')
+                ?? ($order->relationLoaded('items') ? $order->items->sum('qty') : $order->items()->sum('qty'))),
             'href' => route('store.account.orders.show', ['locale' => $locale, 'number' => $order->number]),
         ];
     }

@@ -25,7 +25,7 @@ class OrderController extends Controller
     public function index(Request $request, AccountView $view): Response
     {
         $locale = app()->getLocale();
-        $orders = $this->customer($request)->orders()->latest('placed_at')->latest('id')->paginate(10)->withQueryString();
+        $orders = $this->customer($request)->orders()->withSum('items as items_qty', 'qty')->latest('placed_at')->latest('id')->paginate(10)->withQueryString();
 
         return Inertia::render('store/account/orders', [
             'orders' => $orders->getCollection()->map(fn (Order $order) => $view->orderSummary($order, $locale))->all(),

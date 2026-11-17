@@ -30,7 +30,7 @@ export function PasswordInput({
             />
             <button
                 type="button"
-                aria-pressed={shown}
+                aria-controls={props.id}
                 aria-label={t(
                     shown
                         ? 'store.auth.password.hide'

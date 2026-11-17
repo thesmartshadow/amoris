@@ -109,3 +109,17 @@ test('changing the email asks for confirmation again; the password change needs 
     $this->put('/en/account/password', ['current_password' => 'password', 'password' => 'another-password'])->assertSessionHasNoErrors();
     expect(Hash::check('another-password', $this->user->fresh()->password))->toBeTrue();
 });
+
+test('an address on a governorate the owner later closed can still be edited', function () {
+    $closing = Governorate::factory()->create();
+    $this->post('/ar/account/addresses', addressInput(['governorate_id' => $closing->id]));
+    $address = Address::query()->sole();
+    $closing->forceFill(['is_active' => false])->save();
+
+    $this->put("/ar/account/addresses/{$address->id}", addressInput(['governorate_id' => $closing->id, 'phone' => '07801112233']))
+        ->assertSessionHasNoErrors();
+    expect($address->fresh()->phone)->toBe('07801112233');
+
+    // but it is not offered to a new address
+    $this->post('/ar/account/addresses', addressInput(['governorate_id' => $closing->id]))->assertSessionHasErrors('governorate_id');
+});

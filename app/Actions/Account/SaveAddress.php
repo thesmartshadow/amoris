@@ -35,7 +35,11 @@ final class SaveAddress
             'label' => ['nullable', 'string', 'max:40'],
             'recipient_name' => ['required', 'string', 'min:2', 'max:120'],
             'phone' => ['required', 'string', 'max:30', new IraqiMobile],
-            'governorate_id' => ['required', 'integer', Rule::exists(Governorate::class, 'id')->where('is_active', true)],
+            // an active governorate, or the one this address already has (kept while editing other
+            // fields after the owner deactivated it)
+            'governorate_id' => ['required', 'integer', Rule::exists(Governorate::class, 'id')->where(
+                fn ($query) => $query->where('is_active', true)->when($address?->governorate_id, fn ($q, $id) => $q->orWhere('id', $id)),
+            )],
             'area' => ['required', 'string', 'max:120'],
             'address_line' => ['required', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:500'],

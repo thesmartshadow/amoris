@@ -14,7 +14,7 @@ import {
 } from '@/components/store/ui/password-input';
 import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
-import { focusFirstInvalid } from '@/lib/use-account-form';
+import { focusFirstInvalid } from '@/lib/focus-first-invalid';
 import { StoreLayout } from '@/layouts/store-layout';
 import { update as updatePassword } from '@/routes/store/account/password';
 import { update as updateProfile } from '@/routes/store/account/profile';
@@ -28,6 +28,15 @@ type Props = {
     };
     status?: string | null;
 };
+
+/** the one confirmation line sits above both forms: bring it into view on a phone */
+function showStatus(): void {
+    requestAnimationFrame(() =>
+        document
+            .querySelector('main [role=status]')
+            ?.scrollIntoView({ block: 'center' }),
+    );
+}
 
 export default function Profile({ profile, status }: Props) {
     const t = useT();
@@ -58,6 +67,7 @@ export default function Profile({ profile, status }: Props) {
                             e.preventDefault();
                             details.put(updateProfile.url({ locale }), {
                                 preserveScroll: true,
+                                onSuccess: showStatus,
                                 onError: focusFirstInvalid,
                             });
                         }}
@@ -152,7 +162,10 @@ export default function Profile({ profile, status }: Props) {
                             password.put(updatePassword.url({ locale }), {
                                 preserveScroll: true,
                                 onError: focusFirstInvalid,
-                                onSuccess: () => password.reset(),
+                                onSuccess: () => {
+                                    password.reset();
+                                    showStatus();
+                                },
                             });
                         }}
                     >

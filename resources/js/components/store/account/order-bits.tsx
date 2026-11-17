@@ -1,6 +1,7 @@
 // Order status and payment labels (text, never colour alone) and one order row.
 import { Link } from '@inertiajs/react';
 import { MiddotLabel } from '@/components/brand/middot-label';
+import { isolate } from '@/components/store/account/account-shell';
 import { useFormatDate } from '@/lib/format-date';
 import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
@@ -61,7 +62,7 @@ export function OrderRow({ order }: { order: OrderSummary }) {
             >
                 <span className="font-medium underline-offset-4 group-hover:underline group-hover:decoration-foil-ink">
                     {t('store.account.orders.number', {
-                        number: order.number,
+                        number: isolate(order.number),
                     })}
                 </span>
                 <span className="text-end price text-base">

@@ -176,7 +176,6 @@ export function StoreCard({
                     {heart.signedIn ? (
                         <button
                             type="button"
-                            aria-pressed={heart.wished}
                             aria-label={t(
                                 heart.wished
                                     ? 'store.card.wishlist_remove'

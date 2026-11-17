@@ -260,7 +260,6 @@ function Wishlist({ product }: { product: ProductDetail }) {
     return (
         <button
             type="button"
-            aria-pressed={heart.wished}
             aria-label={t(
                 heart.wished
                     ? 'store.product.wishlist_remove'

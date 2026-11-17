@@ -1,7 +1,11 @@
 // "Confirm your email" (P06). Verification only gates checkout when the owner turns
 // `accounts.require_verified_email` on, so the account stays one tap away.
 import { Link, useForm, usePage } from '@inertiajs/react';
-import { AuthPage, StatusNote } from '@/components/store/account/account-shell';
+import {
+    AuthPage,
+    isolate,
+    StatusNote,
+} from '@/components/store/account/account-shell';
 import { Button } from '@/components/store/ui/button';
 import { useT } from '@/lib/i18n';
 import { StoreLayout } from '@/layouts/store-layout';
@@ -17,7 +21,7 @@ export default function VerifyEmail({ status }: { status?: string | null }) {
         <AuthPage
             title={t('store.auth.verify.title')}
             lead={t('store.auth.verify.lead', {
-                email: auth.user?.email ?? '',
+                email: isolate(auth.user?.email ?? ''),
             })}
             aside={
                 <Link

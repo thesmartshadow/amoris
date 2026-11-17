@@ -9,7 +9,7 @@ import { Button } from '@/components/store/ui/button';
 import { Checkbox } from '@/components/store/ui/checkbox';
 import { controlClass, Field, Input } from '@/components/store/ui/field';
 import { useT } from '@/lib/i18n';
-import { focusFirstInvalid } from '@/lib/use-account-form';
+import { focusFirstInvalid } from '@/lib/focus-first-invalid';
 import { cn } from '@/lib/utils';
 import { StoreLayout } from '@/layouts/store-layout';
 import { addresses as addressesRoute } from '@/routes/store/account';
@@ -239,7 +239,7 @@ export default function AddressForm({
                         />
                     )
                 )}
-                <div className="grid gap-3 sm:flex sm:flex-row-reverse sm:justify-end">
+                <div className="grid gap-3 sm:flex sm:items-center sm:gap-6">
                     <Button
                         type="submit"
                         disabled={form.processing}

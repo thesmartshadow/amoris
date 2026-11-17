@@ -268,5 +268,14 @@
     "store.listing.loaded": ":count more perfumes shown",
     "store.filter.price_from": "from :price",
     "store.filter.price_to": "up to :price",
-    "store.search.clear_short": "Clear"
+    "store.search.clear_short": "Clear",
+    "store.account.email_verified": "Your email is confirmed.",
+    "store.account.profile.saved": "Your details are saved.",
+    "store.account.password.saved": "Your password is changed.",
+    "store.account.addresses.saved": "Address saved.",
+    "store.account.addresses.deleted": "Address deleted.",
+    "store.account.addresses.default_set": "This is now your default address.",
+    "store.account.addresses.limit": "You can keep up to :max addresses. Delete an old one first.",
+    "store.account.orders.cancelled": "Your order is cancelled.",
+    "store.account.orders.cancel_refused": "This order can no longer be cancelled. Contact us if you need help."
 }

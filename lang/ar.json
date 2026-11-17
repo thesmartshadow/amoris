@@ -268,5 +268,14 @@
     "store.listing.loaded": "ظهرت عطور أخرى: :count",
     "store.filter.price_from": "من :price",
     "store.filter.price_to": "حتى :price",
-    "store.search.clear_short": "مسح"
+    "store.search.clear_short": "مسح",
+    "store.account.email_verified": "تم تأكيد بريدك الإلكتروني.",
+    "store.account.profile.saved": "حُفظت بياناتك.",
+    "store.account.password.saved": "تم تغيير كلمة المرور.",
+    "store.account.addresses.saved": "حُفظ العنوان.",
+    "store.account.addresses.deleted": "حُذف العنوان.",
+    "store.account.addresses.default_set": "أصبح هذا عنوانك الافتراضي.",
+    "store.account.addresses.limit": "يمكنك حفظ :max عناوين كحدّ أقصى. احذف عنواناً قديماً أولاً.",
+    "store.account.orders.cancelled": "أُلغي الطلب.",
+    "store.account.orders.cancel_refused": "لم يعد إلغاء هذا الطلب ممكناً. تواصل معنا إن احتجت مساعدة."
 }

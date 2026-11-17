@@ -43,7 +43,7 @@ final class AfterPaintScripts
 
         // the first contentful paint starts the JS (`load` can come before it). Without paint
         // timing: on `load`. A tab that has not painted yet (opened in the background): 4 s
-        // after `load` at the latest
+        // after `load` at the latest. An empty app root (no SSR): at DOMContentLoaded
         $loader = <<<JS
             (function (u) {
                 var d = document, done = false;
@@ -61,6 +61,12 @@ final class AfterPaintScripts
                     paint = PerformanceObserver.supportedEntryTypes.indexOf('paint') >= 0;
                 } catch (e) { /* no paint timing */ }
                 addEventListener('load', function () { paint ? setTimeout(go, 4000) : go(); });
+                // no server-rendered markup (SSR down or skipped): nothing contentful will paint
+                // before the app renders it, so start at once
+                d.addEventListener('DOMContentLoaded', function () {
+                    var app = d.getElementById('app');
+                    if (!app || !app.firstElementChild) go();
+                });
             })({$urls});
             JS;
 

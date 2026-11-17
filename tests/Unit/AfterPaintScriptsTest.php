@@ -28,3 +28,11 @@ it('hex-escapes markup in URLs so nothing can close the inline script early', fu
 
     expect(substr_count($html, '</script>'))->toBe(1)->and($html)->toContain('\u003C');
 });
+
+it('starts at once when the page has no server-rendered markup (SSR down)', function () use ($tags) {
+    $html = (string) AfterPaintScripts::render($tags);
+
+    expect($html)->toContain("getElementById('app')")
+        ->and($html)->toContain('firstElementChild')
+        ->and($html)->toContain('DOMContentLoaded');
+});

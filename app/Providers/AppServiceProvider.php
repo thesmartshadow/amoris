@@ -56,12 +56,24 @@ class AppServiceProvider extends ServiceProvider
 
     /**
      * Storefront JSON + writes (P05): typing in the search overlay, the filter sheet's live count,
-     * and add-to-cart / wishlist (every guest add can create a cart row). Per IP.
+     * and add-to-cart / wishlist (every guest add can create a cart row). Per visitor (user, else
+     * session) with a higher per-IP ceiling: Iraqi mobile carriers put many customers behind one
+     * IP (carrier-grade NAT), so the IP alone must not be the key.
      */
     protected function configureStoreRateLimits(): void
     {
-        RateLimiter::for('store-lookup', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
-        RateLimiter::for('store-write', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
+        $visitor = fn (Request $request): string => $request->user('web')?->getAuthIdentifier() !== null
+            ? 'u:'.$request->user('web')->getAuthIdentifier()
+            : 's:'.($request->hasSession() ? $request->session()->getId() : $request->ip());
+
+        RateLimiter::for('store-lookup', fn (Request $request) => [
+            Limit::perMinute(120)->by('lookup:'.$visitor($request)),
+            Limit::perMinute(1200)->by('lookup-ip:'.$request->ip()),
+        ]);
+        RateLimiter::for('store-write', fn (Request $request) => [
+            Limit::perMinute(30)->by('write:'.$visitor($request)),
+            Limit::perMinute(300)->by('write-ip:'.$request->ip()),
+        ]);
     }
 
     /**

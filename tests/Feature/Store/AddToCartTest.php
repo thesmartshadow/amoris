@@ -101,3 +101,18 @@ test('a forged cart token in the session never reaches someone else\'s cart', fu
 
     expect(CartItem::query()->where('cart_id', $theirs->id)->count())->toBe(0);
 });
+
+test('the add limit is per shopper, not per IP: a customer behind the same carrier IP is not blocked', function () {
+    perfume(['slug' => 'oud'], [50 => [50_000, 5]]);
+    $variant = sizeVariant('oud', 50)->id;
+    $busy = User::factory()->create();
+
+    foreach (range(1, 30) as $i) {
+        $this->actingAs($busy)->post('/en/cart/items', ['variant' => $variant, 'qty' => 99]);
+    }
+    $this->actingAs($busy)->post('/en/cart/items', ['variant' => $variant, 'qty' => 1])->assertTooManyRequests();
+
+    // another customer, same IP
+    $this->actingAs(User::factory()->create())->post('/en/cart/items', ['variant' => $variant, 'qty' => 1])
+        ->assertSessionHasNoErrors();
+});

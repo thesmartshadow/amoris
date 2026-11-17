@@ -192,3 +192,33 @@ test('gallery in Arabic: a thumbnail brings its slide into view (RTL scroll), ke
         page.locator('[aria-live="polite"]', { hasText: 'الصورة 3 من 3' }),
     ).toHaveCount(1);
 });
+
+test('card → product runs a View Transition; the bottle keeps its name across the pages', async ({
+    page,
+}) => {
+    await page.addInitScript(() => {
+        const w = window as unknown as { __vt: number };
+        w.__vt = 0;
+        const original = document.startViewTransition?.bind(document);
+        if (original) {
+            document.startViewTransition = ((cb: () => void) => {
+                w.__vt++;
+
+                return original(cb);
+            }) as typeof document.startViewTransition;
+        }
+    });
+    await page.goto('/en/products');
+    await page.waitForLoadState('networkidle');
+    const link = page.locator('#listing-items article h3 a').nth(1);
+    const href = await link.getAttribute('href');
+    await link.click();
+    await page.waitForURL(href!);
+    expect(
+        await page.evaluate(() => (window as unknown as { __vt: number }).__vt),
+    ).toBe(1);
+    const named = page.locator(
+        '[aria-roledescription="slide"] [style*="view-transition-name"]',
+    );
+    await expect(named).toHaveCount(1);
+});

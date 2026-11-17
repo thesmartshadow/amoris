@@ -16,6 +16,14 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
+        // Customers (guard web) sign in under the page's locale; a signed-in customer on a guest
+        // page (login, register) goes to their account. The admin panel has its own (Filament).
+        $locale = fn (Request $request): string => in_array($request->segment(1), config('app.supported_locales'), true)
+            ? (string) $request->segment(1)
+            : app()->getLocale();
+        $middleware->redirectGuestsTo(fn (Request $request) => route('login', ['locale' => $locale($request)]));
+        $middleware->redirectUsersTo(fn (Request $request) => route('store.account', ['locale' => $locale($request)]));
+
         $middleware->web(append: [
             HandleAppearance::class,
             HandleInertiaRequests::class,

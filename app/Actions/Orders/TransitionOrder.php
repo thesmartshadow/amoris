@@ -3,15 +3,14 @@
 namespace App\Actions\Orders;
 
 use App\Domain\Catalog\Exceptions\InsufficientStock;
-use App\Domain\Catalog\StockLedger;
 use App\Domain\Orders\Exceptions\IllegalOrderChange;
+use App\Domain\Orders\OrderStock;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\StockDeductionMode;
 use App\Enums\StockMovementReason;
 use App\Models\Admin;
 use App\Models\Order;
-use App\Models\OrderItem;
 use App\Models\OrderStatusHistory;
 use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +26,7 @@ use Illuminate\Support\Facades\Gate;
  */
 final class TransitionOrder
 {
-    public function __construct(private StockLedger $ledger) {}
+    public function __construct(private OrderStock $stock) {}
 
     /**
      * @throws IllegalOrderChange
@@ -84,37 +83,14 @@ final class TransitionOrder
     {
         $order->forceFill(['confirmed_at' => $now]);
 
-        if ($order->rules_snapshot->stockDeduction === StockDeductionMode::OnConfirm && $order->stock_deducted_at === null) {
-            $this->ledger->apply($this->deltas($order, -1), StockMovementReason::OrderConfirmed, $order, $actor);
-            $order->forceFill(['stock_deducted_at' => $now]);
+        if ($order->rules_snapshot->stockDeduction === StockDeductionMode::OnConfirm) {
+            $this->stock->deduct($order, StockMovementReason::OrderConfirmed, $actor, $now);
         }
     }
 
     private function cancel(Order $order, Admin $actor, DateTimeInterface $now, ?string $reason): void
     {
         $order->forceFill(['cancelled_at' => $now, 'cancel_reason' => $reason]);
-
-        if ($order->stock_deducted_at !== null && $order->stock_restored_at === null) {
-            $this->ledger->apply($this->deltas($order, 1), StockMovementReason::OrderCancelled, $order, $actor);
-            $order->forceFill(['stock_restored_at' => $now]);
-        }
-    }
-
-    /**
-     * Per-variant quantity of the order, signed. Lines whose size no longer exists are skipped.
-     *
-     * @return array<int, int>
-     */
-    private function deltas(Order $order, int $sign): array
-    {
-        $deltas = [];
-
-        OrderItem::query()->where('order_id', $order->id)->whereNotNull('variant_id')->get(['variant_id', 'qty'])
-            ->each(function (OrderItem $item) use (&$deltas, $sign): void {
-                $variantId = (int) $item->variant_id;
-                $deltas[$variantId] = ($deltas[$variantId] ?? 0) + $sign * $item->qty;
-            });
-
-        return $deltas;
+        $this->stock->restore($order, $actor, $now);
     }
 }

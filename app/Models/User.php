@@ -3,10 +3,14 @@
 namespace App\Models;
 
 use App\Models\Concerns\NormalizesIraqiPhone;
+use App\Notifications\ResetCustomerPassword;
+use App\Notifications\VerifyCustomerEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -31,10 +35,39 @@ use Illuminate\Support\Carbon;
  */
 #[Fillable(['name', 'email', 'phone', 'locale', 'password'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, NormalizesIraqiPhone, Notifiable;
+
+    /** Emails go out in the account's language (set at sign-up, the storefront's language). */
+    public function preferredLocale(): string
+    {
+        return in_array($this->locale, config('app.supported_locales'), true) ? $this->locale : (string) config('app.locale');
+    }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new VerifyCustomerEmail);
+    }
+
+    /**
+     * @param  string  $token
+     */
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify(new ResetCustomerPassword($token));
+    }
+
+    /**
+     * Stored lower-case: one account per address however it is typed.
+     *
+     * @return Attribute<string, string>
+     */
+    protected function email(): Attribute
+    {
+        return Attribute::make(set: fn (string $value) => mb_strtolower(trim($value)));
+    }
 
     /**
      * @return HasMany<Order, $this>

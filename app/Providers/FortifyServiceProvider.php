@@ -4,87 +4,104 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Http\Responses\Auth\LoginResponse;
+use App\Http\Responses\Auth\LogoutResponse;
+use App\Http\Responses\Auth\PasswordResetResponse;
+use App\Http\Responses\Auth\RegisterResponse;
+use App\Http\Responses\Auth\VerifyEmailResponse;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
-use Laravel\Fortify\Features;
+use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
+use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
+use Laravel\Fortify\Contracts\PasswordResetResponse as PasswordResetResponseContract;
+use Laravel\Fortify\Contracts\RegisterResponse as RegisterResponseContract;
+use Laravel\Fortify\Contracts\VerifyEmailResponse as VerifyEmailResponseContract;
 use Laravel\Fortify\Fortify;
 
+/**
+ * Customer auth (P06): Fortify's controllers and actions, on routes the app registers itself under
+ * `/{locale}` (routes/auth.php), with the storefront's own pages and Arabic/English messages.
+ */
 class FortifyServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
-        //
+        Fortify::ignoreRoutes();
+
+        $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
+        $this->app->singleton(RegisterResponseContract::class, RegisterResponse::class);
+        $this->app->singleton(LogoutResponseContract::class, LogoutResponse::class);
+        // bound, not a singleton: Fortify passes the broker status as a constructor argument
+        $this->app->bind(PasswordResetResponseContract::class, PasswordResetResponse::class);
+        $this->app->singleton(VerifyEmailResponseContract::class, VerifyEmailResponse::class);
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        $this->configureActions();
+        Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
+        Fortify::createUsersUsing(CreateNewUser::class);
+
         $this->configureViews();
         $this->configureRateLimiting();
     }
 
-    /**
-     * Configure Fortify actions.
-     */
-    private function configureActions(): void
-    {
-        Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
-        Fortify::createUsersUsing(CreateNewUser::class);
-    }
-
-    /**
-     * Configure Fortify views.
-     */
     private function configureViews(): void
     {
-        Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
-            'canResetPassword' => Features::enabled(Features::resetPasswords()),
+        Fortify::loginView(fn (Request $request) => Inertia::render('store/auth/login', [
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/reset-password', [
-            'email' => $request->email,
-            'token' => $request->route('token'),
-            'passwordRules' => Password::defaults()->toPasswordRulesString(),
-        ]));
+        Fortify::registerView(fn () => Inertia::render('store/auth/register'));
 
-        Fortify::requestPasswordResetLinkView(fn (Request $request) => Inertia::render('auth/forgot-password', [
+        Fortify::requestPasswordResetLinkView(fn (Request $request) => Inertia::render('store/auth/forgot-password', [
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::verifyEmailView(fn (Request $request) => Inertia::render('auth/verify-email', [
+        Fortify::resetPasswordView(fn (Request $request) => Inertia::render('store/auth/reset-password', [
+            'email' => is_string($request->query('email')) ? $request->query('email') : '',
+            'token' => (string) $request->route('token'),
+        ]));
+
+        Fortify::verifyEmailView(fn (Request $request) => Inertia::render('store/auth/verify-email', [
             'status' => $request->session()->get('status'),
         ]));
-
-        Fortify::registerView(fn () => Inertia::render('auth/register', [
-            'passwordRules' => Password::defaults()->toPasswordRulesString(),
-        ]));
-
-        Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password'));
     }
 
     /**
-     * Configure rate limiting.
+     * DOMAIN §6.6: login, registration and password reset are rate limited — per account and
+     * per address, so one address cannot spray many accounts and one account is not locked out
+     * by strangers alone.
      */
     private function configureRateLimiting(): void
     {
+        $email = fn (Request $request): string => Str::transliterate(Str::lower((string) $request->input('email')));
 
-        RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
+        RateLimiter::for('login', fn (Request $request) => [
+            Limit::perMinute(5)->by('login:'.$email($request).'|'.$request->ip()),
+            Limit::perMinute(30)->by('login-ip:'.$request->ip()),
+        ]);
 
-            return Limit::perMinute(5)->by($throttleKey);
-        });
+        RateLimiter::for('register', fn (Request $request) => [
+            Limit::perMinute(3)->by('register:'.$request->ip()),
+            Limit::perHour(20)->by('register-h:'.$request->ip()),
+        ]);
 
+        // the reset link: one per minute per address (it is an email to a stranger's inbox)
+        RateLimiter::for('password-email', fn (Request $request) => [
+            Limit::perMinute(1)->by('reset-link:'.$email($request)),
+            Limit::perMinute(5)->by('reset-link-ip:'.$request->ip()),
+        ]);
+
+        RateLimiter::for('password-reset', fn (Request $request) => [
+            Limit::perMinute(5)->by('reset:'.$request->ip()),
+        ]);
+
+        RateLimiter::for('account-write', fn (Request $request) => [
+            Limit::perMinute(20)->by('account:'.($request->user('web')?->getAuthIdentifier() ?? $request->ip())),
+        ]);
     }
 }

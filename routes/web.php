@@ -1,6 +1,11 @@
 <?php
 
 use App\Domain\Storefront\StoreShell;
+use App\Http\Controllers\Account\AddressController;
+use App\Http\Controllers\Account\OrderController;
+use App\Http\Controllers\Account\ProfileController;
+use App\Http\Controllers\Account\ShowAccount;
+use App\Http\Controllers\Account\ShowWishlist;
 use App\Http\Controllers\Store\AddCartItem;
 use App\Http\Controllers\Store\CountListing;
 use App\Http\Controllers\Store\NotYetAvailable;
@@ -48,8 +53,31 @@ Route::prefix('{locale}')
             ->middleware(['auth:web', 'throttle:store-write'])->name('wishlist.toggle');
         Route::get('wishlist/sign-in', WishlistSignIn::class)->name('wishlist.sign-in');
 
-        // Pages of later phases, named now so every link is a route: P06 (wishlist), P07 (cart).
-        Route::get('wishlist', NotYetAvailable::class)->name('wishlist');
+        // Customer account (P06): own records only (every lookup is scoped to the signed-in user).
+        Route::middleware('auth:web')->group(function () {
+            Route::get('wishlist', ShowWishlist::class)->name('wishlist');
+            Route::prefix('account')->name('account')->group(function () {
+                Route::get('/', ShowAccount::class)->name('');
+                Route::get('profile', [ProfileController::class, 'edit'])->name('.profile');
+                Route::get('addresses', [AddressController::class, 'index'])->name('.addresses');
+                Route::get('addresses/new', [AddressController::class, 'create'])->name('.addresses.create');
+                Route::get('addresses/{address}/edit', [AddressController::class, 'edit'])->whereNumber('address')->name('.addresses.edit');
+                Route::get('orders', [OrderController::class, 'index'])->name('.orders');
+                Route::get('orders/{number}', [OrderController::class, 'show'])->where('number', '[A-Za-z0-9-]+')->name('.orders.show');
+
+                Route::middleware('throttle:account-write')->group(function () {
+                    Route::put('profile', [ProfileController::class, 'update'])->name('.profile.update');
+                    Route::put('password', [ProfileController::class, 'password'])->name('.password.update');
+                    Route::post('addresses', [AddressController::class, 'store'])->name('.addresses.store');
+                    Route::put('addresses/{address}', [AddressController::class, 'update'])->whereNumber('address')->name('.addresses.update');
+                    Route::delete('addresses/{address}', [AddressController::class, 'destroy'])->whereNumber('address')->name('.addresses.destroy');
+                    Route::post('addresses/{address}/default', [AddressController::class, 'makeDefault'])->whereNumber('address')->name('.addresses.default');
+                    Route::post('orders/{number}/cancel', [OrderController::class, 'cancel'])->where('number', '[A-Za-z0-9-]+')->name('.orders.cancel');
+                });
+            });
+        });
+
+        // Pages of later phases, named now so every link is a route: P07 (cart).
         Route::get('cart', NotYetAvailable::class)->name('cart');
 
     });
@@ -85,8 +113,4 @@ if (app()->isLocal()) {
     require __DIR__.'/dev.php';
 }
 
-Route::middleware(['auth'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
-});
-
-require __DIR__.'/settings.php';
+require __DIR__.'/auth.php';

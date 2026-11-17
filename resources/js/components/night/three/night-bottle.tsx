@@ -111,10 +111,13 @@ export function NightBottle({
     const parts = useMemo(() => {
         const { w, h, d, radius, collar, cap } = BOTTLE;
         const stops = ombreStops[gender];
-        const field = gender === 'men' ? 'navy' : 'wine';
         // P04 (critic r3 §3.4): the men's body read #121f40 against the photo's #051c46 —
-        // the glass takes the measured bottle token instead of the packaging navy
-        const body = gender === 'men' ? '--bottle-glass-men' : `--${field}-900`;
+        // the glass takes the measured bottle token instead of the packaging navy. P05 (owner):
+        // the women's glass is the photo's oxblood, not the packaging wine.
+        const body =
+            gender === 'men' ? '--bottle-glass-men' : '--bottle-glass-women';
+        const deep =
+            gender === 'men' ? '--navy-950' : '--bottle-glass-women-deep';
         const tube = new TubeGeometry(
             new CatmullRomCurve3([
                 new Vector3(0, h - 0.02, 0),
@@ -151,7 +154,7 @@ export function NightBottle({
                     uOffset: { value: new Vector3(0, LIQUID_Y, 0) },
                     uTint: { value: 1 },
                     uDrain: { value: 0 },
-                    uTop: { value: tokenColor(`--${field}-950`) },
+                    uTop: { value: tokenColor(deep) },
                     uMid: { value: tokenColor(body) },
                     uStops: {
                         value: new Vector3(stops.start, stops.mid, stops.end),

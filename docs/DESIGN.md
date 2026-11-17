@@ -65,7 +65,7 @@ Source: the client's hand-held photos `docs/brand/bottles/amoris-bottle-{women,m
 | Ombré: full tint until | 0.69 H | 0.56 H | UI shared curve **62%** |
 | Ombré: half tint at | 0.78 H | 0.68 H | **73%** |
 | Ombré: clear from | 0.90 H | 0.82 H | **86%** (the clear base is never tinted) |
-| Ombré colour (through glass, backlit) | `#3d0102` deep wine | `#05123b` deep navy | tokens **`--wine-950`→`--wine-900`**, **`--navy-950`→`--navy-900`** (the photo reads darker because the hand is behind the glass) |
+| Ombré colour (through glass, backlit) | `#3d0102` deep wine | `#05123b` deep navy | **3D glass + renders:** women **`--bottle-glass-women-deep`→`--bottle-glass-women`** (oxblood `#400907`→`#721110`: the photo's hue 28° at the lightness/chroma of `--wine-950`/`--wine-900` — owner, P05), men **`--navy-950`→`--bottle-glass-men`**. **UI ombré and fields** keep the packaging tokens `--wine-950`→`--wine-900`, `--navy-950`→`--navy-900` |
 | Print colour | gold, `#f4c9b2` under warm light | **white/silver** `#e3ebf3` | women `--foil-500`; men `--ivory-50` for now (LOGO-QUESTIONS #17) |
 | Print: monogram | top 0.12 H, width 0.30 W | 0.11 H, 0.29 W | **top 0.115 H, width 0.30 W**, centred |
 | Print: AMORIS | top 0.31 H, width 0.57 W | 0.29 H, 0.55 W | **top 0.30 H, width 0.56 W** |
@@ -159,6 +159,8 @@ Latin uses two families (Readex Pro, Josefin Sans); Arabic two (Alexandria, Read
 - Rules:
   - **Never letter-space Arabic** (it breaks letter joining). Tracking is for Latin caps only (0.18–0.32em).
   - Arabic body line-height 1.75–1.9; Latin 1.5–1.6. Arabic sizes ≈ 1.08× Latin to match optical size in mixed lines.
+  - **Arabic headings 1.4** (owner, P05): `h1`–`h3` and `[data-display-heading]` in Arabic are set to 1.4 by one unlayered rule in `tokens.css`, whatever leading a component gives the Latin version.
+  - **One sentence = one heading** (owner, P05): a headline split visually (the hero's two worlds «عطور رجالية بلون الليل، / ونسائية بلون العنّاب») is one `h2` for assistive technology; the visible lines are `aria-hidden` pictures of it.
   - No italics in Arabic. Weight contrast, not size inflation, creates hierarchy.
   - Labels use the packaging middot device: `·رجالي·`, `·EAU DE PARFUM·`.
   - Prices: tabular figures; digit style is a store setting (Latin vs Arabic-Indic, see DOMAIN §9).
@@ -169,6 +171,7 @@ The flat-UI rules stay; the 3D layer adds **materials**. Every material is a rea
 - **DOM shape (unchanged):** corners 0, inputs 2px max, chips rectangular. Hairlines (1px, foil or `--g-line`) instead of shadows; one soft shadow for overlays only. **Frame** = the monogram's hairline rectangle (image frame, focus ring). **Dieline marks** for sizes and hero crop ticks.
 - **Pinstripe:** on DOM fields a CSS `repeating-linear-gradient` at `--stripe-angle`, 3–6%, never animated. **In 3D it is a material, not a print:** a generated normal + roughness map on the box card, so the stripes catch a moving light (the light moves; the texture never scrolls).
 - **Foil:** DOM foil stays ≤ 5% of the viewport. In 3D foil is a metal (metalness 1, low roughness, foil tokens as base colour) that only flares when a light passes it — the foil spotlight, the lid stamp, the collar.
+- **Glass colour (owner, P05):** the women's house bottle is **oxblood** like the real product photo (`--bottle-glass-women*`); the wine field, box, plinth card, pour and every UI surface keep the brand wine. Renders (SSR posters, S4 still, house card stills) are re-rendered from the scene whenever the glass changes.
 - **Glass:** physically based transmission (ior ≈ 1.5, thickness from §1b, chromatic aberration ≤ 0.06), the ombré is a coating rigid in bottle space (the photos show coated glass), the perfume is its own nearly clear mesh whose meniscus moves; edges catch strip lights. No frosted/blurred UI glass (that is still glassmorphism, §3).
 - **Light:** a studio built from Lightformers (rectangles/rings, colours = tokens), never stock HDR files. Each gender world has its own environment: navy night (cool key, foil rim), wine dusk (warm key, ivory fill).
 - **Colour in shaders:** all colours enter as uniforms read from `tokens.css` at runtime (`getComputedStyle`), never as literals in TS/GLSL. Shaders live in `.glsl` files.

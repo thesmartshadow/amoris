@@ -67,17 +67,18 @@ function World({
                 gender === 'women' && 'items-end max-lg:justify-items-end',
             )}
         >
-            <h2
-                // the pour back to the night focuses this heading
-                tabIndex={-1}
+            {/* the two lines are one sentence: read once, by the hero's h2 (owner, P05) */}
+            <p
+                aria-hidden
+                data-display-heading=""
                 className={cn(
-                    'w-max max-w-[min(15rem,30vw)] font-display text-[clamp(1.25rem,2.8vw,2.5rem)] leading-[1.3] font-medium text-balance text-ivory-50 outline-none max-lg:row-start-2 max-lg:max-w-[40vw] max-lg:self-start [@media(max-height:31rem)]:max-w-[28vw]',
+                    'w-max max-w-[min(15rem,30vw)] font-display text-[clamp(1.25rem,2.8vw,2.5rem)] leading-[1.3] font-medium text-balance text-ivory-50 max-lg:row-start-2 max-lg:max-w-[40vw] max-lg:self-start [@media(max-height:31rem)]:max-w-[28vw]',
                     // each world's text aligns to its outer edge, so the two columns mirror
                     gender === 'women' ? 'text-end' : 'text-start',
                 )}
             >
                 <Words text={t(`store.night.${gender}.title`)} />
-            </h2>
+            </p>
             <a
                 data-night-cue=""
                 href={context.hrefs[gender]}
@@ -175,6 +176,11 @@ export function NightHero({ context }: { context: NightPageContext }) {
             <h1 id="night-hero-title" className="sr-only">
                 {t('store.hero.heading')}
             </h1>
+            {/* the two worlds' headline as ONE heading (owner, P05): screen readers hear one
+                sentence; the visible lines below are its picture. The pour back focuses it. */}
+            <h2 id="night-worlds-title" tabIndex={-1} className="sr-only">
+                {`${t('store.night.men.title')} ${t('store.night.women.title')}`}
+            </h2>
             <World gender="men" store={store} context={context} />
             <World gender="women" store={store} context={context} />
             <p

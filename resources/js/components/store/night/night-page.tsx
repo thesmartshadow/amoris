@@ -83,7 +83,7 @@ function focusArrival(to: NightView): void {
     requestAnimationFrame(() =>
         document
             .querySelector<HTMLElement>(
-                to === 'night' ? '[data-gender] h2' : '[data-night-title]',
+                to === 'night' ? '#night-worlds-title' : '[data-night-title]',
             )
             ?.focus({ preventScroll: true }),
     );

@@ -35,6 +35,8 @@ export default function Search(props: ListingProps) {
                         <input
                             {...searchInputProps}
                             name="q"
+                            // a new search from the overlay re-mounts the field with its term
+                            key={filters.q}
                             defaultValue={filters.q}
                             aria-label={t('store.search.label')}
                             placeholder={t('store.search.placeholder')}

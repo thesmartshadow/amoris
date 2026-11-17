@@ -48,14 +48,20 @@ export function ListingBody({
             reset: ['products'],
             preserveState: true,
             preserveScroll: false,
+            // the control that was used may be gone: keyboard and screen readers continue at
+            // the results (their heading), where the new count is read
+            onSuccess: () =>
+                document
+                    .getElementById(headingId)
+                    ?.focus({ preventScroll: true }),
         });
     };
     const on = activeCount(filters);
-    const chips = activeChips(filters, facets, format.number, t);
+    const chips = activeChips(filters, facets, format.number, format.price, t);
 
     return (
         <section aria-labelledby={headingId} className="text-ink-900">
-            <h2 id={headingId} className="sr-only">
+            <h2 id={headingId} tabIndex={-1} className="sr-only">
                 {t('store.listing.products')}
             </h2>
 
@@ -114,7 +120,8 @@ export function ListingBody({
                     }
                 >
                     <SelectTrigger
-                        aria-label={t('store.sort.label')}
+                        // label in name: the visible value is part of it
+                        aria-label={`${t('store.sort.label')}: ${t(`store.sort.${filters.sort}` as MessageKey)}`}
                         className="w-full gap-3 lg:w-auto lg:min-w-44"
                     >
                         <SelectValue />
@@ -134,14 +141,14 @@ export function ListingBody({
                             <li key={chip.key}>
                                 <button
                                     type="button"
+                                    aria-label={t('store.listing.remove', {
+                                        name: chip.label,
+                                    })}
                                     onClick={() => visit(chip.remove())}
                                     className="inline-flex min-h-11 items-center gap-2 border border-ink-600 px-3 text-sm outline-none hover:border-foil-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-foil-ink"
                                 >
                                     <bdi>{chip.label}</bdi>
                                     <XIcon aria-hidden className="size-4" />
-                                    <span className="sr-only">
-                                        {t('store.listing.clear')}
-                                    </span>
                                 </button>
                             </li>
                         ))}
@@ -185,8 +192,16 @@ export function ListingBody({
                                 <a
                                     href={seo.next}
                                     rel="next"
-                                    aria-busy={loading}
                                     onClick={(e) => {
+                                        // new tab / window: the browser follows the real link
+                                        if (
+                                            e.metaKey ||
+                                            e.ctrlKey ||
+                                            e.shiftKey ||
+                                            e.button !== 0
+                                        ) {
+                                            return;
+                                        }
                                         e.preventDefault();
                                         fetch();
                                     }}
@@ -235,6 +250,7 @@ function activeChips(
     filters: ListingFilters,
     facets: ListingProps['facets'],
     number: (n: number) => string,
+    price: (n: number) => string,
     t: ReturnType<typeof useT>,
 ): Chip[] {
     const chips: Chip[] = [];
@@ -262,7 +278,15 @@ function activeChips(
     if (filters.min !== null || filters.max !== null) {
         chips.push({
             key: 'price',
-            label: `${filters.min !== null ? number(filters.min) : '…'} – ${filters.max !== null ? number(filters.max) : '…'}`,
+            // words, not "… – …": read the same aloud and in both directions
+            label: [
+                filters.min !== null &&
+                    t('store.filter.price_from', { price: price(filters.min) }),
+                filters.max !== null &&
+                    t('store.filter.price_to', { price: price(filters.max) }),
+            ]
+                .filter(Boolean)
+                .join(' '),
             remove: () => ({ ...base, min: null, max: null }),
         });
     }

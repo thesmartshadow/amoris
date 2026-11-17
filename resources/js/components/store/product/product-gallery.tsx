@@ -11,6 +11,7 @@ import type { BottleShape } from '@/components/brand/placeholder-bottle';
 import { stillSrc } from '@/components/store/bottle-still';
 import { bottleTransitionName } from '@/components/store/store-card';
 import { useT } from '@/lib/i18n';
+import { useMotionSafe } from '@/lib/motion/experience';
 import { cn } from '@/lib/utils';
 import type { Gender, ProductDetail } from '@/types/store';
 
@@ -135,14 +136,22 @@ export function ProductGallery({
         return () => observer.disconnect();
     }, [slides.length]);
 
+    const { reduced } = useMotionSafe();
     const go = (i: number) => {
         const next = (i + slides.length) % slides.length;
+        const root = track.current;
+        const el = items.current[next];
         setIndex(next);
-        // scrollIntoView keeps the logical order in RTL (no negative scrollLeft maths)
-        items.current[next]?.scrollIntoView({
-            behavior: 'smooth',
-            block: 'nearest',
-            inline: 'center',
+        if (!root || !el) {
+            return;
+        }
+        // scroll the track only (never the page). RTL scrollLeft runs 0 → negative, so the
+        // physical offset is shifted by the overflow there.
+        const rtl = getComputedStyle(root).direction === 'rtl';
+        root.scrollTo({
+            left:
+                el.offsetLeft - (rtl ? root.scrollWidth - root.clientWidth : 0),
+            behavior: reduced ? 'auto' : 'smooth',
         });
     };
     const onKey = (e: KeyboardEvent) => {
@@ -167,7 +176,7 @@ export function ProductGallery({
         >
             <div
                 ref={track}
-                className="flex snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto overscroll-x-contain [&::-webkit-scrollbar]:hidden"
+                className="relative flex snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto overscroll-x-contain [&::-webkit-scrollbar]:hidden"
             >
                 {slides.map((slide, i) => (
                     <div
@@ -178,7 +187,10 @@ export function ProductGallery({
                         data-index={i}
                         role="group"
                         aria-roledescription="slide"
-                        aria-label={t('store.product.image_n', { n: i + 1 })}
+                        aria-label={t('store.product.image_of', {
+                            n: i + 1,
+                            total: slides.length,
+                        })}
                         className="relative w-full shrink-0 snap-center"
                     >
                         <div className="relative aspect-square overflow-hidden border-t border-g-line bg-g-tint ombre-soft outline outline-1 -outline-offset-8 outline-g-line/50 sm:aspect-4/5 lg:aspect-auto lg:h-[min(72svh,46rem)]">
@@ -208,7 +220,12 @@ export function ProductGallery({
                                 ) : (
                                     <Picture
                                         slide={slide}
-                                        alt={i === 0 ? alt : ''}
+                                        // every slide is named: a swipe to image 2 is not silent
+                                        alt={
+                                            i === 0
+                                                ? alt
+                                                : `${alt} — ${t('store.product.image_of', { n: i + 1, total: slides.length })}`
+                                        }
                                         sizes={sizes}
                                         eager={i === 0}
                                         className={cn(
@@ -236,6 +253,14 @@ export function ProductGallery({
                 ))}
             </div>
 
+            {many && (
+                <p className="sr-only" aria-live="polite">
+                    {t('store.product.image_of', {
+                        n: index + 1,
+                        total: slides.length,
+                    })}
+                </p>
+            )}
             {many && (
                 <div className="flex items-center justify-between gap-2">
                     {/* thumbnails double as the position indicator (no dot-only control) */}

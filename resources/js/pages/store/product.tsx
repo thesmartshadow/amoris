@@ -110,40 +110,50 @@ export default function Product({ product, similar, breadcrumbs, seo }: Props) {
                     </div>
 
                     <div className="grid content-start gap-5 px-4 lg:px-0 lg:py-6">
-                        {product.brand.house && (
-                            <MiddotLabel className="text-sm text-foil-ink">
-                                {t('store.product.house')}
-                            </MiddotLabel>
-                        )}
-                        <p className={latin ? 'label-caps text-sm' : 'text-sm'}>
-                            <Link
-                                href={product.brand.href}
-                                className="inline-flex min-h-11 items-center text-ink-600 underline-offset-4 outline-none hover:text-ink-900 hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-foil-ink"
+                        {/* identity: house label, brand, name, labels read as one block */}
+                        <div className="grid gap-1">
+                            {product.brand.house && (
+                                <MiddotLabel className="text-sm text-foil-ink">
+                                    {t('store.product.house')}
+                                </MiddotLabel>
+                            )}
+                            <p
+                                className={
+                                    latin ? 'label-caps text-sm' : 'text-sm'
+                                }
                             >
-                                <bdi
-                                    dir={latin ? 'ltr' : 'auto'}
-                                    lang={latin ? 'en' : undefined}
+                                <Link
+                                    href={product.brand.href}
+                                    className="inline-flex min-h-11 items-center text-ink-600 underline-offset-4 outline-none hover:text-ink-900 hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-foil-ink"
                                 >
-                                    {product.brand.name}
-                                </bdi>
-                            </Link>
-                        </p>
-                        <h1
-                            id="product-title"
-                            className="font-display text-3xl font-medium text-balance lg:text-5xl"
-                        >
-                            <bdi>{product.name}</bdi>
-                        </h1>
-                        <div className="flex flex-wrap items-center gap-3">
-                            <MiddotLabel latin className="text-xs text-ink-900">
-                                {product.concentration}
-                            </MiddotLabel>
-                            {/* gender coding: colour + the chip's text (never colour alone) */}
-                            <span className="border border-g-line px-2 py-0.5 text-xs text-ink-900">
-                                {t(
-                                    `store.collections.${product.gender}` as MessageKey,
-                                )}
-                            </span>
+                                    <bdi
+                                        dir={latin ? 'ltr' : 'auto'}
+                                        lang={latin ? 'en' : undefined}
+                                    >
+                                        {product.brand.name}
+                                    </bdi>
+                                </Link>
+                            </p>
+                            <h1
+                                id="product-title"
+                                className="font-display text-3xl font-medium text-balance lg:text-5xl"
+                            >
+                                <bdi>{product.name}</bdi>
+                            </h1>
+                            <div className="mt-2 flex flex-wrap items-center gap-3">
+                                <MiddotLabel
+                                    latin
+                                    className="text-xs text-ink-900"
+                                >
+                                    {product.concentration}
+                                </MiddotLabel>
+                                {/* gender coding: colour + the chip's text (never colour alone) */}
+                                <span className="border border-g-line px-2 py-0.5 text-xs text-ink-900">
+                                    {t(
+                                        `store.collections.${product.gender}` as MessageKey,
+                                    )}
+                                </span>
+                            </div>
                         </div>
 
                         <ProductBuy product={product} />

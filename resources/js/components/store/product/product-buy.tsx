@@ -42,16 +42,26 @@ export function ProductBuy({ product }: { product: ProductDetail }) {
         // eslint-disable-next-line react-hooks/exhaustive-deps -- reset per size only
     }, [ml]);
 
-    // phones: the sticky bar shows while the main button is out of view
+    // phones: the sticky bar shows while the main button is out of view — and never over the
+    // footer (the page's end stays readable)
     useEffect(() => {
         const el = main.current;
+        const footer = document.querySelector('body footer');
         if (!el || typeof IntersectionObserver === 'undefined') {
             return;
         }
-        const observer = new IntersectionObserver(([entry]) =>
-            setSticky(!entry.isIntersecting),
-        );
+        const seen = { main: true, footer: false };
+        const observer = new IntersectionObserver((entries) => {
+            for (const entry of entries) {
+                seen[entry.target === el ? 'main' : 'footer'] =
+                    entry.isIntersecting;
+            }
+            setSticky(!seen.main && !seen.footer);
+        });
         observer.observe(el);
+        if (footer) {
+            observer.observe(footer);
+        }
 
         return () => observer.disconnect();
     }, []);
@@ -126,31 +136,36 @@ export function ProductBuy({ product }: { product: ProductDetail }) {
                         className="flex items-stretch border border-ink-600"
                         disabled={!canBuy}
                     >
-                        <legend className="sr-only">
+                        <legend id="qty-label" className="sr-only">
                             {t('store.product.quantity')}
                         </legend>
                         <button
                             type="button"
                             aria-label={t('store.product.decrease')}
-                            disabled={qty <= 1}
-                            onClick={() => form.setData('qty', qty - 1)}
-                            className="grid min-h-12 w-12 place-items-center outline-none focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-foil-ink disabled:text-ink-600/50"
+                            // aria-disabled, not disabled: focus stays on the button at the limit
+                            aria-disabled={qty <= 1}
+                            onClick={() =>
+                                qty > 1 && form.setData('qty', qty - 1)
+                            }
+                            className="grid min-h-12 w-11 place-items-center outline-none focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-foil-ink aria-disabled:text-ink-600/50"
                         >
                             <MinusIcon className="size-4" />
                         </button>
                         <output
                             aria-live="polite"
-                            aria-label={t('store.product.quantity')}
-                            className="grid min-w-10 place-items-center price text-base"
+                            aria-labelledby="qty-label"
+                            className="grid min-w-8 place-items-center price text-base"
                         >
                             {format.number(qty)}
                         </output>
                         <button
                             type="button"
                             aria-label={t('store.product.increase')}
-                            disabled={qty >= max}
-                            onClick={() => form.setData('qty', qty + 1)}
-                            className="grid min-h-12 w-12 place-items-center outline-none focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-foil-ink disabled:text-ink-600/50"
+                            aria-disabled={qty >= max}
+                            onClick={() =>
+                                qty < max && form.setData('qty', qty + 1)
+                            }
+                            className="grid min-h-12 w-11 place-items-center outline-none focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-foil-ink aria-disabled:text-ink-600/50"
                         >
                             <PlusIcon className="size-4" />
                         </button>
@@ -158,7 +173,7 @@ export function ProductBuy({ product }: { product: ProductDetail }) {
                     <Button
                         ref={main}
                         type="button"
-                        className="min-h-12 flex-1"
+                        className="min-h-12 min-w-0 flex-1 px-4 whitespace-normal"
                         disabled={!canBuy || form.processing}
                         aria-disabled={!canBuy}
                         onClick={submit}
@@ -212,9 +227,6 @@ export function ProductBuy({ product }: { product: ProductDetail }) {
                             className="min-h-12 px-6"
                             disabled={form.processing}
                             onClick={submit}
-                            aria-label={t('store.product.sticky_label', {
-                                ml: format.number(size.ml),
-                            })}
                         >
                             {form.processing
                                 ? t('store.product.adding')

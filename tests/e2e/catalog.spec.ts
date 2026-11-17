@@ -165,3 +165,30 @@ test('without JavaScript the listing pages through real links', async ({
     await expect(page.locator('#listing-items article').first()).toBeVisible();
     await context.close();
 });
+
+test('gallery in Arabic: a thumbnail brings its slide into view (RTL scroll), keys move on', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/ar/products/amoris-femme');
+    const slides = page.locator('[aria-roledescription="slide"]');
+    await expect(slides).toHaveCount(3);
+    await page.getByRole('button', { name: 'عرض الصورة 3' }).click();
+    await expect(
+        page.getByRole('button', { name: 'عرض الصورة 3' }),
+    ).toHaveAttribute('aria-current', 'true');
+    // the third slide is the one inside the track's box now
+    await expect
+        .poll(async () =>
+            slides.nth(2).evaluate((el) => {
+                const track = el.parentElement!.getBoundingClientRect();
+                const box = el.getBoundingClientRect();
+
+                return Math.abs(box.left - track.left) < 2;
+            }),
+        )
+        .toBe(true);
+    await expect(
+        page.locator('[aria-live="polite"]', { hasText: 'الصورة 3 من 3' }),
+    ).toHaveCount(1);
+});

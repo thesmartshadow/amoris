@@ -39,7 +39,7 @@ export function SizeSelector({
                             key={s.ml}
                             htmlFor={id}
                             className={cn(
-                                'group relative grid min-h-14 min-w-24 cursor-pointer place-items-center px-4 pt-2 pb-3 has-focus-visible:outline has-focus-visible:outline-1 has-focus-visible:outline-offset-2 has-focus-visible:outline-foil-500',
+                                'group relative grid min-h-14 min-w-24 cursor-pointer place-items-center px-4 pt-2 pb-3 has-focus-visible:outline has-focus-visible:outline-1 has-focus-visible:outline-offset-2 has-focus-visible:outline-foil-ink',
                                 checked
                                     ? 'bg-navy-900 text-ivory-50'
                                     : 'text-ink-900 hover:bg-ivory-100',

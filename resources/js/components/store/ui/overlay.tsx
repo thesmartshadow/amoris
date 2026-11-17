@@ -40,6 +40,7 @@ export function SheetContent({
         <DialogPrimitive.Portal>
             <Backdrop />
             <DialogPrimitive.Content
+                {...(description ? {} : { 'aria-describedby': undefined })}
                 className={cn(
                     'fixed inset-y-0 z-50 flex w-full max-w-md flex-col border-t border-t-foil-500 bg-ivory-50 text-ink-900 shadow-overlay outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0',
                     side === 'end' && 'end-0 border-s border-s-ink-600',
@@ -60,9 +61,12 @@ export function SheetContent({
                         <XIcon className="size-5" />
                     </DialogPrimitive.Close>
                 </div>
-                <DialogPrimitive.Description className="sr-only">
-                    {description ?? title}
-                </DialogPrimitive.Description>
+                {/* only a real description: the title alone is not read twice */}
+                {description && (
+                    <DialogPrimitive.Description className="sr-only">
+                        {description}
+                    </DialogPrimitive.Description>
+                )}
                 <div className="flex-1 overflow-y-auto overscroll-contain">
                     {children}
                 </div>

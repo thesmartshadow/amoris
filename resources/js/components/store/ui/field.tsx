@@ -4,7 +4,7 @@ import { useId } from 'react';
 import { cn } from '@/lib/utils';
 
 export const controlClass =
-    'min-h-11 w-full rounded-(--radius-input) border border-ink-600 bg-ivory-50 px-3 text-base text-ink-900 outline-none placeholder:text-ink-600 focus-visible:border-navy-900 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-foil-500 aria-invalid:border-wine-900';
+    'min-h-11 w-full rounded-(--radius-input) border border-ink-600 bg-ivory-50 px-3 text-base text-ink-900 outline-none placeholder:text-ink-600 focus-visible:border-navy-900 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-foil-ink aria-invalid:border-wine-900';
 
 export function Field({
     label,

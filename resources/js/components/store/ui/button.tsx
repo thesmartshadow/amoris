@@ -7,7 +7,7 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
 export const buttonVariants = cva(
-    'inline-flex min-h-11 items-center justify-center gap-2 px-8 text-sm font-medium whitespace-nowrap transition-colors duration-(--dur-2) ease-out outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-foil-500 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
+    'inline-flex min-h-11 items-center justify-center gap-2 px-8 text-sm font-medium whitespace-nowrap transition-colors duration-(--dur-2) ease-out outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
     {
         variants: {
             variant: {
@@ -15,7 +15,11 @@ export const buttonVariants = cva(
                 secondary: 'border',
                 text: 'min-h-11 px-0',
             },
-            tone: { paper: '', field: '' },
+            // focus ring ≥ 3:1 against its surface (P05 audit): dark foil on paper, foil on fields
+            tone: {
+                paper: 'focus-visible:outline-foil-ink',
+                field: 'focus-visible:outline-foil-500',
+            },
         },
         compoundVariants: [
             {

@@ -32,7 +32,9 @@ export default function SearchOverlay({
     const [q, setQ] = useState('');
     const [results, setResults] = useState<Suggestions>(EMPTY);
     const [loading, setLoading] = useState(false);
+    const [failed, setFailed] = useState(false);
     const list = useRef<HTMLDivElement>(null);
+    const input = useRef<HTMLInputElement>(null);
     const term = q.trim();
 
     useEffect(() => {
@@ -49,14 +51,26 @@ export default function SearchOverlay({
                 headers: { Accept: 'application/json' },
                 signal: controller.signal,
             })
-                .then((r) =>
-                    r.ok ? (r.json() as Promise<Suggestions>) : EMPTY,
-                )
+                .then((r) => {
+                    if (!r.ok) {
+                        throw new Error(`HTTP ${r.status}`);
+                    }
+
+                    return r.json() as Promise<Suggestions>;
+                })
                 .then((body) => {
                     setResults(body);
+                    setFailed(false);
                     setLoading(false);
                 })
-                .catch(() => undefined);
+                .catch((e: unknown) => {
+                    // a newer keystroke aborted this request: not a failure
+                    if ((e as Error).name !== 'AbortError') {
+                        setResults(EMPTY);
+                        setFailed(true);
+                        setLoading(false);
+                    }
+                });
         }, 200);
 
         return () => {
@@ -75,6 +89,11 @@ export default function SearchOverlay({
                 <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-ink-900/45 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
                 <DialogPrimitive.Content
                     aria-describedby={undefined}
+                    // the keyboard opens on the field (phones: not on the back button first)
+                    onOpenAutoFocus={(e) => {
+                        e.preventDefault();
+                        input.current?.focus();
+                    }}
                     className="fixed inset-0 z-50 flex flex-col bg-ivory-50 pt-[env(safe-area-inset-top)] text-ink-900 outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 lg:inset-x-0 lg:top-0 lg:bottom-auto lg:mx-auto lg:mt-[8vh] lg:max-h-[80vh] lg:max-w-2xl lg:border-t lg:border-t-foil-500 lg:shadow-overlay"
                 >
                     <DialogPrimitive.Title className="sr-only">
@@ -104,7 +123,7 @@ export default function SearchOverlay({
                         />
                         <input
                             {...searchInputProps}
-                            autoFocus
+                            ref={input}
                             value={q}
                             onChange={(e) => setQ(e.target.value)}
                             onKeyDown={(e) => {
@@ -122,8 +141,11 @@ export default function SearchOverlay({
                         {q !== '' && (
                             <button
                                 type="button"
-                                aria-label={t('store.filter.reset')}
-                                onClick={() => setQ('')}
+                                aria-label={t('store.search.clear')}
+                                onClick={() => {
+                                    setQ('');
+                                    input.current?.focus();
+                                }}
                                 className="grid size-12 shrink-0 place-items-center text-ink-600 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-foil-ink"
                             >
                                 <XIcon className="size-5" />
@@ -142,18 +164,27 @@ export default function SearchOverlay({
                             ? ''
                             : loading
                               ? t('store.search.loading')
-                              : count === 0
-                                ? t('store.search.none', { q: term })
-                                : t('store.search.results_count', {
-                                      count: format.number(count),
-                                  })}
+                              : failed
+                                ? t('store.search.error')
+                                : count === 0
+                                  ? t('store.search.none', { q: term })
+                                  : t('store.search.results_count', {
+                                        count: format.number(count),
+                                    })}
                     </p>
 
                     <div
                         ref={list}
                         className="flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]"
                         onKeyDown={(e) => {
-                            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') {
+                            if (
+                                ![
+                                    'ArrowDown',
+                                    'ArrowUp',
+                                    'Home',
+                                    'End',
+                                ].includes(e.key)
+                            ) {
                                 return;
                             }
                             const links = [
@@ -164,11 +195,18 @@ export default function SearchOverlay({
                             const i = links.indexOf(
                                 document.activeElement as HTMLElement,
                             );
-                            const next =
-                                links[i + (e.key === 'ArrowDown' ? 1 : -1)];
-                            if (next) {
-                                e.preventDefault();
-                                next.focus();
+                            e.preventDefault();
+                            if (e.key === 'Home') {
+                                links[0]?.focus();
+                            } else if (e.key === 'End') {
+                                links.at(-1)?.focus();
+                            } else if (e.key === 'ArrowUp' && i <= 0) {
+                                // above the first result: back to the field
+                                input.current?.focus();
+                            } else {
+                                links[
+                                    i + (e.key === 'ArrowDown' ? 1 : -1)
+                                ]?.focus();
                             }
                         }}
                     >
@@ -228,12 +266,12 @@ export default function SearchOverlay({
                                                     )}
                                                 </span>
                                                 <span className="grid min-w-0 flex-1">
-                                                    <bdi className="truncate text-xs text-ink-600">
-                                                        {p.brand}
-                                                    </bdi>
-                                                    <bdi className="truncate text-base">
-                                                        {p.name}
-                                                    </bdi>
+                                                    <span className="truncate text-xs text-ink-600">
+                                                        <bdi>{p.brand}</bdi>
+                                                    </span>
+                                                    <span className="truncate text-base">
+                                                        <bdi>{p.name}</bdi>
+                                                    </span>
                                                 </span>
                                                 <MiddotLabel className="shrink-0 text-xs text-ink-600">
                                                     {t(
@@ -246,7 +284,12 @@ export default function SearchOverlay({
                                 </ul>
                             </section>
                         )}
-                        {term !== '' && !loading && count === 0 && (
+                        {term !== '' && !loading && failed && (
+                            <p className="px-4 py-8 text-base text-wine-900 lg:px-6">
+                                {t('store.search.error')}
+                            </p>
+                        )}
+                        {term !== '' && !loading && !failed && count === 0 && (
                             <p className="px-4 py-8 text-base text-ink-600 lg:px-6">
                                 {t('store.search.none', { q: term })}
                             </p>

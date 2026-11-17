@@ -39,7 +39,9 @@ export function FilterSheet({
     const format = useFormat();
     const { locale, shell } = usePage().props;
     const [draft, setDraft] = useState(filters);
+    // null = unknown (the count request failed): the button then shows no number
     const [count, setCount] = useState<number | null>(total);
+    const [counting, setCounting] = useState(false);
     const first = useRef(true);
 
     // the live count of the draft (250 ms after the last change, the newest answer wins)
@@ -50,6 +52,7 @@ export function FilterSheet({
             return;
         }
         const controller = new AbortController();
+        setCounting(true);
         const timer = window.setTimeout(() => {
             fetch(
                 countRoute.url(
@@ -67,10 +70,16 @@ export function FilterSheet({
                 },
             )
                 .then((r) => (r.ok ? r.json() : null))
-                .then((body: { count: number } | null) =>
-                    setCount(body ? body.count : null),
-                )
-                .catch(() => undefined);
+                .then((body: { count: number } | null) => {
+                    setCount(body ? body.count : null);
+                    setCounting(false);
+                })
+                .catch((e: unknown) => {
+                    if ((e as Error).name !== 'AbortError') {
+                        setCount(null);
+                        setCounting(false);
+                    }
+                });
         }, 250);
 
         return () => {
@@ -103,18 +112,35 @@ export function FilterSheet({
                     <Button
                         type="button"
                         className="flex-1"
-                        disabled={count === 0}
-                        onClick={() => onApply(draft)}
+                        // aria-disabled (not disabled): focus stays on the button
+                        aria-disabled={count === 0 || counting}
+                        aria-busy={counting}
+                        onClick={() => {
+                            if (count !== 0 && !counting) {
+                                onApply(draft);
+                            }
+                        }}
                     >
-                        {/* the live count is announced politely as it changes */}
-                        <span aria-live="polite">
-                            {count === 0
-                                ? t('store.filter.apply_none')
-                                : t('store.filter.apply', {
-                                      count: format.number(count ?? total),
-                                  })}
-                        </span>
+                        {count === 0
+                            ? t('store.filter.apply_none')
+                            : count === null
+                              ? t('store.filter.apply_plain')
+                              : t('store.filter.apply', {
+                                    count: format.number(count),
+                                })}
                     </Button>
+                    {/* the new count is announced politely (outside the button) */}
+                    <span className="sr-only" aria-live="polite">
+                        {counting
+                            ? ''
+                            : count === 0
+                              ? t('store.filter.apply_none')
+                              : count !== null
+                                ? t('store.listing.count', {
+                                      count: format.number(count),
+                                  })
+                                : ''}
+                    </span>
                 </div>
             }
         >

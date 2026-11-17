@@ -14,8 +14,18 @@ export function isSearchShortcut(e: KeyboardEvent): boolean {
         (target.isContentEditable ||
             ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.code === 'KeyK') {
+    if (
+        (e.ctrlKey || e.metaKey) &&
+        !e.altKey &&
+        e.code === 'KeyK' &&
+        !document.querySelector('[role="dialog"]')
+    ) {
         return true;
+    }
+
+    // another dialog (cart, filter sheet, menu) is open: no modal over a modal
+    if (document.querySelector('[role="dialog"]')) {
+        return false;
     }
 
     return (
@@ -23,6 +33,8 @@ export function isSearchShortcut(e: KeyboardEvent): boolean {
         !e.ctrlKey &&
         !e.metaKey &&
         !e.altKey &&
-        (e.key === '/' || e.code === 'Slash')
+        // `/`, or the same key on an Arabic layout (where it types «ظ»); not the Slash
+        // position on other layouts (DE/FR type `-` there)
+        (e.key === '/' || (e.code === 'Slash' && /[\u0600-\u06FF]/.test(e.key)))
     );
 }

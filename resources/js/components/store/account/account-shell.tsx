@@ -1,0 +1,245 @@
+// The account and sign-in pages (P06): a navy pinstripe band carrying the page title (the box's
+// field), then paper for the reading and the forms (DESIGN §7). Account pages add the section
+// nav under the band; the content sits on the plain 12-column grid (DESIGN §4).
+import { Link, usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+import { MiddotLabel } from '@/components/brand/middot-label';
+import { StoreHead } from '@/components/store/store-head';
+import { useT } from '@/lib/i18n';
+import type { MessageKey } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+import { CHROME_OFFSET } from '@/layouts/store-layout';
+import { destroy as logout } from '@/actions/Laravel/Fortify/Http/Controllers/AuthenticatedSessionController';
+import { account, wishlist } from '@/routes/store';
+import { addresses, orders, profile } from '@/routes/store/account';
+
+export const pageWidth =
+    'mx-auto w-full max-w-[calc(1360px+6rem)] px-4 lg:px-12';
+
+function Band({
+    eyebrow,
+    title,
+    children,
+}: {
+    eyebrow: string;
+    title: string;
+    children?: ReactNode;
+}) {
+    return (
+        <div className="border-b border-foil-500 field-navy text-ivory-50">
+            <div className={cn(pageWidth, 'grid gap-2 py-8 lg:py-12')}>
+                <MiddotLabel className="text-sm text-foil-300">
+                    {eyebrow}
+                </MiddotLabel>
+                <h1 className="font-display text-3xl font-medium lg:text-5xl">
+                    {title}
+                </h1>
+                {children}
+            </div>
+        </div>
+    );
+}
+
+/** A one-line confirmation from the server (saved, deleted, link sent), read out politely. */
+export function StatusNote({ status }: { status?: string | null }) {
+    return (
+        <div role="status" aria-live="polite" className="empty:hidden">
+            {status ? (
+                <p className="border-s-2 border-foil-ink bg-ivory-100 px-4 py-3 text-base text-ink-900">
+                    {status}
+                </p>
+            ) : null}
+        </div>
+    );
+}
+
+/** Sign in, register, reset: band + one narrow column of paper. */
+export function AuthPage({
+    title,
+    lead,
+    children,
+    aside,
+}: {
+    title: string;
+    lead?: string;
+    children: ReactNode;
+    /** the way to the other form (register ↔ sign in), under the form */
+    aside?: ReactNode;
+}) {
+    const t = useT();
+
+    return (
+        <>
+            <StoreHead title={title} robots="noindex" />
+            <main
+                id="main"
+                className={cn(
+                    'min-h-svh bg-ivory-50 text-ink-900',
+                    CHROME_OFFSET,
+                )}
+            >
+                <Band eyebrow={t('store.account.title')} title={title} />
+                <div
+                    className={cn(
+                        pageWidth,
+                        'grid gap-8 py-8 pb-[calc(2.5rem+env(safe-area-inset-bottom))] lg:grid-cols-12 lg:py-14',
+                    )}
+                >
+                    <div className="grid content-start gap-6 lg:col-span-5">
+                        {lead && (
+                            <p className="max-w-[46ch] text-base leading-[1.8] text-ink-600">
+                                {lead}
+                            </p>
+                        )}
+                        {children}
+                        {aside && (
+                            <div className="border-t border-sand-300 pt-5 text-base">
+                                {aside}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </main>
+        </>
+    );
+}
+
+const sections: [MessageKey, (locale: string) => string, string][] = [
+    [
+        'store.account.nav.overview',
+        (l) => account.url({ locale: l }),
+        'overview',
+    ],
+    ['store.account.nav.orders', (l) => orders.url({ locale: l }), 'orders'],
+    [
+        'store.account.nav.addresses',
+        (l) => addresses.url({ locale: l }),
+        'addresses',
+    ],
+    [
+        'store.account.nav.wishlist',
+        (l) => wishlist.url({ locale: l }),
+        'wishlist',
+    ],
+    ['store.account.nav.profile', (l) => profile.url({ locale: l }), 'profile'],
+];
+
+export type AccountSection =
+    | 'overview'
+    | 'orders'
+    | 'addresses'
+    | 'wishlist'
+    | 'profile';
+
+/** The signed-in area: band with the section title, the section nav, then the page. */
+export function AccountPage({
+    section,
+    title,
+    children,
+}: {
+    section: AccountSection;
+    title: string;
+    children: ReactNode;
+}) {
+    const t = useT();
+    const { locale } = usePage().props;
+
+    return (
+        <>
+            <StoreHead title={title} robots="noindex" />
+            <main
+                id="main"
+                className={cn(
+                    'min-h-svh bg-ivory-50 text-ink-900',
+                    CHROME_OFFSET,
+                )}
+            >
+                <Band eyebrow={t('store.account.title')} title={title} />
+                <nav
+                    aria-label={t('store.account.nav.label')}
+                    className="border-b border-sand-300"
+                >
+                    <div className={cn(pageWidth, 'flex items-stretch')}>
+                        {/* a strip that scrolls sideways on phones; the active section is marked
+                            by a foil rule and aria-current, not by colour alone */}
+                        <ul className="-mx-4 flex flex-1 [scrollbar-width:none] overflow-x-auto px-4 lg:mx-0 lg:px-0">
+                            {sections.map(([key, href, id]) => (
+                                <li key={id} className="shrink-0">
+                                    <Link
+                                        href={href(locale)}
+                                        aria-current={
+                                            id === section ? 'page' : undefined
+                                        }
+                                        className={cn(
+                                            'flex min-h-12 items-center border-b-2 px-3 text-base outline-none focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-foil-ink lg:px-4',
+                                            id === section
+                                                ? 'border-foil-ink font-medium text-ink-900'
+                                                : 'border-transparent text-ink-600 hover:text-ink-900',
+                                        )}
+                                    >
+                                        {t(key)}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                        <Link
+                            href={logout.url({ locale })}
+                            method="post"
+                            as="button"
+                            className="hidden min-h-12 shrink-0 items-center px-3 text-base text-ink-600 underline-offset-4 outline-none hover:text-ink-900 hover:underline hover:decoration-foil-ink focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-foil-ink lg:flex"
+                        >
+                            {t('store.auth.signout')}
+                        </Link>
+                    </div>
+                </nav>
+                <div
+                    className={cn(
+                        pageWidth,
+                        'grid content-start gap-8 py-8 pb-[calc(2.5rem+env(safe-area-inset-bottom))] lg:py-12',
+                    )}
+                >
+                    {children}
+                </div>
+            </main>
+        </>
+    );
+}
+
+/** Empty state written like a shop assistant, with one clear action (DESIGN §8). */
+export function EmptyState({
+    title,
+    body,
+    action,
+}: {
+    title: string;
+    body: string;
+    action?: ReactNode;
+}) {
+    return (
+        <div className="grid max-w-[46ch] gap-3 border-t border-sand-300 py-10">
+            <h2 className="font-display text-2xl">{title}</h2>
+            <p className="text-base leading-[1.8] text-ink-600">{body}</p>
+            {action && <div className="pt-2">{action}</div>}
+        </div>
+    );
+}
+
+/** A section heading inside the account pages (hairline above, display face). */
+export function SectionTitle({
+    id,
+    children,
+    action,
+}: {
+    id?: string;
+    children: ReactNode;
+    action?: ReactNode;
+}) {
+    return (
+        <div className="flex min-h-11 flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-sand-300 pb-3">
+            <h2 id={id} className="font-display text-xl lg:text-2xl">
+                {children}
+            </h2>
+            {action}
+        </div>
+    );
+}

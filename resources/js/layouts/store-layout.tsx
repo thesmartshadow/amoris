@@ -6,6 +6,7 @@ import { usePage } from '@inertiajs/react';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { AnnouncementBar } from '@/components/store/announcement-bar';
+import { useCartMergedNotice } from '@/components/store/cart-feedback';
 import { SAFE_SIDES } from '@/components/store/chrome';
 import { SearchHost } from '@/components/store/search/search-host';
 import { SiteFooter } from '@/components/store/site-footer';
@@ -31,6 +32,7 @@ export function StoreLayout({
 }) {
     const t = useT();
     const { shell } = usePage().props;
+    useCartMergedNotice();
     const experience = shell?.experience;
     const initial = useMemo<ExperienceSettings>(
         () =>

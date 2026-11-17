@@ -36,7 +36,7 @@ final class ProductPage
     /**
      * @return array<string, mixed>
      */
-    public function props(Product $product, string $locale, bool $wishlisted): array
+    public function props(Product $product, string $locale): array
     {
         $name = (string) $product->getTranslation('name', $locale);
         $brand = $product->brand;
@@ -82,7 +82,6 @@ final class ProductPage
                 'sizes' => $sizes,
                 'inStock' => $product->in_stock,
                 'images' => $images,
-                'wishlisted' => $wishlisted,
             ],
             'similar' => $this->catalog->cards($this->listing->similar($product), $locale),
             'breadcrumbs' => $breadcrumbs,

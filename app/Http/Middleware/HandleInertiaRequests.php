@@ -57,7 +57,11 @@ class HandleInertiaRequests extends Middleware
                     ? ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'email_verified_at' => $user->email_verified_at?->toISOString()]
                     : null,
             ],
-            'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            // the customer's hearted product ids: cards and the product page read their heart
+            // from here, so card payloads stay the same for everyone (P06)
+            'wishlist' => fn () => ($user = $request->user('web')) instanceof User
+                ? $user->wishlistItems()->orderBy('product_id')->pluck('product_id')->all()
+                : [],
             'alternates' => fn () => StoreShell::alternates($request),
             'cartCount' => fn () => CurrentCart::count($request),
             // `shell` (store settings for the header, footer and motion gate) is shared by SetLocale

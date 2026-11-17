@@ -14,7 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        $middleware->encryptCookies(except: ['appearance']);
 
         // Customers (guard web) sign in under the page's locale; a signed-in customer on a guest
         // page (login, register) goes to their account. The admin panel has its own (Filament).

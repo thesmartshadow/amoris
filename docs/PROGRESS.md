@@ -35,7 +35,7 @@
 | P04 Store shell | ✅ done 2026-11-16 | phase/04-storefront → main (--no-ff), tag p04-done | Opus 5.5 | Ali's scope: production = approved P01c/P01d night; Pest 501 ✓ (3 skipped, pre-existing), PHPStan/Pint/lint/types/build+SSR ✓, Playwright e2e 14 ✓ (prod build); rtl-a11y-auditor 6 major/14 minor → majors fixed, 12 minors fixed, 2 left to Ali; design-critic 1 major/6 minor → all fixed; /code-review (high) 8/8 fixed; Lighthouse perf 81/84 (needs Ali) |
 | P04+ Live tiers | ✅ done 2026-11-16 | phase/04-live-tiers → main (--no-ff), tag p04-live-tiers | Opus 5.5 | owner: "3D first, measure live"; 3 phone runs; final L3 ×3 all scenes ≥ 56 fps, 0 long tasks — accepted; misses → Later (P09) |
 | P05 Catalog | ✅ done 2026-11-17 | phase/05-catalog → main (--no-ff), tag p05-done | Opus 5.5 | Pest 555 ✓ (3 skipped, pre-existing), PHPStan/Pint/lint/types/build+SSR ✓, Playwright 22 ✓ (serial; 2 load-sensitive P04 tests flake under full local parallel load); rtl-a11y-auditor 10 major/13 minor → all majors + 9 minors fixed; design-critic 2 blockers/9 major → blockers + 6 majors fixed, rest = approved P01d/P04 design → needs Ali; /code-review (high) 7/9 fixed; Lighthouse mobile listing 94–96, product 92–95, search perf 95 / SEO 66 (noindex by design), men collection 87 (3D mount TBT) → needs Ali; phone ×3 telemetry run → needs Ali's phone |
-| P06 Accounts | ⬜ | | | |
+| P06 Accounts | 🔄 in progress | phase/06-accounts | Opus 5.5 | |
 | P07 Checkout ★ | ⬜ | | | |
 | P08 Motion & 3D | ⬜ | | | |
 | P09 Hardening | ⬜ | | | |
@@ -230,6 +230,16 @@
 | 3D chunk ≤ 300 KB gz, absent from SSR | 253.4 KB gz fetched on mount (three/R3F 250.4 + scene 3.0); no three/WebGLRenderer/GSAP/ScrollTrigger in bootstrap/ssr JS | ✅ |
 | Motion libs code-split | GSAP only via import(): DrawSVG chunk 28.5 KB gz (intro), ScrollTrigger chunk 17.9 KB gz (after idle); Motion only in the signature page chunk, not app.js | ✅ |
 Why LCP/long tasks fail: first-paint layout of the bigger DOM (63 vs 41 ms layout before FCP), larger hydration (both hero variants + more cards in the tree). Option B for P08 (unbuilt): render only one hero variant per breakpoint, lighter card markup, defer the below-fold sections' hydration.
+
+## P06 plan (autonomy mode — Ali: short plan, then proceed)
+0. Step 0 (owner decisions on P05 leftovers, defects): phone collection header 55 → 38 svh (3D shot widened, bottle kept); collection header colours tone-mapped back onto their tokens (men's field continues the chrome's navy-900); primary fills follow `--g-field` (`bg-g-fill`); "sold out" once per card; discount through the shared formatter (`formatPercent`: «وفّر 20%» / «وفّر ٢٠٪»).
+1. Auth under `/{locale}`: Fortify routes ignored and re-registered in the locale group (same names), unprefixed kit URLs redirect; restyled AR/EN pages on components/store/ui; Arabic validation/auth/password messages; rate limits on login, register, reset link, reset, verify resend; Login/Register responses → intended URL (same-site storefront path only) else the account; kit dashboard/settings pages removed; unused two_factor columns dropped.
+2. Account area `/{locale}/account`: overview, profile (name, email, phone via IraqiPhone), password, addresses CRUD (one default, governorate select, recipient may differ), wishlist page + card heart toggle, orders list + detail (snapshot, status history, payment status), customer cancel via `CancelOrder` (shared stock restore with TransitionOrder, policy per `orders.customer_cancel_until` snapshot).
+3. Guest cart merge on Login/Registered: sum, clamp to min(stock, max_qty_per_line), drop inactive/hidden, flash what was reduced.
+4. Branded bilingual mail layout (RTL/LTR, accessible); verify + reset notifications in the user's locale with locale URLs.
+5. Mobile forms: autocomplete/inputmode/enterkeyhint, Arabic messages, submit in thumb reach, no jump with the keyboard.
+6. Tests: IDOR (addresses, orders, wishlist), default uniqueness, phone normalization, merge cases, cancel per policy value, rate limits, open redirect; Playwright AR mobile register → logout → login → add address (+ step 0 checks).
+7. Finish: security-auditor (account routes), rtl-a11y-auditor once, /code-review, gates, screens p06, LAN URL, merge --no-ff, tag p06-done, push, CI.
 
 ## P05 plan (autonomy mode — Ali: short plan, then proceed)
 Commits, in order (each: targeted tests; full gates before commit):

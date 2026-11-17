@@ -197,7 +197,7 @@ export function StoreCard({
                         // destination): the bar is for pointers and touch
                         tabIndex={-1}
                         aria-hidden
-                        className="absolute inset-x-0 bottom-0 z-10 grid min-h-11 translate-y-full place-items-center border-t border-foil-500 bg-navy-900 px-3 text-sm text-ivory-50 transition-transform duration-(--dur-2) ease-out outline-none group-focus-within:translate-y-0 group-hover:translate-y-0 hover:bg-navy-800 focus-visible:translate-y-0 focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-foil-500 motion-reduce:transition-none [@media(hover:none)]:static [@media(hover:none)]:translate-y-0"
+                        className="absolute inset-x-0 bottom-0 z-10 grid min-h-11 translate-y-full place-items-center border-t border-foil-500 bg-g-fill px-3 text-sm text-ivory-50 transition-transform duration-(--dur-2) ease-out outline-none group-focus-within:translate-y-0 group-hover:translate-y-0 hover:bg-g-fill-hover focus-visible:translate-y-0 focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-foil-500 motion-reduce:transition-none [@media(hover:none)]:static [@media(hover:none)]:translate-y-0"
                     >
                         {t('store.card.choose_size')}
                     </Link>
@@ -253,10 +253,12 @@ export function StoreCard({
                     />
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-2">
+                    {/* P06 step 0 (owner): "sold out" is seen once per card — in the bar,
+                        which is aria-hidden, so here it stays for screen readers only */}
                     <span
                         className={cn(
                             'text-sm whitespace-nowrap',
-                            product.inStock ? 'text-ink-600' : 'text-wine-900',
+                            product.inStock ? 'text-ink-600' : 'sr-only',
                         )}
                     >
                         {t(

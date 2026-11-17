@@ -5,10 +5,10 @@ import type { BottleGender } from '@/components/signature/three/materials';
 /** the collection page's ombré header, fraction of the viewport (night.tsx: h-[78svh]) */
 export const COLLECTION_HEADER = 0.78;
 
-/** round 4 (critic r4 D7): below lg the header is 55 svh, so products reach the first
- *  viewport (night.tsx: max-lg:h-[55svh]) */
+/** round 4 (critic r4 D7): below lg the header is 38 svh (P06 step 0, was 55), so the
+ *  first products show in the first viewport (night-sections.tsx: max-lg:h-[38svh]) */
 export function collectionHeader(viewportWidth: number): number {
-    return viewportWidth < 1024 ? 0.55 : COLLECTION_HEADER;
+    return viewportWidth < 1024 ? 0.38 : COLLECTION_HEADER;
 }
 
 export type NightTier = 'high' | 'mid' | 'low';

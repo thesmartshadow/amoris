@@ -1,5 +1,10 @@
 // Price with optional old price (struck) — tabular digits, units at the physical right.
-import { formatNumber, formatPrice, useFormat } from '@/lib/format-price';
+import {
+    formatNumber,
+    formatPercent,
+    formatPrice,
+    useFormat,
+} from '@/lib/format-price';
 import type { DigitStyle } from '@/lib/format-price';
 import { usePage } from '@inertiajs/react';
 import { useT } from '@/lib/i18n';
@@ -27,6 +32,7 @@ export function PriceBlock({
         ? {
               price: (n: number) => formatPrice(n, locale, shown, currency),
               number: (n: number) => formatNumber(n, locale, shown),
+              percent: (n: number) => formatPercent(n, locale, shown),
           }
         : store;
     const t = useT();
@@ -55,7 +61,7 @@ export function PriceBlock({
                     </del>
                     <span className="text-sm font-medium text-wine-900">
                         {t('store.price.save', {
-                            percent: format.number(percent),
+                            percent: format.percent(percent),
                         })}
                     </span>
                 </>

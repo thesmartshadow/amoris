@@ -611,9 +611,10 @@ export function CollectionPageBody({
         <div data-gender={gender} className={cn(!live && 'bg-ivory-50')}>
             <header
                 className={cn(
-                    // round 4: 55 svh below lg (products in the first viewport); the title sits
+                    // P06 step 0: 38 svh below lg (was 55) so the first products show in the first
+                    // screen; the title sits
                     // in the coloured part above the ombré's clear end either way
-                    'flex h-[78svh] flex-col justify-end gap-4 px-4 pb-[30svh] max-lg:h-[55svh] max-lg:pb-[21svh] lg:px-12',
+                    'flex h-[78svh] flex-col justify-end gap-4 px-4 pb-[30svh] max-lg:h-[38svh] max-lg:pb-[14svh] lg:px-12',
                     !live && 'relative ombre',
                     // §7 unisex = ink field + foil line: the box's foil lip where the pour
                     // meets the paper (critic P04 D6)
@@ -627,7 +628,7 @@ export function CollectionPageBody({
                         alt=""
                         width={640}
                         height={1560}
-                        className="pointer-events-none absolute end-[8vw] bottom-[24svh] h-[46svh] w-auto max-lg:end-[5vw] max-lg:bottom-[12svh] max-lg:h-[32svh]"
+                        className="pointer-events-none absolute end-[8vw] bottom-[24svh] h-[46svh] w-auto max-lg:end-[5vw] max-lg:bottom-[9svh] max-lg:h-[26svh]"
                     />
                 )}
                 {context && (

@@ -36,7 +36,7 @@
     "store.card.placeholder": "Placeholder image",
     "store.price.was": "Price before discount",
     "store.price.now": "Current price",
-    "store.price.save": "Save :percent%",
+    "store.price.save": "Save :percent",
     "store.size.label": "Size",
     "store.size.sold_out": "Sold out",
     "store.size.unit": "ml",

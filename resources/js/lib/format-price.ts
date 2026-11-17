@@ -62,9 +62,24 @@ export function formatNumber(
     return formatter('number', locale, digits).format(value);
 }
 
+/**
+ * Whole percent in the store's digit style, with the sign that belongs to those digits:
+ * «20%» with Latin digits, «٢٠٪» with Arabic-Indic (P06 step 0: never «٪20»).
+ */
+export function formatPercent(
+    value: number,
+    locale: Locale,
+    digits: DigitStyle = 'latin',
+): string {
+    const arabic = numberingSystem(locale, digits) === 'arab';
+
+    return `${formatNumber(value, locale, digits)}${arabic ? '٪' : '%'}`;
+}
+
 export type Format = {
     price: (amount: number) => string;
     number: (value: number) => string;
+    percent: (value: number) => string;
     digits: DigitStyle;
 };
 
@@ -77,6 +92,7 @@ export function useFormat(): Format {
     return {
         price: (amount) => formatPrice(amount, locale, digits, currency),
         number: (value) => formatNumber(value, locale, digits),
+        percent: (value) => formatPercent(value, locale, digits),
         digits,
     };
 }

@@ -96,7 +96,12 @@
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
         @viteReactRefresh
-        @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
+        @if (Vite::isRunningHot())
+            @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
+        @else
+            {{-- P05 perf: CSS in the head, JS right after the first paint (App\Http\Vite\AfterPaintScripts) --}}
+            {{ \App\Http\Vite\AfterPaintScripts::render(Vite::__invoke(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])) }}
+        @endif
         <x-inertia::head>
             <title>{{ config('app.name', 'Laravel') }}</title>
         </x-inertia::head>

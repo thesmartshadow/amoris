@@ -50,3 +50,25 @@ test('an invalid token does not reset the password', function () {
         'password' => 'newpassword123',
     ])->assertSessionHasErrors('email');
 });
+
+test('known, unknown and throttled emails get the same neutral answer (no account enumeration)', function () {
+    Notification::fake();
+    config(['auth.passwords.users.throttle' => 300]);
+    $user = User::factory()->create(['email' => 'known@example.com']);
+    $neutral = __('passwords.sent');
+
+    $known = $this->from('/ar/forgot-password')->post(route('password.email', ['locale' => 'ar']), ['email' => 'known@example.com']);
+    $unknown = $this->from('/ar/forgot-password')->post(route('password.email', ['locale' => 'ar']), ['email' => 'nobody@example.com']);
+
+    foreach ([$known, $unknown] as $response) {
+        $response->assertRedirect('/ar/forgot-password')->assertSessionHasNoErrors()->assertSessionHas('status', $neutral);
+    }
+
+    // past the route limit but inside the broker's per-account throttle: still the same answer
+    $this->travel(61)->seconds();
+    $this->from('/ar/forgot-password')->post(route('password.email', ['locale' => 'ar']), ['email' => 'known@example.com'])
+        ->assertSessionHasNoErrors()->assertSessionHas('status', $neutral);
+
+    Notification::assertSentToTimes($user, ResetCustomerPassword::class, 1);
+    expect($neutral)->toMatch('/\p{Arabic}/u');
+});

@@ -24,7 +24,7 @@ final class UpdatePassword
         $data = Validator::make($input, [
             'current_password' => $this->currentPasswordRules(),
             'password' => $this->passwordRules(),
-        ])->validateWithBag('password');
+        ])->validate();
 
         $user->forceFill(['password' => $data['password']])->save();
         Auth::guard('web')->logoutOtherDevices($data['password']);

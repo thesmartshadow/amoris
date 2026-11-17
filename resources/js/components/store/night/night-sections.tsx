@@ -8,13 +8,14 @@ import type { PointerEvent, Ref } from 'react';
 import { useRef } from 'react';
 import type { NightStore } from '@/components/night/store';
 import type { BottleGender } from '@/components/signature/three/materials';
-import { StoreCard } from '@/components/store/store-card';
+import { ListingBody } from '@/components/store/listing/listing-body';
 import { useIsClient } from '@/lib/client-only';
 import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type {
     CollectionSection,
+    ListingProps,
     StoreCard as Card,
     StorySection,
 } from '@/types/store';
@@ -594,11 +595,12 @@ export function CollectionScene({
  *  it); paper below. Shop surface: calm motion only. */
 export function CollectionPageBody({
     gender,
-    products,
+    listing,
     context,
 }: {
     gender: BottleGender | 'unisex';
-    products: Card[];
+    /** P05: the collection is a full listing (filters, sort, load more) */
+    listing: ListingProps;
     context: NightPageContext | null;
 }) {
     const t = useT();
@@ -652,28 +654,9 @@ export function CollectionPageBody({
                     <TitleWords text={t(`store.night.${gender}.collection`)} />
                 </h1>
             </header>
-            <section
-                aria-labelledby="collection-products"
-                className="relative bg-ivory-50 px-4 pt-6 pb-24 text-ink-900 lg:px-12"
-            >
-                {/* h1 → h2 → card h3 (no skipped level) */}
-                <h2 id="collection-products" className="sr-only">
-                    {t('store.collection.products')}
-                </h2>
-                {products.length === 0 ? (
-                    <p className="mx-auto max-w-[1360px] py-16 text-base text-ink-600">
-                        {t('store.collection.empty')}
-                    </p>
-                ) : (
-                    <ul className="mx-auto grid max-w-[1360px] grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4 lg:gap-x-6">
-                        {products.map((p, i) => (
-                            <li key={p.id}>
-                                <StoreCard product={p} eager={i < 2} />
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </section>
+            <div className="relative bg-ivory-50 px-4 pt-6 pb-24 lg:px-12">
+                <ListingBody {...listing} headingId="collection-products" />
+            </div>
         </div>
     );
 }

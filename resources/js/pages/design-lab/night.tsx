@@ -35,6 +35,7 @@ import { StoreLayout } from '@/layouts/store-layout';
 import { labExperienceStorage } from '@/lib/motion/lab-storage';
 import type {
     CollectionSection,
+    ListingProps,
     ProductSection,
     StoreCard,
     StorySection,
@@ -220,9 +221,11 @@ function Night() {
                     collection ? (
                         <CollectionPageBody
                             gender={collection}
-                            products={[...houseProducts, ...products]
-                                .filter((p) => p.gender === collection)
-                                .map((p) => card(p, lang))}
+                            listing={fixtureListing(
+                                [...houseProducts, ...products]
+                                    .filter((p) => p.gender === collection)
+                                    .map((p) => card(p, lang)),
+                            )}
                             context={context}
                         />
                     ) : (
@@ -314,3 +317,35 @@ NightLab.layout = (page: ReactNode) => (
         <LabStage>{page}</LabStage>
     </StoreLayout>
 );
+
+/** lab fixtures as a one-page listing (P05: the collection body is a full listing) */
+function fixtureListing(cards: StoreCard[]): ListingProps {
+    return {
+        listing: {
+            kind: 'gender',
+            title: '',
+            countIn: 'all',
+            defaultSort: 'featured',
+            sorts: ['featured'],
+        },
+        products: {
+            data: cards,
+            current_page: 1,
+            last_page: 1,
+            next_page_url: null,
+            prev_page_url: null,
+        },
+        total: cards.length,
+        filters: {
+            sort: 'featured',
+            category: null,
+            brands: [],
+            min: null,
+            max: null,
+            sizes: [],
+            inStock: false,
+            q: '',
+        },
+        seo: { canonical: '', robots: null, prev: null, next: null },
+    };
+}

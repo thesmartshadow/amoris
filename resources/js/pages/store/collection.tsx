@@ -1,6 +1,6 @@
 // A gender's collection — where the hero's pour lands (P01d). Men / women share the night
 // stage (the canvas draws the ombré header); unisex has no night world, so its header is the
-// CSS ombré. P05 adds filters, sort and pagination to this page.
+// CSS ombré. P05: the body is the full listing (filters, sort, load more).
 import { usePage } from '@inertiajs/react';
 import { NightPage } from '@/components/store/night/night-page';
 import { CollectionPageBody } from '@/components/store/night/night-sections';
@@ -9,23 +9,32 @@ import { StoreHead } from '@/components/store/store-head';
 import { useT } from '@/lib/i18n';
 import { StoreLayout } from '@/layouts/store-layout';
 import { collection, home } from '@/routes/store';
-import type { Gender, StoreCard } from '@/types/store';
+import type { Gender, ListingProps } from '@/types/store';
 
-type Props = { gender: Gender; products: StoreCard[] };
+type Props = ListingProps & { gender: Gender };
 
-export default function Collection({ gender, products }: Props) {
+export default function Collection({ gender, ...listing }: Props) {
     const t = useT();
     const { locale } = usePage().props;
     const title = t(`store.night.${gender}.collection`);
+    const head = (
+        <StoreHead
+            title={title}
+            canonical={listing.seo.canonical}
+            robots={listing.seo.robots}
+            prev={listing.seo.prev}
+            next={listing.seo.next}
+        />
+    );
 
     if (gender === 'unisex') {
         return (
             <>
-                <StoreHead title={title} />
+                {head}
                 <main id="main">
                     <CollectionPageBody
                         gender="unisex"
-                        products={products}
+                        listing={listing}
                         context={null}
                     />
                 </main>
@@ -35,7 +44,7 @@ export default function Collection({ gender, products }: Props) {
 
     return (
         <>
-            <StoreHead title={title} />
+            {head}
             <NightPage
                 view={gender}
                 hrefs={{
@@ -47,7 +56,7 @@ export default function Collection({ gender, products }: Props) {
                 {(context) => (
                     <CollectionPageBody
                         gender={gender}
-                        products={products}
+                        listing={listing}
                         context={context}
                     />
                 )}

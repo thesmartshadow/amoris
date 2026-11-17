@@ -51,14 +51,12 @@ export function nameForTransition(el: HTMLElement | null, id: number): void {
     }
 }
 
-/** The size shown on the card: the cheapest one in stock, else the cheapest. */
+/** The size shown on the card: the cheapest active size — the same value the listing filters
+ *  and sorts by (`price_from`, P05), so a price-sorted grid reads sorted. */
 export function shownSize(product: Card): Card['sizes'][number] | null {
-    const available = product.sizes.filter((s) => s.inStock);
-    const pool = available.length > 0 ? available : product.sizes;
-
-    return pool.length === 0
+    return product.sizes.length === 0
         ? null
-        : pool.reduce((a, b) => (b.price < a.price ? b : a));
+        : product.sizes.reduce((a, b) => (b.price < a.price ? b : a));
 }
 
 export function StoreCard({
@@ -255,8 +253,16 @@ export function StoreCard({
                                 : 'store.card.out_of_stock',
                         )}
                     </span>
-                    <span className="border border-g-line px-2 py-0.5 text-xs text-ink-900">
-                        {t(`store.collections.${product.gender}`)}
+                    <span className="flex flex-wrap justify-end gap-1.5">
+                        {/* the AMORIS house line, distinguished in every listing (P05) */}
+                        {product.house && (
+                            <span className="border border-foil-ink px-2 py-0.5 text-xs text-foil-ink">
+                                {t('store.card.house')}
+                            </span>
+                        )}
+                        <span className="border border-g-line px-2 py-0.5 text-xs text-ink-900">
+                            {t(`store.collections.${product.gender}`)}
+                        </span>
                     </span>
                 </div>
             </div>

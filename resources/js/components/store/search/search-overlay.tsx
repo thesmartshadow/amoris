@@ -1,0 +1,274 @@
+// The search overlay (P05): full screen on phones, a top panel from lg. Suggestions (perfumes +
+// brands) arrive 200 ms after the last keystroke; Enter opens the full results page. A lazy chunk.
+import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { Link, router, usePage } from '@inertiajs/react';
+import { ArrowLeftIcon, SearchIcon, XIcon } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { MiddotLabel } from '@/components/brand/middot-label';
+import { useFormat } from '@/lib/format-price';
+import { useT } from '@/lib/i18n';
+import type { MessageKey } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+import { search } from '@/routes/store';
+import { suggest } from '@/routes/store/search';
+import type { Suggestions } from '@/types/store';
+import { searchInputProps } from './search-input';
+
+const EMPTY: Suggestions = { products: [], brands: [] };
+
+const row =
+    'flex min-h-14 items-center gap-3 px-4 outline-none hover:bg-ivory-100 focus-visible:bg-ivory-100 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foil-ink lg:px-6';
+
+export default function SearchOverlay({
+    open,
+    onOpenChange,
+}: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+}) {
+    const t = useT();
+    const format = useFormat();
+    const { locale } = usePage().props;
+    const [q, setQ] = useState('');
+    const [results, setResults] = useState<Suggestions>(EMPTY);
+    const [loading, setLoading] = useState(false);
+    const list = useRef<HTMLDivElement>(null);
+    const term = q.trim();
+
+    useEffect(() => {
+        if (term === '') {
+            setResults(EMPTY);
+            setLoading(false);
+
+            return;
+        }
+        const controller = new AbortController();
+        setLoading(true);
+        const timer = window.setTimeout(() => {
+            fetch(suggest.url({ locale }, { query: { q: term } }), {
+                headers: { Accept: 'application/json' },
+                signal: controller.signal,
+            })
+                .then((r) =>
+                    r.ok ? (r.json() as Promise<Suggestions>) : EMPTY,
+                )
+                .then((body) => {
+                    setResults(body);
+                    setLoading(false);
+                })
+                .catch(() => undefined);
+        }, 200);
+
+        return () => {
+            window.clearTimeout(timer);
+            controller.abort();
+        };
+    }, [term, locale]);
+
+    const close = () => onOpenChange(false);
+    const all = search.url({ locale }, { query: { q: term } });
+    const count = results.products.length + results.brands.length;
+
+    return (
+        <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+            <DialogPrimitive.Portal>
+                <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-ink-900/45 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+                <DialogPrimitive.Content
+                    aria-describedby={undefined}
+                    className="fixed inset-0 z-50 flex flex-col bg-ivory-50 pt-[env(safe-area-inset-top)] text-ink-900 outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 lg:inset-x-0 lg:top-0 lg:bottom-auto lg:mx-auto lg:mt-[8vh] lg:max-h-[80vh] lg:max-w-2xl lg:border-t lg:border-t-foil-500 lg:shadow-overlay"
+                >
+                    <DialogPrimitive.Title className="sr-only">
+                        {t('store.search.label')}
+                    </DialogPrimitive.Title>
+                    <form
+                        role="search"
+                        className="flex items-center gap-1 border-b border-sand-300 ps-1 pe-1 lg:ps-3"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            if (term !== '') {
+                                close();
+                                router.visit(all);
+                            }
+                        }}
+                    >
+                        <DialogPrimitive.Close
+                            aria-label={t('store.search.close')}
+                            className="grid size-12 shrink-0 place-items-center outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-foil-ink lg:hidden"
+                        >
+                            {/* back toward the page: points to the start side, flips in RTL */}
+                            <ArrowLeftIcon className="size-5 rtl:-scale-x-100" />
+                        </DialogPrimitive.Close>
+                        <SearchIcon
+                            aria-hidden
+                            className="hidden size-5 shrink-0 text-ink-600 lg:block"
+                        />
+                        <input
+                            {...searchInputProps}
+                            autoFocus
+                            value={q}
+                            onChange={(e) => setQ(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'ArrowDown') {
+                                    e.preventDefault();
+                                    list.current
+                                        ?.querySelector<HTMLElement>('a')
+                                        ?.focus();
+                                }
+                            }}
+                            aria-label={t('store.search.label')}
+                            placeholder={t('store.search.placeholder')}
+                            className="min-h-14 min-w-0 flex-1 bg-transparent px-2 text-base outline-none placeholder:text-ink-600 [&::-webkit-search-cancel-button]:hidden"
+                        />
+                        {q !== '' && (
+                            <button
+                                type="button"
+                                aria-label={t('store.filter.reset')}
+                                onClick={() => setQ('')}
+                                className="grid size-12 shrink-0 place-items-center text-ink-600 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-foil-ink"
+                            >
+                                <XIcon className="size-5" />
+                            </button>
+                        )}
+                        <DialogPrimitive.Close
+                            aria-label={t('store.search.close')}
+                            className="hidden size-12 shrink-0 place-items-center outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-foil-ink lg:grid"
+                        >
+                            <XIcon className="size-5" />
+                        </DialogPrimitive.Close>
+                    </form>
+
+                    <p className="sr-only" aria-live="polite">
+                        {term === ''
+                            ? ''
+                            : loading
+                              ? t('store.search.loading')
+                              : count === 0
+                                ? t('store.search.none', { q: term })
+                                : t('store.search.results_count', {
+                                      count: format.number(count),
+                                  })}
+                    </p>
+
+                    <div
+                        ref={list}
+                        className="flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]"
+                        onKeyDown={(e) => {
+                            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') {
+                                return;
+                            }
+                            const links = [
+                                ...(list.current?.querySelectorAll<HTMLElement>(
+                                    'a',
+                                ) ?? []),
+                            ];
+                            const i = links.indexOf(
+                                document.activeElement as HTMLElement,
+                            );
+                            const next =
+                                links[i + (e.key === 'ArrowDown' ? 1 : -1)];
+                            if (next) {
+                                e.preventDefault();
+                                next.focus();
+                            }
+                        }}
+                    >
+                        {results.brands.length > 0 && (
+                            <section className="py-2">
+                                <h2 className="px-4 py-2 text-sm text-ink-600 lg:px-6">
+                                    {t('store.search.brands')}
+                                </h2>
+                                <ul>
+                                    {results.brands.map((b) => (
+                                        <li key={b.href}>
+                                            <Link
+                                                href={b.href}
+                                                onClick={close}
+                                                className={row}
+                                            >
+                                                <bdi className="font-display text-lg">
+                                                    {b.name}
+                                                </bdi>
+                                                {b.house && (
+                                                    <span className="text-sm text-foil-ink">
+                                                        {t(
+                                                            'store.listing.house',
+                                                        )}
+                                                    </span>
+                                                )}
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        )}
+                        {results.products.length > 0 && (
+                            <section className="border-t border-sand-300 py-2 first:border-t-0">
+                                <h2 className="px-4 py-2 text-sm text-ink-600 lg:px-6">
+                                    {t('store.search.products')}
+                                </h2>
+                                <ul>
+                                    {results.products.map((p) => (
+                                        <li key={p.id} data-gender={p.gender}>
+                                            <Link
+                                                href={p.href}
+                                                onClick={close}
+                                                className={row}
+                                            >
+                                                {/* gender coding: the tint swatch + the chip text */}
+                                                <span
+                                                    aria-hidden
+                                                    className="grid size-11 shrink-0 place-items-center overflow-hidden border-t border-g-line bg-g-tint"
+                                                >
+                                                    {p.image && (
+                                                        <img
+                                                            src={p.image.src}
+                                                            alt=""
+                                                            className="h-10 w-auto object-contain"
+                                                        />
+                                                    )}
+                                                </span>
+                                                <span className="grid min-w-0 flex-1">
+                                                    <bdi className="truncate text-xs text-ink-600">
+                                                        {p.brand}
+                                                    </bdi>
+                                                    <bdi className="truncate text-base">
+                                                        {p.name}
+                                                    </bdi>
+                                                </span>
+                                                <MiddotLabel className="shrink-0 text-xs text-ink-600">
+                                                    {t(
+                                                        `store.collections.${p.gender}` as MessageKey,
+                                                    )}
+                                                </MiddotLabel>
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        )}
+                        {term !== '' && !loading && count === 0 && (
+                            <p className="px-4 py-8 text-base text-ink-600 lg:px-6">
+                                {t('store.search.none', { q: term })}
+                            </p>
+                        )}
+                        {term !== '' && (
+                            <Link
+                                href={all}
+                                onClick={close}
+                                className={cn(
+                                    row,
+                                    'border-t border-sand-300 text-sm font-medium',
+                                )}
+                            >
+                                <SearchIcon aria-hidden className="size-4" />
+                                <bdi>
+                                    {t('store.search.see_all', { q: term })}
+                                </bdi>
+                            </Link>
+                        )}
+                    </div>
+                </DialogPrimitive.Content>
+            </DialogPrimitive.Portal>
+        </DialogPrimitive.Root>
+    );
+}

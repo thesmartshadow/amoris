@@ -258,5 +258,7 @@
     "store.cart.rejected.unavailable": "This size is no longer available.",
     "store.cart.rejected.sold_out": "This size has just sold out.",
     "store.cart.rejected.over_limit": "You can add up to :max more of this size.",
-    "store.cart.rejected.over_limit_none": "Your cart already holds the most of this size we can sell."
+    "store.cart.rejected.over_limit_none": "Your cart already holds the most of this size we can sell.",
+    "store.listing.previous_page": "Previous page",
+    "store.card.house": "AMORIS"
 }

@@ -1,0 +1,167 @@
+import { devices, expect, test } from '@playwright/test';
+
+// P05 catalog on a phone, Arabic and English: the product page's size switch (price and
+// availability follow without a reload; a sold-out size is visible but cannot be chosen),
+// add to cart → the header count; the listing's filter sheet (live count, URL is the state,
+// back button); the search overlay (`/` shortcut, suggestions, results page).
+// Data: the local demo catalog (`tuberose-satin`: 30 ml sold out, 50 ml 65,000, 100 ml 113,000).
+
+const phone = devices['Pixel 7'];
+
+const copy = {
+    ar: {
+        size50: /50 مل/,
+        size100: /100 مل/,
+        size30: /30 مل/,
+        add: 'أضف إلى السلة',
+        filter: /تصفية/,
+        inStock: 'المتوفر فقط',
+        search: 'ابحث عن عطر',
+        cart: /السلة/,
+    },
+    en: {
+        size50: /50 ml/,
+        size100: /100 ml/,
+        size30: /30 ml/,
+        add: 'Add to cart',
+        filter: /Filter/,
+        inStock: 'In stock only',
+        search: 'Search perfumes',
+        cart: /Cart/,
+    },
+} as const;
+
+for (const locale of ['ar', 'en'] as const) {
+    const c = copy[locale];
+
+    test.describe(`${locale} phone`, () => {
+        test.use({
+            viewport: phone.viewport,
+            deviceScaleFactor: phone.deviceScaleFactor,
+            isMobile: true,
+            hasTouch: true,
+            userAgent: phone.userAgent,
+        });
+
+        test('size switch → price and stock follow; sold-out size is disabled; add updates the cart count', async ({
+            page,
+        }) => {
+            const errors: string[] = [];
+            page.on('pageerror', (e) => errors.push(e.message));
+
+            await page.goto(`/${locale}/products/tuberose-satin`);
+            const radios = page.getByRole('radio');
+            await expect(radios).toHaveCount(3);
+
+            // the cheapest available size is chosen first (30 ml is sold out)
+            const sold = page.getByRole('radio', { name: c.size30 });
+            await expect(sold).toBeDisabled();
+            await expect(
+                page.getByRole('radio', { name: c.size50 }),
+            ).toBeChecked();
+            const price = page.locator('main .price').first();
+            await expect(price).toContainText('65,000');
+
+            await page.locator('label', { hasText: c.size100 }).click();
+            await expect(
+                page.getByRole('radio', { name: c.size100 }),
+            ).toBeChecked();
+            await expect(price).toContainText('113,000');
+
+            // the disabled size cannot be chosen
+            await page
+                .locator('label', { hasText: c.size30 })
+                .click({ force: true });
+            await expect(sold).not.toBeChecked();
+            await expect(
+                page.getByRole('radio', { name: c.size100 }),
+            ).toBeChecked();
+
+            // a new visitor has no badge yet (the count shows from 1)
+            const badge = page.getByTestId('cart-count');
+            const before =
+                (await badge.count()) > 0
+                    ? Number(await badge.textContent())
+                    : 0;
+            await page
+                .getByRole('button', { name: c.add, exact: true })
+                .first()
+                .click();
+            await expect(page.getByTestId('cart-count')).toHaveText(
+                String(before + 1),
+            );
+            expect(errors).toEqual([]);
+        });
+
+        test('filter sheet: live count, apply writes the URL, back restores', async ({
+            page,
+        }) => {
+            await page.goto(`/${locale}/products`);
+            const total = await page
+                .locator('main p[aria-live="polite"]')
+                .first()
+                .textContent();
+
+            await page.getByRole('button', { name: c.filter }).click();
+            const sheet = page.getByRole('dialog');
+            await expect(sheet).toBeVisible();
+            await sheet.getByText(c.inStock).click();
+            // the live count answers before anything is applied (URL unchanged)
+            await expect(page).toHaveURL(new RegExp(`/${locale}/products$`));
+            const apply = sheet.locator('button[type="button"]').last();
+            await expect(apply).not.toHaveText(/\(30\)|\(٣٠\)/);
+            await apply.click();
+
+            await expect(page).toHaveURL(/stock=1/);
+            await expect(
+                page.locator('main p[aria-live="polite"]').first(),
+            ).not.toHaveText(total ?? '');
+
+            await page.goBack();
+            await expect(page).toHaveURL(new RegExp(`/${locale}/products$`));
+            await expect(
+                page.locator('main p[aria-live="polite"]').first(),
+            ).toHaveText(total ?? '');
+        });
+    });
+}
+
+test('search: `/` opens the overlay, suggestions appear, Enter opens the results page', async ({
+    page,
+}) => {
+    await page.goto('/ar/products');
+    await page.waitForLoadState('networkidle');
+    await page.keyboard.press('/');
+    const input = page.getByRole('searchbox', { name: copy.ar.search });
+    await expect(input).toBeFocused();
+    // spelling variants: «اموريس» without the hamza still finds the house line
+    await input.fill('اموريس');
+    await expect(
+        page
+            .getByRole('dialog')
+            .getByRole('link', { name: /أموريس/ })
+            .first(),
+    ).toBeVisible();
+    await input.press('Enter');
+    await expect(page).toHaveURL(/\/ar\/search\?q=/);
+    await expect(page.locator('h1')).toContainText('اموريس');
+    await expect(page.locator('#listing-items article').first()).toBeVisible();
+});
+
+test('without JavaScript the listing pages through real links', async ({
+    browser,
+}) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto('/en/products');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        /\/en\/products$/,
+    );
+    const next = page.locator('a[rel="next"]');
+    await expect(next).toHaveAttribute('href', /page=2/);
+    await next.click();
+    await expect(page).toHaveURL(/page=2/);
+    await expect(page.locator('#listing-items article').first()).toBeVisible();
+    await context.close();
+});

@@ -258,5 +258,7 @@
     "store.cart.rejected.unavailable": "هذا الحجم لم يعد متاحًا.",
     "store.cart.rejected.sold_out": "نفد هذا الحجم للتو.",
     "store.cart.rejected.over_limit": "يمكنك إضافة :max فقط من هذا الحجم.",
-    "store.cart.rejected.over_limit_none": "سلتك فيها أقصى كمية متاحة من هذا الحجم."
+    "store.cart.rejected.over_limit_none": "سلتك فيها أقصى كمية متاحة من هذا الحجم.",
+    "store.listing.previous_page": "الصفحة السابقة",
+    "store.card.house": "أموريس"
 }

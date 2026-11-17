@@ -15,21 +15,25 @@ function Backdrop() {
     );
 }
 
-/** Side sheet at the inline end (left in Arabic, right in English), or the start (menus). */
+/** Side sheet at the inline end (left in Arabic, right in English), or the start (menus);
+ *  `bottom`: a bottom sheet in the thumb zone on phones, the end-side sheet from `lg` (filters).
+ *  `footer` stays pinned under the scrolling body (the sheet's main action). */
 export function SheetContent({
     title,
     description,
     closeLabel,
     side = 'end',
     children,
+    footer,
     className,
 }: {
     title: string;
     /** read after the title; defaults to the title (never announced twice when given) */
     description?: string;
     closeLabel: string;
-    side?: 'start' | 'end';
+    side?: 'start' | 'end' | 'bottom';
     children: ReactNode;
+    footer?: ReactNode;
     className?: string;
 }) {
     return (
@@ -38,9 +42,10 @@ export function SheetContent({
             <DialogPrimitive.Content
                 className={cn(
                     'fixed inset-y-0 z-50 flex w-full max-w-md flex-col border-t border-t-foil-500 bg-ivory-50 text-ink-900 shadow-overlay outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0',
-                    side === 'end'
-                        ? 'end-0 border-s border-s-ink-600'
-                        : 'start-0 border-e border-e-ink-600',
+                    side === 'end' && 'end-0 border-s border-s-ink-600',
+                    side === 'start' && 'start-0 border-e border-e-ink-600',
+                    side === 'bottom' &&
+                        'max-lg:inset-x-0 max-lg:top-auto max-lg:bottom-0 max-lg:max-h-[88svh] max-lg:max-w-none max-lg:pb-[env(safe-area-inset-bottom)] lg:end-0 lg:border-s lg:border-s-ink-600',
                     className,
                 )}
             >
@@ -58,7 +63,14 @@ export function SheetContent({
                 <DialogPrimitive.Description className="sr-only">
                     {description ?? title}
                 </DialogPrimitive.Description>
-                <div className="flex-1 overflow-y-auto">{children}</div>
+                <div className="flex-1 overflow-y-auto overscroll-contain">
+                    {children}
+                </div>
+                {footer && (
+                    <div className="border-t border-sand-300 bg-ivory-50 px-4 py-3">
+                        {footer}
+                    </div>
+                )}
             </DialogPrimitive.Content>
         </DialogPrimitive.Portal>
     );

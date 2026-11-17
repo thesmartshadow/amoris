@@ -7,6 +7,7 @@ import { Suspense, useEffect, useMemo, useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { AnnouncementBar } from '@/components/store/announcement-bar';
 import { SAFE_SIDES } from '@/components/store/chrome';
+import { SearchHost } from '@/components/store/search/search-host';
 import { SiteFooter } from '@/components/store/site-footer';
 import { SiteHeader } from '@/components/store/site-header';
 import { useT } from '@/lib/i18n';
@@ -103,6 +104,7 @@ export function StoreLayout({
                     <SiteHeader />
                 </div>
                 {children}
+                <SearchHost />
                 {/* hydrated on its own (one boundary per region, P04) */}
                 <Suspense fallback={null}>
                     <SiteFooter />

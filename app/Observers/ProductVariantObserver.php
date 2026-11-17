@@ -29,7 +29,7 @@ class ProductVariantObserver
 
     public function saved(ProductVariant $variant): void
     {
-        if ($variant->wasRecentlyCreated || $variant->wasChanged(['sku', 'product_id'])) {
+        if ($variant->wasRecentlyCreated || $variant->wasChanged(['sku', 'size_ml', 'product_id'])) {
             $this->indexer->reindex($variant->product_id);
 
             if ($variant->wasChanged('product_id') && is_int($original = $variant->getOriginal('product_id'))) {

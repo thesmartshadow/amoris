@@ -22,16 +22,19 @@ final class StorefrontCatalog
     public function __construct(private CatalogSettings $catalog) {}
 
     /**
+     * `$withSoldOut`: the product page answers direct links to a sold-out product even when the
+     * owner hides sold-out products from listings and search (`catalog.show_out_of_stock` off).
+     *
      * @return Builder<Product>
      */
-    public function visible(): Builder
+    public function visible(bool $withSoldOut = false): Builder
     {
         return Product::query()
             ->where('products.is_active', true)
             ->whereNotNull('products.published_at')
             ->whereNotNull('products.price_from')
             ->whereHas('brand', fn (Builder $brand) => $brand->where('is_active', true))
-            ->when(! $this->catalog->show_out_of_stock, fn (Builder $query) => $query->where('products.in_stock', true))
+            ->when(! $withSoldOut && ! $this->catalog->show_out_of_stock, fn (Builder $query) => $query->where('products.in_stock', true))
             ->with(['brand', 'variants' => fn ($variants) => $variants->where('is_active', true), 'media']);
     }
 

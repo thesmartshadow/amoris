@@ -10,10 +10,13 @@ use App\Policies\MediaPolicy;
 use App\Policies\PermissionPolicy;
 use App\Policies\RolePolicy;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -47,6 +50,18 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Media::class, MediaPolicy::class);
 
         Inertia::handleExceptionsUsing(new StoreErrorPages);
+
+        $this->configureStoreRateLimits();
+    }
+
+    /**
+     * Storefront JSON + writes (P05): typing in the search overlay, the filter sheet's live count,
+     * and add-to-cart / wishlist (every guest add can create a cart row). Per IP.
+     */
+    protected function configureStoreRateLimits(): void
+    {
+        RateLimiter::for('store-lookup', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
+        RateLimiter::for('store-write', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
     }
 
     /**

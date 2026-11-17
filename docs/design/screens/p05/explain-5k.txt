@@ -1,0 +1,107 @@
+=== listing: gender men, featured, page 1
+                                                               QUERY PLAN                                                               
+----------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=4.739..4.742 rows=24.00 loops=1)
+   ->  Incremental Sort (actual time=4.738..4.740 rows=24.00 loops=1)
+         Sort Key: products.in_stock DESC, ((SubPlan 1)) DESC, products.is_featured DESC, products.published_at DESC, products.id DESC
+         Presorted Key: products.in_stock
+         Full-sort Groups: 1  Sort Method: top-N heapsort  Average Memory: 49kB  Peak Memory: 49kB
+         Pre-sorted Groups: 1  Sort Method: top-N heapsort  Average Memory: 49kB  Peak Memory: 49kB
+         ->  Nested Loop (actual time=0.017..4.029 rows=1436.00 loops=1)
+               ->  Index Scan Backward using products_in_stock_index on products (actual time=0.009..1.281 rows=1436.00 loops=1)
+                     Filter: (is_active AND (published_at IS NOT NULL) AND (price_from IS NOT NULL) AND ((gender)::text = 'men'::text))
+                     Rows Removed by Filter: 2877
+                     Index Searches: 1
+               ->  Memoize (actual time=0.000..0.000 rows=1.00 loops=1436)
+                     Cache Key: products.brand_id
+                     Cache Mode: logical
+                     Hits: 1411  Misses: 25  Evictions: 0  Overflows: 0  Memory Usage: 3kB
+                     ->  Index Scan using brands_pkey on brands (actual time=0.001..0.001 rows=1.00 loops=25)
+                           Index Cond: (id = products.brand_id)
+                           Filter: is_active
+                           Index Searches: 25
+               SubPlan 1
+                 ->  Seq Scan on brands brands_1 (actual time=0.001..0.001 rows=1.00 loops=1436)
+                       Filter: (id = products.brand_id)
+                       Rows Removed by Filter: 25
+ Planning Time: 0.364 ms
+ Execution Time: 4.764 ms
+(34 rows)
+
+=== listing: all, newest, page 3
+                                                   QUERY PLAN                                                    
+-----------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.049..0.062 rows=24.00 loops=1)
+   ->  Nested Loop (actual time=0.008..0.059 rows=72.00 loops=1)
+         ->  Index Scan using products_listing_visible on products (actual time=0.004..0.022 rows=72.00 loops=1)
+               Index Searches: 1
+         ->  Memoize (actual time=0.000..0.000 rows=1.00 loops=72)
+               Cache Key: products.brand_id
+               Cache Mode: logical
+               Hits: 52  Misses: 20  Evictions: 0  Overflows: 0  Memory Usage: 3kB
+               ->  Index Scan using brands_pkey on brands (actual time=0.001..0.001 rows=1.00 loops=20)
+                     Index Cond: (id = products.brand_id)
+                     Filter: is_active
+                     Index Searches: 20
+ Planning Time: 0.162 ms
+ Execution Time: 0.076 ms
+(21 rows)
+
+=== listing: all, price asc + size filter
+                                                                              QUERY PLAN                                                                              
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=2.861..2.864 rows=24.00 loops=1)
+   ->  Sort (actual time=2.861..2.862 rows=24.00 loops=1)
+         Sort Key: products.in_stock DESC, products.price_from, products.id DESC
+         Sort Method: top-N heapsort  Memory: 38kB
+         ->  Hash Join (actual time=1.202..2.415 rows=1778.00 loops=1)
+               Hash Cond: (products.brand_id = brands.id)
+               ->  Hash Join (actual time=1.193..2.201 rows=1778.00 loops=1)
+                     Hash Cond: (product_variants.product_id = products.id)
+                     ->  Seq Scan on product_variants (actual time=0.004..0.588 rows=5019.00 loops=1)
+                           Filter: (is_active AND (size_ml = 100))
+                           Rows Removed by Filter: 5040
+                     ->  Hash (actual time=1.185..1.186 rows=1782.00 loops=1)
+                           Buckets: 2048  Batches: 1  Memory Usage: 582kB
+                           ->  Seq Scan on products (actual time=0.003..0.866 rows=1782.00 loops=1)
+                                 Filter: (is_active AND (published_at IS NOT NULL) AND (price_from IS NOT NULL) AND (price_from >= 50000) AND (price_from <= 120000))
+                                 Rows Removed by Filter: 3248
+               ->  Hash (actual time=0.007..0.007 rows=26.00 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                     ->  Seq Scan on brands (actual time=0.003..0.004 rows=26.00 loops=1)
+                           Filter: is_active
+ Planning Time: 0.321 ms
+ Execution Time: 2.881 ms
+(33 rows)
+
+=== search: عود (3 chars) relevance
+                                                                                                                                                                                                       QUERY PLAN                                                                                                                                                                                                        
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=76.375..76.379 rows=24.00 loops=1)
+   ->  Sort (actual time=76.375..76.377 rows=24.00 loops=1)
+         Sort Key: products.in_stock DESC, (CASE WHEN (((' | '::text || products.search_names) || ' | '::text) ~~ '% | perfume 4242 | %'::text) THEN 0 WHEN ((' | '::text || products.search_names) ~~ '% | perfume 4242%'::text) THEN 1 WHEN ((' '::text || products.search_names) ~~ '% perfume 4242%'::text) THEN 2 ELSE 3 END), (word_similarity('perfume 4242'::text, products.search_text)) DESC, products.id DESC
+         Sort Method: top-N heapsort  Memory: 44kB
+         ->  Hash Join (actual time=0.075..73.796 rows=5000.00 loops=1)
+               Hash Cond: (products.brand_id = brands.id)
+               ->  Seq Scan on products (actual time=0.060..37.301 rows=5000.00 loops=1)
+                     Filter: (is_active AND (published_at IS NOT NULL) AND (price_from IS NOT NULL) AND ((search_text ~~ '%perfume 4242%'::text) OR ('perfume 4242'::text <% search_text)))
+                     Rows Removed by Filter: 30
+               ->  Hash (actual time=0.006..0.006 rows=26.00 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                     ->  Seq Scan on brands (actual time=0.002..0.003 rows=26.00 loops=1)
+                           Filter: is_active
+ Planning Time: 0.964 ms
+ Execution Time: 76.416 ms
+(23 rows)
+
+=== search: vanila (typo)
+                                               QUERY PLAN                                               
+--------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.041..1.255 rows=24.00 loops=1)
+   ->  Seq Scan on products (actual time=0.041..1.253 rows=24.00 loops=1)
+         Filter: (is_active AND ((search_text ~~ '%vanila%'::text) OR ('vanila'::text <% search_text)))
+         Rows Removed by Filter: 101
+ Planning Time: 0.775 ms
+ Execution Time: 1.261 ms
+(10 rows)
+

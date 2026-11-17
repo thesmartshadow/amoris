@@ -2,6 +2,7 @@
 
 namespace App\Concerns;
 
+use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rules\Password;
 
@@ -13,7 +14,7 @@ use Illuminate\Validation\Rules\Password;
 trait PasswordValidationRules
 {
     /**
-     * @return array<int, ValidationRule|array<mixed>|string>
+     * @return array<int, Rule|ValidationRule|array<mixed>|string>
      */
     protected function passwordRules(): array
     {

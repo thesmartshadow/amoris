@@ -1,25 +1,30 @@
 <?php
 
-use Laravel\Fortify\Features;
+use App\Models\User;
 
-beforeEach(function () {
-    $this->skipUnlessFortifyHas(Features::registration());
+test('the registration page renders in both languages', function (string $locale) {
+    $this->get(route('register', ['locale' => $locale]))->assertOk();
+})->with(['ar', 'en']);
+
+test('a customer registers without a confirmation field and lands on the account', function () {
+    $this->post(route('register.store', ['locale' => 'ar']), [
+        'name' => 'Test User',
+        'email' => 'Test@Example.com',
+        'password' => 'password',
+    ])->assertSessionHasNoErrors()->assertRedirect(route('store.account', ['locale' => 'ar']));
+
+    $user = User::query()->sole();
+    expect($user->email)->toBe('test@example.com');
+    $this->assertAuthenticatedAs($user, 'web');
 });
 
-test('registration screen can be rendered', function () {
-    $response = $this->get(route('register'));
-
-    $response->assertOk();
-});
-
-test('new users can register', function () {
-    $response = $this->post(route('register.store'), [
+test('short passwords are refused with an Arabic message', function () {
+    $this->post(route('register.store', ['locale' => 'ar']), [
         'name' => 'Test User',
         'email' => 'test@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
-    ]);
+        'password' => 'short',
+    ])->assertSessionHasErrors('password');
 
-    $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    expect(session('errors')->first('password'))->toMatch('/\p{Arabic}/u');
+    $this->assertGuest('web');
 });

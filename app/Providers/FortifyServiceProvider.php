@@ -65,10 +65,6 @@ class FortifyServiceProvider extends ServiceProvider
             'email' => is_string($request->query('email')) ? $request->query('email') : '',
             'token' => (string) $request->route('token'),
         ]));
-
-        Fortify::verifyEmailView(fn (Request $request) => Inertia::render('store/auth/verify-email', [
-            'status' => $request->session()->get('status'),
-        ]));
     }
 
     /**

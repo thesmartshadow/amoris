@@ -1,78 +1,52 @@
 <?php
 
 use App\Models\User;
-use Illuminate\Auth\Notifications\ResetPassword;
+use App\Notifications\ResetCustomerPassword;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
-use Laravel\Fortify\Features;
 
-beforeEach(function () {
-    $this->skipUnlessFortifyHas(Features::resetPasswords());
+test('the forgot-password page renders', function () {
+    $this->get(route('password.request', ['locale' => 'ar']))->assertOk();
 });
 
-test('reset password link screen can be rendered', function () {
-    $response = $this->get(route('password.request'));
-
-    $response->assertOk();
-});
-
-test('reset password link can be requested', function () {
+test('a reset link is emailed and its page renders', function () {
     Notification::fake();
-
     $user = User::factory()->create();
 
-    $this->post(route('password.email'), ['email' => $user->email]);
+    $this->post(route('password.email', ['locale' => 'ar']), ['email' => $user->email])->assertSessionHasNoErrors();
 
-    Notification::assertSentTo($user, ResetPassword::class);
-});
-
-test('reset password screen can be rendered', function () {
-    Notification::fake();
-
-    $user = User::factory()->create();
-
-    $this->post(route('password.email'), ['email' => $user->email]);
-
-    Notification::assertSentTo($user, ResetPassword::class, function ($notification) {
-        $response = $this->get(route('password.reset', $notification->token));
-
-        $response->assertOk();
+    Notification::assertSentTo($user, ResetCustomerPassword::class, function (ResetCustomerPassword $notification) {
+        $this->get(route('password.reset', ['locale' => 'ar', 'token' => $notification->token]))->assertOk();
 
         return true;
     });
 });
 
-test('password can be reset with valid token', function () {
+test('the password is reset with a valid token, without a confirmation field', function () {
     Notification::fake();
-
     $user = User::factory()->create();
 
-    $this->post(route('password.email'), ['email' => $user->email]);
+    $this->post(route('password.email', ['locale' => 'en']), ['email' => $user->email]);
 
-    Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
-        $response = $this->post(route('password.update'), [
+    Notification::assertSentTo($user, ResetCustomerPassword::class, function (ResetCustomerPassword $notification) use ($user) {
+        $this->post(route('password.update', ['locale' => 'en']), [
             'token' => $notification->token,
             'email' => $user->email,
-            'password' => 'password',
-            'password_confirmation' => 'password',
-        ]);
-
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect(route('login'));
+            'password' => 'a-new-password',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('login', ['locale' => 'en']));
 
         return true;
     });
+
+    expect(Hash::check('a-new-password', $user->fresh()->password))->toBeTrue();
 });
 
-test('password cannot be reset with invalid token', function () {
+test('an invalid token does not reset the password', function () {
     $user = User::factory()->create();
 
-    $response = $this->post(route('password.update'), [
+    $this->post(route('password.update', ['locale' => 'en']), [
         'token' => 'invalid-token',
         'email' => $user->email,
         'password' => 'newpassword123',
-        'password_confirmation' => 'newpassword123',
-    ]);
-
-    $response->assertSessionHasErrors('email');
+    ])->assertSessionHasErrors('email');
 });

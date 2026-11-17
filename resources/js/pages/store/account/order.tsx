@@ -163,11 +163,8 @@ export default function Order({ order, status }: Props) {
                                 <span className="row-span-2 self-center text-end price text-base">
                                     {format.price(line.lineTotal)}
                                 </span>
-                                <span
-                                    dir="auto"
-                                    className="font-display text-lg"
-                                >
-                                    {line.name}
+                                <span className="font-display text-lg">
+                                    <bdi>{line.name}</bdi>
                                 </span>
                                 <span className="col-span-2 text-sm text-ink-600">
                                     {t('store.card.sizes', {

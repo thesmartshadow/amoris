@@ -84,6 +84,45 @@ for (const locale of ['ar', 'en']) {
         await page.waitForTimeout(500);
         await shot(page, `account-${tag}`);
 
+        // once: give the demo customer two addresses (the second made default) and three hearts,
+        // so the populated lists are shot too (skipped when they exist already)
+        if (locale === 'ar' && size.mobile) {
+            await go(page, '/ar/account/addresses');
+            if ((await page.locator('main address').count()) === 0) {
+                for (const [label, area, makeDefault] of [
+                    ['البيت', 'الحلة', false],
+                    ['العمل', 'الكرادة', true],
+                ]) {
+                    await go(page, '/ar/account/addresses/new');
+                    await page.locator('input[name=phone]').fill('07701234567');
+                    await page
+                        .locator('select[name=governorate_id]')
+                        .selectOption({ index: 1 });
+                    await page.locator('input[name=area]').fill(area);
+                    await page
+                        .locator('input[name=address_line]')
+                        .fill('شارع ٤٠، قرب مول BDC');
+                    await page.locator('input[name=label]').fill(label);
+                    const box = page.getByRole('checkbox');
+                    if (makeDefault && (await box.count()) > 0) {
+                        await box.click();
+                    }
+                    await page.locator('form button[type=submit]').click();
+                    await page.waitForURL('**/ar/account/addresses');
+                }
+            }
+            for (const slug of ['taif-rose', 'cedre-noir', 'lune-blanche']) {
+                await go(page, `/ar/products/${slug}`);
+                const add = page.getByRole('button', {
+                    name: 'أضف إلى المفضلة',
+                });
+                if ((await add.count()) > 0) {
+                    await add.first().click();
+                    await page.waitForTimeout(600);
+                }
+            }
+        }
+
         for (const [name, path] of [
             ['orders', '/account/orders'],
             ['order', `/account/orders/${ORDER}`],
@@ -101,6 +140,14 @@ for (const locale of ['ar', 'en']) {
         await page.locator('input[name=current_password]').fill('example-only');
         await page.locator('input[name=current_password] + button').click();
         await shot(page, `profile-password-shown-${tag}`, false);
+
+        // the delete-address dialog
+        await go(page, `/${locale}/account/addresses`);
+        await page.locator('main li button').last().click();
+        await page.waitForSelector('[role=dialog]');
+        await page.waitForTimeout(300);
+        await shot(page, `address-delete-${tag}`, false);
+        await page.keyboard.press('Escape');
 
         await context.close();
     }

@@ -34,10 +34,13 @@ export function AddressLines({
             <span>
                 {address.governorate} · {address.area}
             </span>
-            <span dir="auto">{address.addressLine}</span>
+            {/* bdi: the text keeps its own direction, the line keeps the page's alignment */}
+            <span>
+                <bdi>{address.addressLine}</bdi>
+            </span>
             {address.notes && (
-                <span dir="auto" className="text-ink-600">
-                    {address.notes}
+                <span className="text-ink-600">
+                    <bdi>{address.notes}</bdi>
                 </span>
             )}
         </address>

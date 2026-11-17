@@ -109,3 +109,15 @@ test('a verified customer asking for another link goes to their account in the p
 
     $this->actingAs($user)->post('/en/email/verification-notification')->assertRedirect('/en/account');
 });
+
+test('a rate-limited add to cart says so where the product page shows cart errors', function () {
+    $variant = perfume(['slug' => 'oud'], [50 => [50_000, 50]])->variants()->sole();
+    foreach (range(1, 30) as $i) {
+        $this->post('/en/cart/items', ['variant' => $variant->id, 'qty' => 1]);
+    }
+
+    $this->from('/en/products/oud')->withHeaders(['X-Inertia' => 'true'])
+        ->post('/en/cart/items', ['variant' => $variant->id, 'qty' => 1])
+        ->assertRedirect('/en/products/oud')
+        ->assertSessionHasErrors('cart');
+});

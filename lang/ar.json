@@ -407,7 +407,7 @@
     "store.cart.merged.reduced": ":name، :size مل: الكمية الآن :qty حسب المتوفر",
     "store.cart.merged.removed": ":name، :size مل: لم يعد متوفراً فأزلناه",
     "store.cart.merged.close": "إغلاق",
-    "store.account.addresses.delete_named": "سيُحذف العنوان :place من حسابك. طلباتك السابقة لا تتأثر.",
+    "store.account.addresses.delete_named": "سيُحذف العنوان «:place» من حسابك. طلباتك السابقة لا تتأثر.",
     "store.account.addresses.saved_count": "عناوينك المحفوظة: :count من :max",
     "store.account.profile.email_password_hint": "لتغيير البريد اكتب كلمة المرور الحالية."
 }

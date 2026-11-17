@@ -46,7 +46,13 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
 
-            $field = $request->has('email') ? 'email' : (array_key_first($request->except(['_token', '_method'])) ?? 'throttle');
+            // the field the form shows its message on: the email on auth forms, the cart line's own
+            // error on add-to-cart, else the first submitted field
+            $field = match (true) {
+                $request->has('email') => 'email',
+                $request->routeIs('store.cart.add') => 'cart',
+                default => array_key_first($request->except(['_token', '_method'])) ?? 'throttle',
+            };
 
             return back()->withErrors([$field => __('auth.throttle', ['seconds' => (int) ($e->getHeaders()['Retry-After'] ?? 60)])]);
         });

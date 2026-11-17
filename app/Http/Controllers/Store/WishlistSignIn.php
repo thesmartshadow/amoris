@@ -28,6 +28,8 @@ class WishlistSignIn extends Controller
         return preg_match('#^/(ar|en)(/[A-Za-z0-9\-._~%]+)*/?(\?[A-Za-z0-9\-._~%&=,+]*)?$#', $path) === 1
             && ! str_contains($path, '//')
             && ! str_contains(strtolower(rawurldecode($path)), '//')
-            && ! str_contains($path, '\\');
+            && ! str_contains($path, '\\')
+            // no dot segments: `/ar/../admin` would resolve outside the storefront
+            && preg_match('#(^|/)\.{1,2}(/|\?|$)#', rawurldecode(explode('?', $path, 2)[0])) !== 1;
     }
 }

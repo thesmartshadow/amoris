@@ -5,16 +5,25 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeftIcon, SearchIcon, XIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { MiddotLabel } from '@/components/brand/middot-label';
+import { PlaceholderBottle } from '@/components/brand/placeholder-bottle';
+import type { BottleShape } from '@/components/brand/placeholder-bottle';
+import { LATIN } from '@/components/store/store-card';
 import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { search } from '@/routes/store';
 import { suggest } from '@/routes/store/search';
-import type { Suggestions } from '@/types/store';
+import type { Gender, Suggestions } from '@/types/store';
 import { searchInputProps } from './search-input';
 
 const EMPTY: Suggestions = { products: [], brands: [] };
+
+const SHAPE: Record<Gender, BottleShape> = {
+    men: 'column',
+    women: 'flacon',
+    unisex: 'facet',
+};
 
 const row =
     'flex min-h-14 items-center gap-3 px-4 outline-none hover:bg-ivory-100 focus-visible:bg-ivory-100 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foil-ink lg:px-6';
@@ -94,7 +103,7 @@ export default function SearchOverlay({
                         e.preventDefault();
                         input.current?.focus();
                     }}
-                    className="fixed inset-0 z-50 flex flex-col bg-ivory-50 pt-[env(safe-area-inset-top)] text-ink-900 outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 lg:inset-x-0 lg:top-0 lg:bottom-auto lg:mx-auto lg:mt-[8vh] lg:max-h-[80vh] lg:max-w-2xl lg:border-t lg:border-t-foil-500 lg:shadow-overlay"
+                    className="fixed inset-0 z-50 flex flex-col bg-ivory-50 pt-[env(safe-area-inset-top)] text-ink-900 outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 lg:inset-x-0 lg:top-0 lg:bottom-auto lg:mx-auto lg:mt-[calc(5rem+1.5rem)] lg:max-h-[calc(100svh-9rem)] lg:max-w-2xl lg:border-t lg:border-t-foil-500 lg:shadow-overlay"
                 >
                     <DialogPrimitive.Title className="sr-only">
                         {t('store.search.label')}
@@ -146,9 +155,10 @@ export default function SearchOverlay({
                                     setQ('');
                                     input.current?.focus();
                                 }}
-                                className="grid size-12 shrink-0 place-items-center text-ink-600 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-foil-ink"
+                                // a word, not a second ×: the close button sits beside it on lg
+                                className="inline-flex min-h-12 shrink-0 items-center px-3 text-sm text-ink-600 underline-offset-4 outline-none hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-foil-ink"
                             >
-                                <XIcon className="size-5" />
+                                {t('store.search.clear_short')}
                             </button>
                         )}
                         <DialogPrimitive.Close
@@ -257,27 +267,69 @@ export default function SearchOverlay({
                                                     aria-hidden
                                                     className="grid size-11 shrink-0 place-items-center overflow-hidden border-t border-g-line bg-g-tint"
                                                 >
-                                                    {p.image && (
+                                                    {p.image ? (
                                                         <img
                                                             src={p.image.src}
                                                             alt=""
                                                             className="h-10 w-auto object-contain"
                                                         />
+                                                    ) : (
+                                                        // the same silhouette the card shows
+                                                        <PlaceholderBottle
+                                                            shape={
+                                                                SHAPE[p.gender]
+                                                            }
+                                                            label=""
+                                                            className="h-9 w-auto text-g-field"
+                                                        />
                                                     )}
                                                 </span>
                                                 <span className="grid min-w-0 flex-1">
-                                                    <span className="truncate text-xs text-ink-600">
-                                                        <bdi>{p.brand}</bdi>
+                                                    <span
+                                                        className={cn(
+                                                            'truncate text-xs text-ink-600',
+                                                            LATIN.test(
+                                                                p.brand,
+                                                            ) && 'label-caps',
+                                                        )}
+                                                    >
+                                                        <bdi
+                                                            dir={
+                                                                LATIN.test(
+                                                                    p.brand,
+                                                                )
+                                                                    ? 'ltr'
+                                                                    : 'auto'
+                                                            }
+                                                            lang={
+                                                                LATIN.test(
+                                                                    p.brand,
+                                                                )
+                                                                    ? 'en'
+                                                                    : undefined
+                                                            }
+                                                        >
+                                                            {p.brand}
+                                                        </bdi>
                                                     </span>
                                                     <span className="truncate text-base">
                                                         <bdi>{p.name}</bdi>
                                                     </span>
                                                 </span>
-                                                <MiddotLabel className="shrink-0 text-xs text-ink-600">
-                                                    {t(
-                                                        `store.collections.${p.gender}` as MessageKey,
+                                                <span className="grid shrink-0 justify-items-end gap-0.5">
+                                                    {p.price !== null && (
+                                                        <span className="price text-sm">
+                                                            {format.price(
+                                                                p.price,
+                                                            )}
+                                                        </span>
                                                     )}
-                                                </MiddotLabel>
+                                                    <MiddotLabel className="text-xs text-ink-600">
+                                                        {t(
+                                                            `store.collections.${p.gender}` as MessageKey,
+                                                        )}
+                                                    </MiddotLabel>
+                                                </span>
                                             </Link>
                                         </li>
                                     ))}

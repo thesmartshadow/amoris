@@ -626,8 +626,8 @@ export function CollectionPageBody({
                         src={`/images/amoris/bottle-${gender}-front-640.avif`}
                         alt=""
                         width={640}
-                        height={1280}
-                        className="pointer-events-none absolute end-[8vw] bottom-[24svh] h-[46svh] w-auto max-lg:hidden"
+                        height={1560}
+                        className="pointer-events-none absolute end-[8vw] bottom-[24svh] h-[46svh] w-auto max-lg:end-[5vw] max-lg:bottom-[12svh] max-lg:h-[32svh]"
                     />
                 )}
                 {context && (

@@ -50,6 +50,8 @@ class SearchSuggestions extends Controller
         return response()->json([
             'products' => $products->map(fn (Product $product): array => [
                 ...array_intersect_key($catalog->card($product, $locale), array_flip(['id', 'name', 'brand', 'house', 'gender', 'href', 'image', 'inStock'])),
+                // the lowest active size: the price the card and the listing sort show
+                'price' => $product->price_from,
             ])->values(),
             'brands' => $brands,
         ]);

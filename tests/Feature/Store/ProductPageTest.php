@@ -127,3 +127,12 @@ test('the heart knows the signed-in customer\'s own wishlist', function () {
     $this->actingAs($user)->get('/en/products/loved')->assertInertia(fn (Assert $page) => $page->where('product.wishlisted', false));
     $this->actingAs($other)->get('/en/products/loved')->assertInertia(fn (Assert $page) => $page->where('product.wishlisted', true));
 });
+
+test('similar: a fragrance family entered only in Arabic still matches', function () {
+    $product = perfume(['slug' => 'woody', 'gender' => Gender::Men, 'fragrance_family' => ['ar' => 'خشبي']]);
+    perfume(['gender' => Gender::Men, 'published_at' => now()->addMinute()]);
+    $sameFamily = perfume(['gender' => Gender::Men, 'fragrance_family' => ['ar' => 'خشبي'], 'published_at' => now()->subYear()]);
+
+    $this->get('/en/products/woody')->assertInertia(fn (Assert $page) => $page
+        ->where('similar.0.id', $sameFamily->id));
+});

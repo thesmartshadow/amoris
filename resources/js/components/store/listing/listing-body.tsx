@@ -256,6 +256,13 @@ function activeChips(
     const chips: Chip[] = [];
     const base = filters;
 
+    if (filters.gender) {
+        chips.push({
+            key: `g-${filters.gender}`,
+            label: t(`store.collections.${filters.gender}` as MessageKey),
+            remove: () => ({ ...base, gender: null }),
+        });
+    }
     if (filters.category) {
         chips.push({
             key: `c-${filters.category}`,

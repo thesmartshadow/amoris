@@ -16,6 +16,9 @@ export function toQuery(
     if (filters.sort !== defaultSort) {
         query.sort = filters.sort;
     }
+    if (filters.gender) {
+        query.gender = filters.gender;
+    }
     if (filters.category) {
         query.category = filters.category;
     }
@@ -41,6 +44,7 @@ export function toQuery(
 /** How many narrowing filters are on (the filter button's badge). */
 export function activeCount(filters: ListingFilters): number {
     return (
+        (filters.gender ? 1 : 0) +
         (filters.category ? 1 : 0) +
         filters.brands.length +
         (filters.min !== null || filters.max !== null ? 1 : 0) +
@@ -52,6 +56,7 @@ export function activeCount(filters: ListingFilters): number {
 export function cleared(filters: ListingFilters): ListingFilters {
     return {
         ...filters,
+        gender: null,
         category: null,
         brands: [],
         min: null,

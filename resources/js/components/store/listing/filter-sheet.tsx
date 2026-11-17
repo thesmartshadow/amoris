@@ -9,6 +9,7 @@ import { Input } from '@/components/store/ui/field';
 import { SheetContent } from '@/components/store/ui/overlay';
 import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
+import type { MessageKey } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { count as countRoute } from '@/routes/store/listing';
 import type { ListingFacets, ListingFilters, ListingSort } from '@/types/store';
@@ -145,6 +146,41 @@ export function FilterSheet({
             }
         >
             <div className="grid gap-7 px-4 py-5 lg:px-6">
+                {(facets?.genders.length ?? 0) > 1 && (
+                    <fieldset>
+                        <legend className={legend}>
+                            {t('store.product.gender')}
+                        </legend>
+                        <div className="flex flex-wrap gap-2">
+                            {facets?.genders.map((g) => (
+                                // gender coding: the chip carries the gender's line + text
+                                <span
+                                    key={g}
+                                    data-gender={g}
+                                    className="contents"
+                                >
+                                    <Chip
+                                        pressed={draft.gender === g}
+                                        gender
+                                        onClick={() =>
+                                            setDraft({
+                                                ...draft,
+                                                gender:
+                                                    draft.gender === g
+                                                        ? null
+                                                        : g,
+                                            })
+                                        }
+                                    >
+                                        {t(
+                                            `store.collections.${g}` as MessageKey,
+                                        )}
+                                    </Chip>
+                                </span>
+                            ))}
+                        </div>
+                    </fieldset>
+                )}
                 {!hideCategories && (facets?.categories.length ?? 0) > 1 && (
                     <fieldset>
                         <legend className={legend}>
@@ -292,10 +328,13 @@ function Chip({
     pressed,
     onClick,
     children,
+    gender = false,
 }: {
     pressed: boolean;
     onClick: () => void;
     children: React.ReactNode;
+    /** inside a data-gender scope: the gender's line and field colours */
+    gender?: boolean;
 }) {
     return (
         <button
@@ -304,9 +343,13 @@ function Chip({
             onClick={onClick}
             className={cn(
                 'min-h-11 min-w-16 border px-4 text-sm outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-foil-ink',
-                pressed
-                    ? 'border-navy-900 bg-navy-900 text-ivory-50'
-                    : 'border-ink-600 text-ink-900 hover:bg-ivory-100',
+                gender
+                    ? pressed
+                        ? 'border-g-field bg-g-field text-ivory-50'
+                        : 'border-g-line bg-g-tint text-ink-900'
+                    : pressed
+                      ? 'border-navy-900 bg-navy-900 text-ivory-50'
+                      : 'border-ink-600 text-ink-900 hover:bg-ivory-100',
             )}
         >
             {children}

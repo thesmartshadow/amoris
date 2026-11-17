@@ -135,11 +135,27 @@ test('24 per page with real page links; canonical without filters; filtered view
     $this->get('/en/products?page=2')->assertInertia(fn (Assert $page) => $page
         ->has('products.data', 1)
         ->where('seo.canonical', url('/en/products?page=2'))
-        ->where('seo.prev', url('/en/products?page=1')));
+        // page 2's previous page is the canonical path, not a ?page=1 duplicate
+        ->where('seo.prev', url('/en/products')));
 
     $this->get('/en/products?sort=price_asc&page=2')->assertInertia(fn (Assert $page) => $page
         ->where('seo.robots', 'noindex, follow')
-        ->where('seo.prev', url('/en/products?sort=price_asc&page=1')));
+        ->where('seo.prev', url('/en/products?sort=price_asc')));
+
+    // page links carry only the sanitized state, never the raw query
+    $this->get('/en/products?sort=xyz&brand=%3Cb%3E&min=12&junk=1')->assertInertia(fn (Assert $page) => $page
+        ->where('seo.next', url('/en/products?min=12&page=2')));
+});
+
+test('a gender filter on the paper listings; Extended Arabic-Indic digits in a shared link count', function () {
+    $men = perfume(['gender' => Gender::Men], [50 => [40_000, 2]]);
+    $women = perfume(['gender' => Gender::Women], [50 => [90_000, 2]]);
+
+    expect(listedIds('/en/products?gender=women'))->toBe([$women->id])
+        ->and(listedIds('/en/products?gender=kids&sort=price_asc'))->toBe([$men->id, $women->id])
+        ->and(listedIds('/en/products?max=%DB%B5%DB%B0%DB%B0%DB%B0%DB%B0'))->toBe([$men->id]);
+    $this->get('/en/products')->assertInertia(fn (Assert $page) => $page->where('facets.genders', ['men', 'women']));
+    $this->get('/en/collections/men')->assertInertia(fn (Assert $page) => $page->where('facets.genders', []));
 });
 
 test('the live count follows the same filters as the page', function () {

@@ -3,15 +3,16 @@
 namespace App\Domain\Storefront;
 
 use App\Domain\Search\ProductSearch;
+use App\Enums\Gender;
 use App\Enums\ListingSort;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Settings\CatalogSettings;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
  * One query object for every storefront listing (all, gender, brand, category, offers, search),
@@ -22,7 +23,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * Order: sold-out last first when `catalog.out_of_stock_last` is on (for every sort), then the
  * chosen sort, then `id` so pages never repeat or skip a product.
  *
- * @phpstan-type Facets array{brands: list<array{slug: string, name: string, house: bool, count: int}>, categories: list<array{slug: string, name: string}>, sizes: list<int>, price: array{min: int, max: int}|null}
+ * @phpstan-type Facets array{genders: list<string>, brands: list<array{slug: string, name: string, house: bool, count: int}>, categories: list<array{slug: string, name: string}>, sizes: list<int>, price: array{min: int, max: int}|null}
  */
 final class ProductListing
 {
@@ -63,6 +64,10 @@ final class ProductListing
     public function filtered(ListingScope $scope, ListingFilters $filters): Builder
     {
         $query = $this->scoped($scope);
+
+        if ($filters->gender !== null && $scope->kind !== 'gender') {
+            $query->where('products.gender', $filters->gender);
+        }
 
         if ($filters->category !== null && $scope->kind !== 'category') {
             $query->whereExists(fn (QueryBuilder $pivot) => $pivot->selectRaw('1')->from('category_product')
@@ -186,7 +191,14 @@ final class ProductListing
         $bounds = $this->scoped($scope)->setEagerLoads([])->toBase()
             ->selectRaw('min(products.price_from) as lo, max(products.price_from) as hi')->first();
 
+        /** @var list<string> $genders */
+        $genders = array_values(array_filter(
+            array_map(fn (Gender $g): string => $g->value, Gender::cases()),
+            fn (string $g): bool => $this->scoped($scope)->setEagerLoads([])->where('products.gender', $g)->exists(),
+        ));
+
         return [
+            'genders' => $scope->kind === 'gender' ? [] : $genders,
             'brands' => $brands,
             'categories' => $categories,
             'sizes' => $sizes,
@@ -206,15 +218,16 @@ final class ProductListing
             return [];
         }
 
-        $family = $product->getTranslation('fragrance_family', 'en', false);
+        // either language: a family entered only in Arabic still matches
+        $families = array_values(array_filter(array_map('strval', $product->getTranslations('fragrance_family'))));
 
         return array_values($this->catalog->visible()
             ->where('products.gender', $product->gender)
             ->whereKeyNot($product->id)
             // IS TRUE: a product without a family compares as NULL, and NULLs sort first in DESC
             ->orderByRaw(
-                "(products.brand_id = ? OR (? <> '' AND products.fragrance_family->>'en' = ?)) IS TRUE desc",
-                [$product->brand_id, (string) $family, (string) $family],
+                "(products.brand_id = ? OR products.fragrance_family->>'en' = ANY(?::text[]) OR products.fragrance_family->>'ar' = ANY(?::text[])) IS TRUE desc",
+                [$product->brand_id, $this->pgArray($families), $this->pgArray($families)],
             )
             ->orderByDesc('products.in_stock')
             ->orderByDesc('products.published_at')
@@ -222,5 +235,15 @@ final class ProductListing
             ->limit($limit)
             ->get()
             ->all());
+    }
+
+    /**
+     * A PostgreSQL text[] literal, bound as one parameter.
+     *
+     * @param  list<string>  $values
+     */
+    private function pgArray(array $values): string
+    {
+        return '{'.implode(',', array_map(fn (string $v): string => '"'.addcslashes($v, '"\\').'"', $values)).'}';
     }
 }

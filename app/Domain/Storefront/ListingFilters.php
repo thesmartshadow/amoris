@@ -2,6 +2,8 @@
 
 namespace App\Domain\Storefront;
 
+use App\Domain\Search\ArabicNormalizer;
+use App\Enums\Gender;
 use App\Enums\ListingSort;
 use Illuminate\Http\Request;
 
@@ -34,6 +36,7 @@ final readonly class ListingFilters
         public bool $inStock = false,
         public string $q = '',
         public int $page = 1,
+        public ?Gender $gender = null,
     ) {}
 
     public static function fromRequest(Request $request, ListingSort $default, bool $search = false): self
@@ -64,6 +67,7 @@ final readonly class ListingFilters
             inStock: self::string($request, 'stock') === '1',
             q: mb_substr(trim(self::string($request, 'q') ?? ''), 0, self::MAX_QUERY),
             page: min(max(self::int($request, 'page') ?? 1, 1), self::MAX_PAGE),
+            gender: Gender::tryFrom(self::string($request, 'gender') ?? ''),
         );
     }
 
@@ -71,18 +75,19 @@ final readonly class ListingFilters
     public function isFiltered(): bool
     {
         return $this->category !== null || $this->brands !== [] || $this->min !== null || $this->max !== null
-            || $this->sizes !== [] || $this->inStock;
+            || $this->sizes !== [] || $this->inStock || $this->gender !== null;
     }
 
     /**
      * The applied state for the page (the filter sheet starts from it).
      *
-     * @return array{sort: string, category: string|null, brands: list<string>, min: int|null, max: int|null, sizes: list<int>, inStock: bool, q: string}
+     * @return array{sort: string, gender: string|null, category: string|null, brands: list<string>, min: int|null, max: int|null, sizes: list<int>, inStock: bool, q: string}
      */
     public function toArray(): array
     {
         return [
             'sort' => $this->sort->value,
+            'gender' => $this->gender?->value,
             'category' => $this->category,
             'brands' => $this->brands,
             'min' => $this->min,
@@ -91,6 +96,26 @@ final readonly class ListingFilters
             'inStock' => $this->inStock,
             'q' => $this->q,
         ];
+    }
+
+    /**
+     * The sanitized state as a query string (page links carry only whitelisted values).
+     *
+     * @return array<string, string>
+     */
+    public function query(ListingSort $default): array
+    {
+        return array_filter([
+            'q' => $this->q,
+            'sort' => $this->sort === $default ? '' : $this->sort->value,
+            'gender' => $this->gender->value ?? '',
+            'category' => $this->category ?? '',
+            'brand' => implode(',', $this->brands),
+            'min' => $this->min === null ? '' : (string) $this->min,
+            'max' => $this->max === null ? '' : (string) $this->max,
+            'size' => implode(',', $this->sizes),
+            'stock' => $this->inStock ? '1' : '',
+        ], fn (string $value): bool => $value !== '');
     }
 
     private static function string(Request $request, string $key): ?string
@@ -104,8 +129,8 @@ final readonly class ListingFilters
     {
         $value = self::string($request, $key);
 
-        // Arabic-Indic digits typed into a shared link still count
-        $value = $value === null ? null : strtr(trim($value), ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']);
+        // Arabic-Indic (and Extended Arabic-Indic) digits typed into a shared link still count
+        $value = $value === null ? null : ArabicNormalizer::normalize($value);
 
         return $value !== null && $value !== '' && ctype_digit($value) && strlen($value) <= 12 ? (int) $value : null;
     }

@@ -67,7 +67,8 @@ final class ProductPage
                 'id' => $product->id,
                 'slug' => $product->slug,
                 'name' => $name,
-                'brand' => ['name' => $brandName, 'href' => $brandHref, 'house' => $brand->is_house],
+                // `latin`: brands print in Latin caps like the packaging (cards, eyebrow, search)
+                'brand' => ['name' => $brandName, 'latin' => (string) $brand->getTranslation('name', 'en'), 'href' => $brandHref, 'house' => $brand->is_house],
                 'description' => is_string($description) && $description !== '' ? $description : null,
                 'gender' => $product->gender->value,
                 'concentration' => (string) __('admin.enums.Concentration.'.$product->concentration->value, [], 'en'),

@@ -411,3 +411,9 @@
         opacity: 0;
     }
 }
+
+/* P05: opening a dialog (filter sheet, search) locks the page scroll; a stable gutter keeps the
+   header from shifting sideways when the scrollbar disappears */
+html {
+    scrollbar-gutter: stable;
+}

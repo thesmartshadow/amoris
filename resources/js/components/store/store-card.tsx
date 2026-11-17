@@ -6,6 +6,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { HeartIcon } from 'lucide-react';
 import { useRef } from 'react';
+import { MonogramFramed } from '@/components/brand/logo';
 import { MiddotLabel } from '@/components/brand/middot-label';
 import { PlaceholderBottle } from '@/components/brand/placeholder-bottle';
 import type { BottleShape } from '@/components/brand/placeholder-bottle';
@@ -15,13 +16,11 @@ import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
 import { useMotionSafe } from '@/lib/motion/experience';
 import { cn } from '@/lib/utils';
-// the sign-in page only (importing @/routes would pull every route definition into the store)
-import { create as login } from '@/actions/Laravel/Fortify/Http/Controllers/AuthenticatedSessionController';
-import { wishlist } from '@/routes/store';
+import { signIn } from '@/routes/store/wishlist';
 import type { Gender, StoreCard as Card } from '@/types/store';
 
-/** no Arabic letters: the brand prints in Latin caps */
-const LATIN = /^[^\u0600-\u06FF]*$/;
+/** no Arabic letters: the brand prints in Latin caps (shared with the product page) */
+export const LATIN = /^[^\u0600-\u06FF]*$/;
 
 const SHAPE: Record<Gender, BottleShape> = {
     men: 'column',
@@ -79,7 +78,12 @@ export function StoreCard({
     const sizes = product.sizes
         .map((s) => format.number(s.ml))
         .join(format.digits === 'arabic_indic' ? '، ' : ' · ');
-    const signIn = auth.user ? wishlist({ locale }) : login();
+    // a guest signs in and comes back to this page; a customer's heart opens the product
+    // (the per-card toggle and the wishlist page come with the accounts, P06)
+    const { url } = usePage();
+    const heart = auth.user
+        ? product.href
+        : signIn.url({ locale }, { query: { return: url } });
     const bottle = cn(
         'relative h-full w-auto',
         !product.inStock && 'opacity-55',
@@ -160,8 +164,16 @@ export function StoreCard({
                             )}
                         </div>
                     </div>
+                    {product.house && (
+                        // the AMORIS house line: its own mark in the frame, not just a chip
+                        <MonogramFramed
+                            title=""
+                            aria-hidden
+                            className="absolute start-3 top-3 z-10 h-7 w-auto text-foil-500"
+                        />
+                    )}
                     <Link
-                        href={signIn}
+                        href={heart}
                         // until the wishlist exists (P06) a guest is asked to sign in: say so
                         aria-label={t(
                             auth.user
@@ -240,10 +252,10 @@ export function StoreCard({
                         compareAt={shown.compareAt}
                     />
                 )}
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                     <span
                         className={cn(
-                            'text-sm',
+                            'text-sm whitespace-nowrap',
                             product.inStock ? 'text-ink-600' : 'text-wine-900',
                         )}
                     >

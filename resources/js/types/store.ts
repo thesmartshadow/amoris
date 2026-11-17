@@ -118,6 +118,7 @@ export type ListingSort =
 
 export type ListingFilters = {
     sort: ListingSort;
+    gender: Gender | null;
     category: string | null;
     brands: string[];
     min: number | null;
@@ -128,6 +129,7 @@ export type ListingFilters = {
 };
 
 export type ListingFacets = {
+    genders: Gender[];
     brands: { slug: string; name: string; house: boolean; count: number }[];
     categories: { slug: string; name: string }[];
     sizes: number[];
@@ -187,7 +189,7 @@ export type ProductDetail = {
     id: number;
     slug: string;
     name: string;
-    brand: { name: string; href: string; house: boolean };
+    brand: { name: string; latin: string; href: string; house: boolean };
     description: string | null;
     gender: Gender;
     concentration: string;
@@ -201,7 +203,7 @@ export type ProductDetail = {
 };
 
 export type Suggestions = {
-    products: Pick<
+    products: (Pick<
         StoreCard,
         | 'id'
         | 'name'
@@ -211,6 +213,6 @@ export type Suggestions = {
         | 'href'
         | 'image'
         | 'inStock'
-    >[];
+    > & { price: number | null })[];
     brands: { name: string; house: boolean; href: string }[];
 };

@@ -67,7 +67,7 @@ export function SheetContent({
                         {description}
                     </DialogPrimitive.Description>
                 )}
-                <div className="flex-1 overflow-y-auto overscroll-contain">
+                <div className="flex-1 [scrollbar-width:thin] [scrollbar-color:var(--color-sand-300)_transparent] overflow-y-auto overscroll-contain">
                     {children}
                 </div>
                 {footer && (

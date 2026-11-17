@@ -74,13 +74,27 @@ for (const locale of ['ar', 'en']) {
             );
             await shot(page, `${name}-${locale}-${size.w}`);
         }
-        // product: scrolled to the size selector (the phone sticky bar shows below the fold)
+        // product: scrolled to the size selector; phones also past it (the sticky add bar)
         await page.goto(`${BASE}/${locale}/products/tuberose-satin`, {
             waitUntil: 'networkidle',
         });
-        await page.locator('fieldset').first().scrollIntoViewIfNeeded();
+        await page.evaluate(() =>
+            document
+                .querySelector('main fieldset')
+                ?.scrollIntoView({ block: 'center' }),
+        );
         await page.waitForTimeout(500);
         await shot(page, `product-buy-${locale}-${size.w}`);
+        if (size.mobile) {
+            // past the buy block, before the footer: the sticky add bar in the thumb zone
+            await page.evaluate(() =>
+                document
+                    .querySelector('#similar-title')
+                    ?.scrollIntoView({ block: 'center' }),
+            );
+            await page.waitForTimeout(600);
+            await shot(page, `product-sticky-${locale}-${size.w}`);
+        }
         // filter sheet open
         await page.goto(`${BASE}/${locale}/products`, {
             waitUntil: 'networkidle',

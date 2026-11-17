@@ -26,7 +26,7 @@ export default function Brands({ brands }: Props) {
                 id="main"
                 className={`min-h-svh bg-ivory-50 text-ink-900 ${CHROME_OFFSET}`}
             >
-                <div className="mx-auto grid max-w-[1360px] gap-8 px-4 py-10 lg:px-12 lg:py-14">
+                <div className="mx-auto grid max-w-[calc(1360px+6rem)] gap-8 px-4 py-10 lg:px-12 lg:py-14">
                     <h1 className="font-display text-3xl font-medium lg:text-5xl">
                         {t('store.brands.title')}
                     </h1>
@@ -38,7 +38,7 @@ export default function Brands({ brands }: Props) {
                             >
                                 <Link
                                     href={b.href}
-                                    className="flex min-h-16 items-center justify-between gap-4 py-3 outline-none hover:text-foil-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foil-ink"
+                                    className="flex min-h-16 items-baseline justify-between gap-4 py-4 outline-none hover:text-foil-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foil-ink"
                                 >
                                     <span className="grid">
                                         <bdi className="font-display text-xl">

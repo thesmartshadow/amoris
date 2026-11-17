@@ -259,7 +259,7 @@
     "store.cart.rejected.over_limit": "يمكنك إضافة :max فقط من هذا الحجم.",
     "store.cart.rejected.over_limit_none": "سلتك فيها أقصى كمية متاحة من هذا الحجم.",
     "store.listing.previous_page": "الصفحة السابقة",
-    "store.card.house": "أموريس",
+    "store.card.house": "مجموعة أموريس",
     "store.listing.remove": "إزالة الفلتر: :name",
     "store.filter.apply_plain": "عرض النتائج",
     "store.search.clear": "مسح البحث",
@@ -267,5 +267,6 @@
     "store.product.image_of": "الصورة :n من :total",
     "store.listing.loaded": "ظهرت عطور أخرى: :count",
     "store.filter.price_from": "من :price",
-    "store.filter.price_to": "حتى :price"
+    "store.filter.price_to": "حتى :price",
+    "store.search.clear_short": "مسح"
 }

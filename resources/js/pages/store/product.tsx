@@ -6,7 +6,7 @@ import { Monogram } from '@/components/brand/logo';
 import { MiddotLabel } from '@/components/brand/middot-label';
 import { ProductBuy } from '@/components/store/product/product-buy';
 import { ProductGallery } from '@/components/store/product/product-gallery';
-import { StoreCard } from '@/components/store/store-card';
+import { LATIN, StoreCard } from '@/components/store/store-card';
 import { StoreHead } from '@/components/store/store-head';
 import { useT } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/i18n';
@@ -26,13 +26,14 @@ type Props = {
     };
 };
 
-/** no Arabic letters: the brand prints in Latin caps */
-const LATIN = /^[^؀-ۿ]*$/;
-
 export default function Product({ product, similar, breadcrumbs, seo }: Props) {
     const t = useT();
     const { locale } = usePage().props;
-    const latin = LATIN.test(product.brand.name);
+    // brands print like the packaging: the Latin name in tracked caps when there is one
+    const brandName = LATIN.test(product.brand.latin)
+        ? product.brand.latin
+        : product.brand.name;
+    const latin = LATIN.test(brandName);
     const notes = (['top', 'heart', 'base'] as const).filter(
         (tier) => product.notes[tier].length > 0,
     );
@@ -52,7 +53,7 @@ export default function Product({ product, similar, breadcrumbs, seo }: Props) {
             >
                 <nav
                     aria-label={t('store.product.breadcrumb')}
-                    className="mx-auto max-w-[1360px] px-4 pt-4 lg:px-12"
+                    className="mx-auto max-w-[calc(1360px+6rem)] px-4 pt-4 lg:px-12"
                 >
                     <ol className="flex flex-wrap items-center gap-x-2 text-sm text-ink-600">
                         {breadcrumbs.map((crumb, i) => (
@@ -60,7 +61,12 @@ export default function Product({ product, similar, breadcrumbs, seo }: Props) {
                                 key={crumb.href}
                                 className="flex items-center gap-2"
                             >
-                                {i > 0 && <span aria-hidden>/</span>}
+                                {i > 0 && (
+                                    <span
+                                        aria-hidden
+                                        className="inline-block size-[0.22em] bg-current [clip-path:circle(50%)]"
+                                    />
+                                )}
                                 {i === breadcrumbs.length - 1 ? (
                                     <span
                                         aria-current="page"
@@ -84,7 +90,7 @@ export default function Product({ product, similar, breadcrumbs, seo }: Props) {
                 <section
                     data-gender={product.gender}
                     aria-labelledby="product-title"
-                    className="mx-auto grid max-w-[1360px] grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,13fr)_var(--spine)_minmax(0,13fr)] lg:px-12 lg:pt-4"
+                    className="mx-auto grid max-w-[calc(1360px+6rem)] grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,13fr)_var(--spine)_minmax(0,13fr)] lg:px-12 lg:pt-4"
                 >
                     <div className="px-4 lg:px-0">
                         <ProductGallery
@@ -130,7 +136,7 @@ export default function Product({ product, similar, breadcrumbs, seo }: Props) {
                                         dir={latin ? 'ltr' : 'auto'}
                                         lang={latin ? 'en' : undefined}
                                     >
-                                        {product.brand.name}
+                                        {brandName}
                                     </bdi>
                                 </Link>
                             </p>
@@ -220,7 +226,7 @@ export default function Product({ product, similar, breadcrumbs, seo }: Props) {
                 {similar.length > 0 && (
                     <section
                         aria-labelledby="similar-title"
-                        className="mx-auto mt-20 max-w-[1360px] border-t border-sand-300 px-4 pt-10 lg:px-12"
+                        className="mx-auto mt-20 max-w-[calc(1360px+6rem)] px-4 pt-10 lg:px-12"
                     >
                         <h2
                             id="similar-title"

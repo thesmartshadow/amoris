@@ -30,7 +30,8 @@ final class ListingPage
         $locale = app()->getLocale();
         $path = $request->url();
         $page = $this->listing->page($scope, $filters, $path);
-        $page->appends(array_filter($request->only(['sort', 'category', 'brand', 'min', 'max', 'size', 'stock', 'q']), 'is_string'));
+        // only the sanitized state travels in page links (never the raw query)
+        $page->appends($filters->query($default));
         $cards = $page->through(fn (Product $product): array => $this->catalog->card($product, $locale));
 
         $current = $page->currentPage();
@@ -47,9 +48,15 @@ final class ListingPage
             'seo' => [
                 'canonical' => $current > 1 ? "{$path}?page={$current}" : $path,
                 'robots' => $narrowed ? 'noindex, follow' : null,
-                'prev' => $current > 1 ? $page->previousPageUrl() : null,
+                // page 2's previous page is the canonical path itself, not a `?page=1` duplicate
+                'prev' => $current > 2 ? $page->previousPageUrl() : ($current === 2 ? $this->withoutPage($page->url(1)) : null),
                 'next' => $current < $last ? $page->nextPageUrl() : null,
             ],
         ];
+    }
+
+    private function withoutPage(string $url): string
+    {
+        return rtrim((string) preg_replace('/([?&])page=1(&|$)/', '$1', $url), '?&');
     }
 }

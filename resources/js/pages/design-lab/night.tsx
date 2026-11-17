@@ -338,6 +338,7 @@ function fixtureListing(cards: StoreCard[]): ListingProps {
         total: cards.length,
         filters: {
             sort: 'featured',
+            gender: null,
             category: null,
             brands: [],
             min: null,

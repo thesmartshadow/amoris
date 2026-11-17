@@ -51,13 +51,17 @@ export function ProductBuy({ product }: { product: ProductDetail }) {
             return;
         }
         const seen = { main: true, footer: false };
-        const observer = new IntersectionObserver((entries) => {
-            for (const entry of entries) {
-                seen[entry.target === el ? 'main' : 'footer'] =
-                    entry.isIntersecting;
-            }
-            setSticky(!seen.main && !seen.footer);
-        });
+        const observer = new IntersectionObserver(
+            (entries) => {
+                for (const entry of entries) {
+                    seen[entry.target === el ? 'main' : 'footer'] =
+                        entry.isIntersecting;
+                }
+                setSticky(!seen.main && !seen.footer);
+                // the fixed header covers the top of the viewport: under it counts as out of view
+            },
+            { rootMargin: '-96px 0px 0px 0px' },
+        );
         observer.observe(el);
         if (footer) {
             observer.observe(footer);

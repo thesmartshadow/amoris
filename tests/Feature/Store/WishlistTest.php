@@ -22,6 +22,8 @@ test('only a storefront path is a way back (no open redirect)', function (string
     'backslash' => '/ar\\evil',
     'admin' => '/admin',
     'javascript' => 'javascript:alert(1)',
+    'dot segments' => '/ar/../admin',
+    'encoded dot segments' => '/ar/%2E%2E/admin',
 ]);
 
 test('the store-path rule accepts listings with their filters', function () {

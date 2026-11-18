@@ -127,3 +127,17 @@ test('cancelling twice restores stock once; an order never deducted restores not
     expect($variant->fresh()->stock)->toBe(5)
         ->and($never->fresh()->stock_restored_at)->toBeNull();
 });
+
+test('the customer\'s order steps list status changes only (fee and payment entries are not steps)', function () {
+    cartWith($this->user, [[onSale(50_000, 5), 1]]);
+    submitCheckout(governorate: Governorate::factory()->create());
+    $order = Order::query()->sole();
+    $owner = owner();
+    app(TransitionOrder::class)($owner, $order, OrderStatus::Confirmed);
+    app(SetDeliveryFee::class)($owner, $order->fresh(), 6_000);
+    app(App\Actions\Orders\MarkOrderPaid::class)($owner, $order->fresh());
+
+    $this->get("/ar/account/orders/{$order->number}")->assertInertia(fn (Assert $page) => $page
+        ->where('order.history', fn ($history) => collect($history)->pluck('status')->all() === ['new', 'confirmed'])
+        ->where('order.paymentStatus', 'paid'));
+});

@@ -22,6 +22,7 @@ class CartController extends Controller
     {
         return Inertia::render('store/cart', [
             'cart' => $pages->cart(CurrentCart::find($request), app()->getLocale()),
+            'status' => $request->session()->get('status'),
         ]);
     }
 

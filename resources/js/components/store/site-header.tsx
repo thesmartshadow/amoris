@@ -19,6 +19,7 @@ import {
     OverlayTrigger,
     SheetContent,
 } from '@/components/store/ui/overlay';
+import { openCart } from '@/components/store/cart/cart-events';
 import { openSearch } from '@/components/store/search/search-events';
 import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
@@ -331,6 +332,13 @@ export function SiteHeader({
                     })}
                     href={cart.url({ locale })}
                     cartTarget
+                    onClick={(e) => {
+                        // with JavaScript the bag opens the drawer; without, the cart page
+                        if (!e.metaKey && !e.ctrlKey && !e.shiftKey) {
+                            e.preventDefault();
+                            openCart();
+                        }
+                    }}
                 >
                     {/* the count sits beside the bag, never on it; it ticks up when it changes */}
                     <span className="flex items-center gap-1">

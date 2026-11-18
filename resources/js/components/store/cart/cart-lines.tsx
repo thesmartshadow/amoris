@@ -1,0 +1,200 @@
+// Cart lines (P07): drawer and cart page. Each line: brand, name, size, the qty stepper bounded by
+// min(stock, per-line limit), remove, the line total, and a plain note when the size changed
+// since it was added. Every change goes to the server; the totals shown are the server's.
+import { Link, router, usePage } from '@inertiajs/react';
+import { MinusIcon, PlusIcon } from 'lucide-react';
+import { useState } from 'react';
+import { MiddotLabel } from '@/components/brand/middot-label';
+import { useFormat } from '@/lib/format-price';
+import type { Format } from '@/lib/format-price';
+import { useT } from '@/lib/i18n';
+import type { MessageKey } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+import { remove, update } from '@/routes/store/cart';
+import type { CartLine, CartProblem } from '@/types/store';
+
+/** the line's note in the page language (prices in the store's digit style) */
+export function problemText(
+    t: ReturnType<typeof useT>,
+    format: Format,
+    problem: CartProblem,
+): string {
+    switch (problem.code) {
+        case 'price_changed':
+            return t('store.checkout.line.price_changed', {
+                from: format.price(problem.from),
+                to: format.price(problem.to),
+            });
+        case 'insufficient':
+        case 'over_limit':
+            return t(`store.checkout.line.${problem.code}` as MessageKey, {
+                max: format.number(problem.max),
+            });
+        default:
+            return t(`store.checkout.line.${problem.code}` as MessageKey);
+    }
+}
+
+const stepper =
+    'grid size-11 place-items-center text-ink-900 outline-none hover:text-foil-ink focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-foil-ink disabled:opacity-35';
+
+export function CartLines({
+    lines,
+    reload,
+    errors,
+}: {
+    lines: CartLine[];
+    /** props to reload after a change (`cart` on the page, `cartDrawer` in the drawer) */
+    reload: string[];
+    /** per-line errors from a refused checkout: `lines.{variant}` */
+    errors?: Record<string, string>;
+}) {
+    const t = useT();
+    const format = useFormat();
+    const { locale } = usePage().props;
+    const [busy, setBusy] = useState<number | null>(null);
+    const options = (variant: number) => ({
+        preserveScroll: true,
+        preserveState: true,
+        only: [...reload, 'cartCount', 'errors'],
+        onStart: () => setBusy(variant),
+        onFinish: () => setBusy(null),
+    });
+
+    return (
+        <ul className="grid">
+            {lines.map((line) => {
+                const note =
+                    errors?.[`lines.${line.variant}`] ??
+                    (line.problem
+                        ? problemText(t, format, line.problem)
+                        : null);
+                const blocking =
+                    line.problem !== null &&
+                    line.problem.code !== 'price_changed';
+
+                return (
+                    <li
+                        key={line.variant}
+                        data-gender={line.gender}
+                        className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 border-s-2 border-b border-sand-300 border-s-g-line py-4 ps-4"
+                    >
+                        <div className="grid gap-1">
+                            <span className="label-caps text-xs text-ink-600">
+                                <bdi dir="ltr">{line.brand}</bdi>
+                            </span>
+                            {line.href ? (
+                                <Link
+                                    href={line.href}
+                                    className="font-display text-lg underline-offset-4 outline-none hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-foil-ink"
+                                >
+                                    <bdi>{line.name}</bdi>
+                                </Link>
+                            ) : (
+                                <span className="font-display text-lg">
+                                    <bdi>{line.name}</bdi>
+                                </span>
+                            )}
+                            <MiddotLabel className="text-sm text-ink-600">
+                                {t('store.card.sizes', {
+                                    sizes: format.number(line.size),
+                                })}
+                            </MiddotLabel>
+                        </div>
+                        <span className="self-start text-end price text-base">
+                            {format.price(line.lineTotal)}
+                        </span>
+
+                        <div className="col-span-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                            <div
+                                role="group"
+                                aria-label={t('store.cart.qty_label', {
+                                    name: line.name,
+                                })}
+                                className="flex items-center border border-ink-600"
+                            >
+                                <button
+                                    type="button"
+                                    className={stepper}
+                                    aria-label={t('store.cart.decrease', {
+                                        name: line.name,
+                                    })}
+                                    disabled={busy !== null || line.qty <= 1}
+                                    onClick={() =>
+                                        router.patch(
+                                            update.url({
+                                                locale,
+                                                variant: line.variant,
+                                            }),
+                                            { qty: line.qty - 1 },
+                                            options(line.variant),
+                                        )
+                                    }
+                                >
+                                    <MinusIcon className="size-4" />
+                                </button>
+                                <output
+                                    aria-live="polite"
+                                    className="min-w-8 text-center price text-base"
+                                >
+                                    {format.number(line.qty)}
+                                </output>
+                                <button
+                                    type="button"
+                                    className={stepper}
+                                    aria-label={t('store.cart.increase', {
+                                        name: line.name,
+                                    })}
+                                    disabled={
+                                        busy !== null || line.qty >= line.max
+                                    }
+                                    onClick={() =>
+                                        router.patch(
+                                            update.url({
+                                                locale,
+                                                variant: line.variant,
+                                            }),
+                                            { qty: line.qty + 1 },
+                                            options(line.variant),
+                                        )
+                                    }
+                                >
+                                    <PlusIcon className="size-4" />
+                                </button>
+                            </div>
+                            <button
+                                type="button"
+                                disabled={busy !== null}
+                                onClick={() =>
+                                    router.delete(
+                                        remove.url({
+                                            locale,
+                                            variant: line.variant,
+                                        }),
+                                        options(line.variant),
+                                    )
+                                }
+                                className="min-h-11 px-1 text-sm text-ink-600 underline decoration-sand-300 underline-offset-4 outline-none hover:text-ink-900 hover:decoration-foil-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-foil-ink disabled:opacity-50"
+                            >
+                                {t('store.cart.remove')}
+                            </button>
+                        </div>
+                        {note && (
+                            <p
+                                role={blocking ? 'alert' : undefined}
+                                className={cn(
+                                    'col-span-2 border-s-2 ps-3 text-sm',
+                                    blocking
+                                        ? 'border-wine-900 text-wine-900'
+                                        : 'border-foil-ink text-ink-900',
+                                )}
+                            >
+                                {note}
+                            </p>
+                        )}
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}

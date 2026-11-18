@@ -180,7 +180,7 @@ export default function Checkout({
                             ref={alert}
                             tabIndex={-1}
                             role="alert"
-                            className="grid gap-3 border-s-2 border-wine-900 bg-ivory-100 px-4 py-3 outline-none lg:col-span-12"
+                            className="grid shop-in gap-3 border-s-2 border-wine-900 bg-ivory-100 px-4 py-3 outline-none lg:col-span-12"
                         >
                             <p className="font-medium">
                                 {quoteChanged

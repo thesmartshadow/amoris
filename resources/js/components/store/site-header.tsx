@@ -24,6 +24,7 @@ import { openSearch } from '@/components/store/search/search-events';
 import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/i18n';
+import { cartLanding } from '@/lib/motion/cart-flight';
 import { cn } from '@/lib/utils';
 // sign-out only (importing @/routes would pull every route definition into the store)
 import { destroy as logout } from '@/actions/Laravel/Fortify/Http/Controllers/AuthenticatedSessionController';
@@ -207,6 +208,43 @@ function MobileMenu() {
     );
 }
 
+/**
+ * The number the bag shows: it follows the cart count, but a rise waits for an add-to-cart
+ * flight in the air to land (the server's count arrives before the flight ends). The label read
+ * by screen readers always has the real count.
+ */
+function useShownCount(count: number): { shown: number; rose: boolean } {
+    const [state, setState] = useState({ shown: count, rose: true });
+    useEffect(() => {
+        let live = true;
+        const show = () => {
+            if (live) {
+                setState((s) =>
+                    s.shown === count
+                        ? s
+                        : { shown: count, rose: count > s.shown },
+                );
+            }
+        };
+        // the flight starts in the same turn as the new count (onSuccess): look one frame later
+        const frame = requestAnimationFrame(() => {
+            const pending = cartLanding();
+            if (pending === null) {
+                show();
+            } else {
+                void pending.then(show);
+            }
+        });
+
+        return () => {
+            live = false;
+            cancelAnimationFrame(frame);
+        };
+    }, [count]);
+
+    return state;
+}
+
 export function SiteHeader({
     compact: forcedCompact = false,
     cartCount,
@@ -220,6 +258,7 @@ export function SiteHeader({
     const page = usePage().props;
     const { locale, alternates } = page;
     const count = cartCount ?? page.cartCount ?? 0;
+    const { shown, rose } = useShownCount(count);
     const other = locale === 'ar' ? 'en' : 'ar';
     const nav = useNav();
     const compact = useScrolled() || forcedCompact;
@@ -343,18 +382,23 @@ export function SiteHeader({
                     {/* the count sits beside the bag, never on it; it ticks up when it changes */}
                     <span className="flex items-center gap-1">
                         <ShoppingBagIcon className="size-5" />
-                        {count > 0 && (
+                        {shown > 0 && (
                             <span
                                 aria-hidden="true"
                                 data-testid="cart-count"
                                 className="relative inline-grid h-4 overflow-hidden"
                             >
-                                {/* keyed: each new count rises into place (CSS, keeps Motion out of the shared header) */}
+                                {/* keyed: each new count rises (or, lower, drops) into place — CSS, keeps Motion out of the shared header */}
                                 <span
-                                    key={count}
-                                    className="animate-[count-tick_var(--dur-2)_var(--ease-out)] price text-xs leading-4 text-foil-500 motion-reduce:animate-none"
+                                    key={shown}
+                                    className={cn(
+                                        'price text-xs leading-4 text-foil-500 motion-reduce:animate-none',
+                                        rose
+                                            ? 'animate-[count-tick_var(--dur-2)_var(--ease-out)]'
+                                            : 'animate-[count-tick-down_var(--dur-2)_var(--ease-out)]',
+                                    )}
                                 >
-                                    {format.number(count)}
+                                    {format.number(shown)}
                                 </span>
                             </span>
                         )}

@@ -3,7 +3,8 @@
 // clamped to what the size allows (min(stock, the owner's per-line cap) — computed on the
 // server), add to cart (the server validates and prices; nothing but the size and quantity is
 // sent), the wishlist heart, and on phones a sticky bar in the thumb zone while the main button
-// is off screen. P08 hooks its flight animation on the `amoris:cart-added` event.
+// is off screen. A confirmed add flies the bottle to the bag (P08, lib/motion/cart-flight); the
+// `amoris:cart-added` event stays for other listeners.
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { HeartIcon, MinusIcon, PlusIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -13,6 +14,8 @@ import { SizeSelector } from '@/components/store/size-selector';
 import { Button } from '@/components/store/ui/button';
 import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
+import { flyToCart } from '@/lib/motion/cart-flight';
+import { useMotionSafe } from '@/lib/motion/experience';
 import { cn } from '@/lib/utils';
 import { add } from '@/routes/store/cart';
 import { useWishlistHeart } from '@/components/store/wishlist-heart';
@@ -34,6 +37,7 @@ export function ProductBuy({ product }: { product: ProductDetail }) {
     const showToast = useShowAddedToast();
     const main = useRef<HTMLButtonElement>(null);
     const [sticky, setSticky] = useState(false);
+    const { reduced } = useMotionSafe();
 
     // a size change resets the quantity to what that size allows
     useEffect(() => {
@@ -76,7 +80,7 @@ export function ProductBuy({ product }: { product: ProductDetail }) {
 
     const qty = Math.min(Math.max(form.data.qty, 1), Math.max(max, 1));
     const canBuy = size.inStock && max > 0;
-    const submit = () => {
+    const submit = (trigger: HTMLElement | null) => {
         if (!canBuy || form.processing) {
             return;
         }
@@ -85,6 +89,16 @@ export function ProductBuy({ product }: { product: ProductDetail }) {
             preserveScroll: true,
             // Inertia calls onError (not this) when the server refuses the line
             onSuccess: () => {
+                // the gallery's bottle in view (the slide on screen), else a small copy from the button
+                const source =
+                    [...document.querySelectorAll('[data-flight-source]')].find(
+                        (el) => {
+                            const r = el.getBoundingClientRect();
+
+                            return r.right > 0 && r.left < window.innerWidth;
+                        },
+                    ) ?? null;
+                void flyToCart({ source, trigger, reduced });
                 showToast(product.name);
                 window.dispatchEvent(
                     new CustomEvent(CART_ADDED_EVENT, {
@@ -179,7 +193,7 @@ export function ProductBuy({ product }: { product: ProductDetail }) {
                         className="min-h-12 min-w-0 flex-1 px-4 whitespace-normal"
                         disabled={!canBuy || form.processing}
                         aria-disabled={!canBuy}
-                        onClick={submit}
+                        onClick={(e) => submit(e.currentTarget)}
                     >
                         {form.processing
                             ? t('store.product.adding')
@@ -225,7 +239,7 @@ export function ProductBuy({ product }: { product: ProductDetail }) {
                             type="button"
                             className="min-h-12 px-6"
                             disabled={form.processing}
-                            onClick={submit}
+                            onClick={(e) => submit(e.currentTarget)}
                         >
                             {form.processing
                                 ? t('store.product.adding')

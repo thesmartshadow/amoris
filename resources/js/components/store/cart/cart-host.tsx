@@ -44,8 +44,9 @@ export function CartHost() {
     const empty = cartDrawer !== undefined && cartDrawer.lines.length === 0;
 
     return (
+        // always mounted: Radix keeps the sheet for its exit fade, then unmounts it
         <Overlay open={open} onOpenChange={setOpen}>
-            {open && (
+            {
                 <SheetContent
                     title={t('store.cart.title')}
                     closeLabel={t('store.cart.close')}
@@ -87,7 +88,7 @@ export function CartHost() {
                         </div>
                     )}
                 </SheetContent>
-            )}
+            }
         </Overlay>
     );
 }

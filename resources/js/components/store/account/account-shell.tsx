@@ -67,7 +67,10 @@ export function StatusNote({ status }: { status?: string | null }) {
     return (
         <div role="status" aria-live="polite" className="empty:hidden">
             {status ? (
-                <p className="border-s-2 border-foil-ink bg-ivory-100 px-4 py-3 text-base text-ink-900">
+                <p
+                    key={status}
+                    className="shop-in border-s-2 border-foil-ink bg-ivory-100 px-4 py-3 text-base text-ink-900"
+                >
                     {status}
                 </p>
             ) : null}

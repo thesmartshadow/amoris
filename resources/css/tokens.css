@@ -412,12 +412,32 @@
 :root[data-motion='reduced']::view-transition-new(*) {
     animation: none;
 }
-/* cart count tick (header): the new number rises into place */
+/* cart count tick (header): a higher number rises into place, a lower one drops in */
 @keyframes count-tick {
     from {
         transform: translateY(100%);
         opacity: 0;
     }
+}
+@keyframes count-tick-down {
+    from {
+        transform: translateY(-100%);
+        opacity: 0;
+    }
+}
+
+/* P08: the shop surfaces' one entrance (DESIGN §10: calm, ≤ 12 px, --dur-2): feedback that
+   appears (status notes, refused-submit alerts, field errors) and the success page's reveal.
+   `--shop-delay` staggers a sequence. Reduced motion: the global rule above zeroes it, so the
+   final state shows at once. Never on a page's first paint (LCP). */
+@keyframes shop-in {
+    from {
+        opacity: 0;
+        translate: 0 8px;
+    }
+}
+@utility shop-in {
+    animation: shop-in var(--dur-2) var(--ease-out) var(--shop-delay, 0s) both;
 }
 
 /* P05: opening a dialog (filter sheet, search) locks the page scroll; a stable gutter keeps the

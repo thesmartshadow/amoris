@@ -37,9 +37,11 @@ export function Field({
             {(error || hint) && (
                 <p
                     id={noteId}
+                    // a new error rises in (keyed below); a hint is simply there
+                    key={error ? `e:${error}` : 'hint'}
                     className={cn(
                         'text-sm',
-                        error ? 'text-wine-900' : 'text-ink-600',
+                        error ? 'shop-in text-wine-900' : 'text-ink-600',
                     )}
                 >
                     {error ?? hint}

@@ -13,5 +13,21 @@ export default defineConfig({
         baseURL: process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:8080',
         trace: 'retain-on-failure',
     },
-    projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+    projects: [
+        {
+            name: 'chromium',
+            use: { ...devices['Desktop Chrome'] },
+            testIgnore: /settings-storefront\.spec\.ts/,
+        },
+        // P08: this spec changes the owner's store-wide settings (intro off, reduced motion,
+        // Arabic digits, 3D off) in the admin. Beside other specs it hid the home's S0 cover and
+        // turned the footer phone into Arabic digits under parallel workers, so it runs alone,
+        // after every other spec (and restores the settings in its own `finally`).
+        {
+            name: 'settings',
+            use: { ...devices['Desktop Chrome'] },
+            testMatch: /settings-storefront\.spec\.ts/,
+            dependencies: ['chromium'],
+        },
+    ],
 });

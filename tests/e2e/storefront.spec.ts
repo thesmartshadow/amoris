@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { waitForInteractive } from './support/interactive';
 
 // P04 storefront shell: SSR content without JavaScript, no hydration errors, the language
 // switch keeping path + query, brand error pages with real status codes, the card's sold-out
@@ -113,8 +114,8 @@ test.describe('phone', () => {
     }) => {
         await page.goto('/ar');
         await expect(page.locator('[data-cart-target]')).toHaveCount(1);
-        // P05: the JS starts after the first paint; tap once the page is interactive
-        await page.waitForLoadState('networkidle');
+        // the JS starts after the first paint; tap once the page is interactive
+        await waitForInteractive(page);
         await page.getByRole('button', { name: 'القائمة' }).click();
         const sheet = page.getByRole('dialog', { name: 'القائمة' });
         for (const name of ['رجالي', 'نسائي', 'للجنسين', 'بحث', 'English']) {
@@ -132,7 +133,9 @@ test('first visit: the S0 cover with a skip; a returning visitor gets no cover',
         reducedMotion: 'no-preference',
     });
     const page = await context.newPage();
-    await page.goto('/ar');
+    // the cover is painted with the first frame and lifts by itself once the page runs: look
+    // from the first paint (commit), not after `load`, which a busy machine can push past it
+    await page.goto('/ar', { waitUntil: 'commit' });
     const cover = page.locator('[data-night-cover]');
     await expect(cover).toBeVisible();
     await expect(

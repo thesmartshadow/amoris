@@ -25,13 +25,15 @@ class ResetUserPassword implements ResetsUserPasswords
 
         // the emailed link proves the address (pre-account-takeover, P07 §12.4); Fortify then
         // rotates the remember-me token, and the new password hash signs out every other
-        // session (AuthenticateSession on the web group). When the address was unproven until
-        // now, whoever used the account before may not be its owner: the cart and the saved
-        // addresses go (F6), cart first, then addresses, the checkout's lock order.
+        // session (AuthenticateSession on the web group). When the account's email was never
+        // proven until now, whoever used it may not be its owner (F6, owner rule P08 step 0):
+        // the cart goes, the saved addresses stay but lose the default and are flagged for
+        // review, so checkout preselects none of them. Cart first, then addresses (the
+        // checkout's lock order). An account proven once (an email change since) keeps all.
         DB::transaction(function () use ($user, $input): void {
-            if ($user->email_verified_at === null) {
+            if (! $user->wasEverVerified()) {
                 $user->cart()->delete();
-                $user->addresses()->delete();
+                $user->addresses()->update(['is_default' => false, 'needs_review' => true]);
             }
 
             $user->forceFill([

@@ -57,6 +57,8 @@ type Props = {
     cart: CartView;
     governorates: Governorate[];
     addresses: Address[];
+    /** the server's preselection: none while an address still needs review (P08 step 0) */
+    selectedAddressId: number | null;
     addressBookFull: boolean;
     suggested: { recipientName: string; phone: string | null };
     feeMode: 'per_governorate' | 'flat' | 'on_call';
@@ -70,6 +72,7 @@ export default function Checkout({
     cart,
     governorates,
     addresses,
+    selectedAddressId,
     addressBookFull,
     suggested,
     deliveryNote,
@@ -82,7 +85,7 @@ export default function Checkout({
     const flash = page.flash as { quoteChanged?: QuoteChange } | undefined;
     const [useSaved, setUseSaved] = useState(addresses.length > 0);
     const form = useForm({
-        address_id: addresses[0]?.id ? String(addresses[0].id) : '',
+        address_id: selectedAddressId === null ? '' : String(selectedAddressId),
         recipient_name: suggested.recipientName,
         phone: suggested.phone ?? '',
         governorate_id: '',
@@ -309,8 +312,16 @@ export default function Checkout({
                             </SectionTitle>
                             {addresses.length > 0 && (
                                 <fieldset className="grid gap-2">
-                                    <legend className="sr-only">
-                                        {t('store.checkout.address.saved')}
+                                    <legend
+                                        className={
+                                            selectedAddressId === null
+                                                ? 'mb-1 text-base'
+                                                : 'sr-only'
+                                        }
+                                    >
+                                        {selectedAddressId === null
+                                            ? t('store.checkout.address.choose')
+                                            : t('store.checkout.address.saved')}
                                     </legend>
                                     {addresses.map((address) => (
                                         <label
@@ -348,6 +359,13 @@ export default function Checkout({
                                                             {address.label}
                                                         </bdi>
                                                     </span>
+                                                )}
+                                                {address.needsReview && (
+                                                    <MiddotLabel className="text-sm text-wine-900">
+                                                        {t(
+                                                            'store.account.addresses.needs_review',
+                                                        )}
+                                                    </MiddotLabel>
                                                 )}
                                                 <AddressLines
                                                     address={address}

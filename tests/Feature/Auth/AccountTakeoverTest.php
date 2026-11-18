@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Notification;
 /*
  * Pre-account-takeover (Ali, §12.4, F1, F6): someone who registered a victim's email before them
  * cannot keep a foothold. The defense is the reset: through the emailed link it ends every session
- * and remember-me token, proves the email, and clears the cart and addresses saved while the email
- * was unproven. The 30-day prune only removes accounts nobody ever used (verification is
+ * and remember-me token, proves the email, and — on an account whose email was never proven —
+ * clears the cart and flags the saved addresses for review (owner, P08 step 0). The 30-day prune only removes accounts nobody ever used (verification is
  * optional, so a used account stays even unverified).
  */
 
@@ -59,24 +59,75 @@ test('a reset through the emailed link proves the email', function () {
     expect($user->fresh()->email_verified_at)->not->toBeNull();
 });
 
-test('a reset of an unproven email clears the cart and saved addresses; a proven one keeps them', function () {
+test('a reset of a never-proven email clears the cart only: addresses stay, lose the default and are flagged', function () {
     $squatted = User::factory()->unverified()->create();
-    Address::factory()->for($squatted)->count(2)->create();
+    $default = Address::factory()->for($squatted)->default()->create();
+    Address::factory()->for($squatted)->create();
     cartWith($squatted, [[onSale(), 1]]);
     WishlistItem::factory()->for($squatted)->create();
 
-    $owner = User::factory()->create();
-    Address::factory()->for($owner)->create();
-    cartWith($owner, [[onSale(), 1]]);
-
     resetThroughEmail($squatted, 'owner-new-password');
-    resetThroughEmail($owner, 'owner-new-password');
 
-    expect($squatted->addresses()->count())->toBe(0)
-        ->and($squatted->cart()->exists())->toBeFalse()
+    expect($squatted->cart()->exists())->toBeFalse()
         ->and($squatted->wishlistItems()->count())->toBe(1)
-        ->and($owner->addresses()->count())->toBe(1)
-        ->and($owner->cart()->first()?->items()->count())->toBe(1);
+        ->and($squatted->addresses()->count())->toBe(2)
+        ->and($squatted->addresses()->where('is_default', true)->exists())->toBeFalse()
+        ->and($squatted->addresses()->where('needs_review', false)->exists())->toBeFalse()
+        ->and($default->fresh()->is_default)->toBeFalse();
+});
+
+test('a reset of an account proven before changes nothing, even after an email change un-verified it', function () {
+    $verified = User::factory()->create();
+    $changedEmail = User::factory()->create();
+    foreach ([$verified, $changedEmail] as $user) {
+        Address::factory()->for($user)->default()->create();
+        cartWith($user, [[onSale(), 1]]);
+    }
+    // the profile's email change un-verifies the account (UpdateProfile)
+    $changedEmail->forceFill(['email' => 'new-address@example.com', 'email_verified_at' => null])->save();
+
+    resetThroughEmail($verified, 'owner-new-password');
+    resetThroughEmail($changedEmail->fresh(), 'owner-new-password');
+
+    foreach ([$verified, $changedEmail] as $user) {
+        expect($user->cart()->first()?->items()->count())->toBe(1)
+            ->and($user->addresses()->sole())
+            ->is_default->toBeTrue()
+            ->needs_review->toBeFalse();
+    }
+});
+
+test('the first proof of the email is recorded once and never cleared', function () {
+    $user = User::factory()->unverified()->create();
+    expect($user->ever_verified_at)->toBeNull();
+
+    $this->travelTo(now()->subDay());
+    $user->markEmailAsVerified();
+    $this->travelBack();
+    $first = $user->fresh()->ever_verified_at;
+
+    // an email change un-verifies; verifying the new address keeps the first proof
+    $user->forceFill(['email' => 'second@example.com', 'email_verified_at' => null])->save();
+    expect($user->fresh())->email_verified_at->toBeNull()->ever_verified_at->not->toBeNull();
+    $user->fresh()->markEmailAsVerified();
+
+    expect($first)->not->toBeNull()
+        ->and($user->fresh()->ever_verified_at->equalTo($first))->toBeTrue();
+});
+
+test('a reset is also a first proof: a second reset changes nothing', function () {
+    $user = User::factory()->unverified()->create();
+    Address::factory()->for($user)->create();
+
+    resetThroughEmail($user, 'owner-new-password');
+    $user->addresses()->update(['needs_review' => false, 'is_default' => true]);
+    cartWith($user->fresh(), [[onSale(), 1]]);
+    $this->travel(2)->minutes(); // one reset link a minute per address
+    resetThroughEmail($user->fresh(), 'another-new-password');
+
+    expect($user->fresh()->ever_verified_at)->not->toBeNull()
+        ->and($user->cart()->first()?->items()->count())->toBe(1)
+        ->and($user->addresses()->sole())->is_default->toBeTrue()->needs_review->toBeFalse();
 });
 
 test('signing in records the first sign-in once', function () {

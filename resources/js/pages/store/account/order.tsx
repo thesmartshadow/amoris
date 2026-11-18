@@ -12,6 +12,10 @@ import {
     SectionTitle,
     StatusNote,
 } from '@/components/store/account/account-shell';
+import {
+    LINK_SENT,
+    VerifyForOrders,
+} from '@/components/store/account/verify-for-orders';
 import { AddressLines } from '@/components/store/account/address-lines';
 import { StatusLabel } from '@/components/store/account/order-bits';
 import type {
@@ -121,7 +125,8 @@ export default function Order({ order, status }: Props) {
                         />
                         {t('store.account.order.back')}
                     </Link>
-                    <StatusNote status={status} />
+                    <StatusNote status={status === LINK_SENT ? null : status} />
+                    <VerifyForOrders status={status} />
                     {errors.cancel && (
                         <p
                             role="alert"

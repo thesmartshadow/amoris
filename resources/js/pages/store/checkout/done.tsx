@@ -9,6 +9,10 @@ import {
     StatusNote,
 } from '@/components/store/account/account-shell';
 import { AddressLines } from '@/components/store/account/address-lines';
+import {
+    LINK_SENT,
+    VerifyForOrders,
+} from '@/components/store/account/verify-for-orders';
 import { StoreHead } from '@/components/store/store-head';
 import { Button } from '@/components/store/ui/button';
 import { useFormat } from '@/lib/format-price';
@@ -91,11 +95,14 @@ export default function Done({ order, deliveryNote, status = null }: Props) {
                         'grid gap-10 py-8 lg:grid-cols-12 lg:gap-x-6 lg:py-12',
                     )}
                 >
-                    {status && (
+                    {status && status !== LINK_SENT && (
                         <div className="lg:col-span-12">
                             <StatusNote status={status} />
                         </div>
                     )}
+                    <div className="empty:hidden lg:col-span-12">
+                        <VerifyForOrders status={status} />
+                    </div>
                     <section
                         aria-labelledby="done-items"
                         className="grid content-start gap-4 lg:col-span-7"

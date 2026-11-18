@@ -10,6 +10,8 @@ export type Address = {
     addressLine: string;
     notes: string | null;
     isDefault: boolean;
+    /** saved while the email was never proven, kept through the first reset (P08 step 0) */
+    needsReview: boolean;
 };
 
 export function AddressLines({

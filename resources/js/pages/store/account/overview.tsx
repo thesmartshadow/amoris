@@ -30,7 +30,12 @@ type Props = {
     };
     defaultAddress: Address | null;
     orders: OrderSummary[];
-    counts: { orders: number; addresses: number; wishlist: number };
+    counts: {
+        orders: number;
+        addresses: number;
+        wishlist: number;
+        addressesToReview: number;
+    };
     status?: string | null;
 };
 
@@ -84,6 +89,19 @@ export default function Overview({
                                 {t('store.account.unverified_action')}
                             </Button>
                         </form>
+                    )}
+                    {counts.addressesToReview > 0 && (
+                        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-s-2 border-wine-900 bg-ivory-100 px-4 py-2">
+                            <p className="text-base">
+                                {t('store.account.overview.review_addresses')}
+                            </p>
+                            <Link
+                                href={addresses.url({ locale })}
+                                className={textLink}
+                            >
+                                {t('store.account.overview.review_action')}
+                            </Link>
+                        </div>
                     )}
                 </div>
 

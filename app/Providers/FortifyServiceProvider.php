@@ -107,6 +107,13 @@ class FortifyServiceProvider extends ServiceProvider
             Limit::perMinute(50)->by('place-order-ip:'.$request->ip()),
         ]);
 
+        // "send the link again" (account, success and order pages, P08 step 0): an email to the
+        // account's own inbox, one a minute and six an hour per customer
+        RateLimiter::for('verification-send', fn (Request $request) => [
+            Limit::perMinute(1)->by('verify-send:'.($request->user('web')?->getAuthIdentifier() ?? $request->ip())),
+            Limit::perHour(6)->by('verify-send-h:'.($request->user('web')?->getAuthIdentifier() ?? $request->ip())),
+        ]);
+
         RateLimiter::for('account-write', fn (Request $request) => [
             Limit::perMinute(20)->by('account:'.($request->user('web')?->getAuthIdentifier() ?? $request->ip())),
         ]);

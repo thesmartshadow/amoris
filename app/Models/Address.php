@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $address_line
  * @property string|null $notes
  * @property bool $is_default
+ * @property bool $needs_review saved while the account's email was never proven (P08 step 0)
  * @property-read Governorate $governorate
  */
 #[Fillable(['label', 'recipient_name', 'phone', 'governorate_id', 'area', 'address_line', 'notes', 'is_default'])]
@@ -51,6 +52,6 @@ class Address extends Model
      */
     protected function casts(): array
     {
-        return ['is_default' => 'boolean'];
+        return ['is_default' => 'boolean', 'needs_review' => 'boolean'];
     }
 }

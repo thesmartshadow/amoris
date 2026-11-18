@@ -1,5 +1,6 @@
 // Saved addresses (P06): the default first, each with edit / make default / delete
-// (delete asks once). Up to `max` addresses.
+// (delete asks once). Up to `max` addresses. An address kept through the first reset of a
+// never-proven email is flagged until the customer keeps, edits or chooses it (P08 step 0).
 import { Link, router, usePage } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import { MiddotLabel } from '@/components/brand/middot-label';
@@ -27,6 +28,7 @@ import {
     defaultMethod,
     destroy,
     edit,
+    keep,
 } from '@/routes/store/account/addresses';
 
 type Props = { addresses: Address[]; max: number; status?: string | null };
@@ -50,6 +52,11 @@ export default function Addresses({ addresses, max, status }: Props) {
         >
             <div className="grid max-w-4xl gap-6">
                 <StatusNote status={status} />
+                {addresses.some((a) => a.needsReview) && (
+                    <p className="border-s-2 border-wine-900 bg-ivory-100 px-4 py-3 text-base">
+                        {t('store.account.addresses.review_notice')}
+                    </p>
+                )}
                 <SectionTitle
                     action={
                         canAdd && addresses.length > 0 ? (
@@ -102,9 +109,43 @@ export default function Addresses({ addresses, max, status }: Props) {
                                             )}
                                         </MiddotLabel>
                                     )}
+                                    {a.needsReview && (
+                                        <MiddotLabel className="text-sm text-wine-900">
+                                            {t(
+                                                'store.account.addresses.needs_review',
+                                            )}
+                                        </MiddotLabel>
+                                    )}
                                 </div>
                                 <AddressLines address={a} />
                                 <div className="flex flex-wrap gap-x-5">
+                                    {a.needsReview && (
+                                        <button
+                                            type="button"
+                                            className={action}
+                                            disabled={busy}
+                                            onClick={() =>
+                                                router.post(
+                                                    keep.url({
+                                                        locale,
+                                                        address: a.id,
+                                                    }),
+                                                    {},
+                                                    {
+                                                        preserveScroll: true,
+                                                        onStart: () =>
+                                                            setBusy(true),
+                                                        onFinish: () =>
+                                                            setBusy(false),
+                                                    },
+                                                )
+                                            }
+                                        >
+                                            {t(
+                                                'store.account.addresses.keep_mine',
+                                            )}
+                                        </button>
+                                    )}
                                     <Link
                                         href={edit.url({
                                             locale,

@@ -52,6 +52,17 @@ test('a placed order notifies the store (bell + email) and the customer in the o
     Notification::assertSentTo($this->user, OrderConfirmationEmail::class, fn ($n, $channels, $notifiable, $locale) => $n->order->is($order) && $locale === 'en');
 });
 
+test('an unproven email gets no order confirmation; the store is still notified', function () {
+    $user = User::factory()->unverified()->create();
+    cartWith($user, [[onSale(), 1]]);
+
+    $order = placeDirectly($user, $this->governorate);
+
+    Notification::assertSentTo($this->owner, NewOrderForAdmin::class, fn ($n) => $n->order->is($order));
+    Notification::assertSentOnDemand(NewOrderEmail::class);
+    Notification::assertNotSentTo($user, OrderConfirmationEmail::class);
+});
+
 test('the customer email follows orders.send_customer_email', function () {
     setSettings(OrderSettings::class, ['send_customer_email' => false]);
     cartWith($this->user, [[onSale(), 1]]);

@@ -185,3 +185,9 @@ The cart page and drawer show the same codes as *warnings* before checkout (comp
 2. **On-confirm oversell** stays as designed (DOMAIN §3): two customers can both order the last unit; the second confirmation fails and staff call the customer.
 3. **Saving a new address at the 20-address limit**: the checkbox is hidden; the order still goes through.
 4. **Step 0 residual**: registration now answers alike, but someone can register an *unused* email with their own password and then sign in — learning that the email had no account (3 tries/min per address keeps it slow). Closing it fully means activation-before-sign-in (verification mandatory for every new account), which conflicts with `accounts.require_verified_email` being optional. Accept the residual, or make activation mandatory?
+
+### Answers (Ali, 2026-11-18)
+1. Refuse and re-confirm (signed quote, old → new per line, one tap with the same key).
+2. Keep on_confirm; admin «المخزون لا يكفي» badge on new orders whose lines exceed today's stock.
+3. At the limit, the new address is used for this order only, with a one-line note.
+4. Accept the residual. Pre-account-takeover is closed by the reset through the emailed link: it ends every session and remember-me token, marks the email verified, and (STOP 2, F6) clears the cart and addresses saved while the email was unproven. The 30-day prune (F1) removes only unverified accounts nobody ever used, so a squatter who signed in once stays until the owner resets.

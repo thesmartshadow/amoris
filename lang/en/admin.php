@@ -371,7 +371,7 @@ return [
             'notification_emails_help' => 'Type an address and press Enter. Up to 10.',
             'notification_fallback' => 'The list is empty: notifications go to every active store owner:',
             'send_customer_email' => 'Send the customer a confirmation email',
-            'send_customer_email_help' => 'In the order’s language, with the order number, items and address.',
+            'send_customer_email_help' => 'In the order’s language, with the order number, items and address. Only to an email the customer has confirmed.',
         ],
         'accounts' => [
             'title' => 'Customer accounts',

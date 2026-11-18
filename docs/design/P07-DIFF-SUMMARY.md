@@ -59,7 +59,10 @@ Gates: Pint ✓ · PHPStan ✓ · Pest 694 ✓ · race suite 5 ✓ · lint ✓ �
 - **/code-review (high)**: 6 findings, 6 fixed (minus stepper above max, per-language separator, double cart load, email alignment, no alert per line, replayed key explained).
 - **security-auditor (money path)**: **0 Critical, 0 High**. Lows fixed: F2 retry after a committed order now returns it (not "cart empty"); F3 full address book never fails the order; F4 order listeners queued (a mail failure never 500s a placed order); F5 replay catch matches the key's constraint name. **Needs Ali**: F1, F6 below.
 
-## 4. Needs your decision
+## 4. Needs your decision — resolved
+
+**Ali, 2026-11-18: approved as recommended.** Built before the merge: F1 = prune only accounts unverified and never used (no sign-in via `users.first_signed_in_at`, no orders, addresses or wishlist) + `User::prune()` re-checks under the user row lock; F6 = order confirmation only to verified emails; a reset of an unproven email clears the cart and saved addresses. Consequences and option B: PROGRESS.md decisions log.
+
 
 1. **F1 (medium) — the 30-day prune vs optional verification.** With `accounts.require_verified_email` off (default), real customers are never asked to verify; one who registers, saves addresses/wishlist and does not order within 30 days is deleted. Options: (a) prune only when verification is required; (b) prune only accounts with no addresses, wishlist or sign-in after registering; (c) send a "confirm or we remove it" email at day 23. Recommended: (b) + re-check "no orders" inside the delete.
 2. **F6 (low) — mails to an unproven address.** With verification off, someone can register an email they do not own and order: the order confirmation then goes to that address with text they chose (name, area); and after the real owner resets, the squatter's saved addresses stay. Options: send the customer confirmation only to verified emails; on the reset that proves the email, clear addresses/cart saved before verification. Recommended: both.

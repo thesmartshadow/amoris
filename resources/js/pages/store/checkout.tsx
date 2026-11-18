@@ -129,7 +129,8 @@ export default function Checkout({
                   }),
         }));
         form.post(store.url({ locale }), {
-            preserveScroll: true,
+            // keep the place only when the form comes back with errors; the success page starts at the top
+            preserveScroll: 'errors',
             onError: (e) => {
                 if (!e.quote && !e.lines && !e.cart && !e.checkout) {
                     focusFirstInvalid();
@@ -342,9 +343,11 @@ export default function Checkout({
                                             />
                                             <span className="grid gap-1">
                                                 {address.label && (
-                                                    <bdi className="font-display text-lg">
-                                                        {address.label}
-                                                    </bdi>
+                                                    <span className="font-display text-lg">
+                                                        <bdi>
+                                                            {address.label}
+                                                        </bdi>
+                                                    </span>
                                                 )}
                                                 <AddressLines
                                                     address={address}

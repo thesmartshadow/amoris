@@ -12,10 +12,21 @@ import { create as register } from '@/actions/Laravel/Fortify/Http/Controllers/R
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
-export default function Login({ status }: { status?: string | null }) {
+export default function Login({
+    status,
+    email = null,
+}: {
+    status?: string | null;
+    /** prefilled after registering ("check your email") */
+    email?: string | null;
+}) {
     const t = useT();
     const { locale } = usePage().props;
-    const form = useForm({ email: '', password: '', remember: false });
+    const form = useForm({
+        email: email ?? '',
+        password: '',
+        remember: false,
+    });
 
     return (
         <AuthPage

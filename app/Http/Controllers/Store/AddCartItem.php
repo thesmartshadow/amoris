@@ -26,9 +26,7 @@ class AddCartItem extends Controller
         try {
             $item = $add(CurrentCart::forWrite($request), (int) $data['variant'], (int) $data['qty']);
         } catch (CartLineRejected $rejected) {
-            return back()->withErrors([
-                'cart' => (string) __('store.cart.rejected.'.($rejected->reason === CartLineRejected::OVER_LIMIT && $rejected->max === 0 ? 'over_limit_none' : $rejected->reason), ['max' => $rejected->max]),
-            ]);
+            return back()->withErrors(['cart' => CartController::message($rejected)]);
         }
 
         Inertia::flash('cartAdded', ['variant' => $item->variant_id, 'qty' => (int) $data['qty']]);

@@ -42,4 +42,14 @@ class UserFactory extends Factory
             'email_verified_at' => null,
         ]);
     }
+
+    /**
+     * Indicate that the customer has signed in at least once (registering does not sign in).
+     */
+    public function signedIn(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'first_signed_in_at' => now(),
+        ]);
+    }
 }

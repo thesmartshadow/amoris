@@ -6,6 +6,7 @@ use App\Models\Admin;
 use App\Models\Brand;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use Tests\ConcurrencyTestCase;
 use Tests\TestCase;
 
 /*
@@ -21,6 +22,11 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->in('Feature');
+
+pest()->extend(ConcurrencyTestCase::class)
+    ->in('Concurrency');
+
+require_once __DIR__.'/Support/Checkout.php';
 
 /*
 |--------------------------------------------------------------------------

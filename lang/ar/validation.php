@@ -108,6 +108,7 @@ return [
     ],
 
     'attributes' => [
+        'customer_note' => 'ملاحظتك',
         'name' => 'الاسم',
         'email' => 'البريد الإلكتروني',
         'password' => 'كلمة المرور',

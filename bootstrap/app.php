@@ -50,7 +50,8 @@ return Application::configure(basePath: dirname(__DIR__))
             // error on add-to-cart, else the first submitted field
             $field = match (true) {
                 $request->has('email') => 'email',
-                $request->routeIs('store.cart.add') => 'cart',
+                $request->routeIs('store.cart.add', 'store.cart.update') => 'cart',
+                $request->routeIs('store.checkout.store') => 'checkout',
                 default => array_key_first($request->except(['_token', '_method'])) ?? 'throttle',
             };
 

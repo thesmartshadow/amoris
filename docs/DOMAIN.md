@@ -73,7 +73,7 @@ The moment of deduction is a store setting (`commerce.stock_deduction`, §9). Th
 - Delivery fee depends on `delivery.fee_mode` (§9): `per_governorate` (governorate fee; null fee → on call), `flat` (one fee everywhere), `on_call` (always "confirmed by phone"). When the fee is unknown, the summary says so, `delivery_fee` stays null, the total excludes it, and staff can set the fee on the order before confirming (total recalculated, history entry written).
 - Success page shows order number, items, address, payment method (cash on delivery) and next steps.
 - Admin gets an in-panel database notification + queued email for every new order.
-- Customer receives a queued confirmation email (in the order's locale).
+- Customer receives a queued confirmation email (in the order's locale) when their email is verified — an unproven address may be someone else's (P07 F6, Ali).
 
 ## 5. Search
 - PostgreSQL `pg_trgm` + a normalized `search_text` column per product (brand + names in both languages + notes).

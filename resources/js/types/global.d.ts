@@ -20,6 +20,8 @@ declare module '@inertiajs/core' {
             alternates: Record<'ar' | 'en', string>;
             /** bottles in the visitor's database cart */
             cartCount: number;
+            /** the cart drawer's contents, only after it asked for them (partial reload) */
+            cartDrawer?: import('./store').CartView;
             /** store settings for the header, footer and motion gate (store pages) */
             shell?: Shell;
             [key: string]: unknown;

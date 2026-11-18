@@ -10,13 +10,16 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property int $id
@@ -25,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $phone
  * @property string $locale
  * @property Carbon|null $email_verified_at
+ * @property Carbon|null $first_signed_in_at
  * @property string $password
  * @property string|null $remember_token
  * @property Carbon|null $created_at
@@ -35,7 +39,49 @@ use Illuminate\Support\Carbon;
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, NormalizesIraqiPhone, Notifiable;
+    use HasFactory, NormalizesIraqiPhone, Notifiable, Prunable;
+
+    /** Unused, unverified accounts are deleted after this many days (P07 §12.4, F1). */
+    public const int UNVERIFIED_TTL_DAYS = 30;
+
+    /**
+     * Pre-account-takeover cleanup (P07 §12.4, F1): an account nobody confirmed within 30 days
+     * and nobody ever used (never signed in, no orders, addresses or wishlist) is removed; its
+     * cart cascades. Verification is optional, so a customer who used the account keeps it even
+     * unverified. Daily, via model:prune.
+     *
+     * @return Builder<static>
+     */
+    public function prunable(): Builder
+    {
+        return static::query()
+            ->whereNull('email_verified_at')
+            ->whereNull('first_signed_in_at')
+            ->where('created_at', '<', now()->subDays(self::UNVERIFIED_TTL_DAYS))
+            ->whereDoesntHave('orders')
+            ->whereDoesntHave('addresses')
+            ->whereDoesntHave('wishlistItems');
+    }
+
+    /**
+     * Deletes only if the account is still prunable once its row is locked: the lock waits for an
+     * order being placed for this account (its foreign key holds the row), and the re-check, a new
+     * statement under READ COMMITTED, then sees that order, so `orders.user_id` is never nulled
+     * by a prune. (Placing an order needs a sign-in, which already keeps the account.)
+     */
+    public function prune(): bool
+    {
+        return DB::transaction(function (): bool {
+            if (static::query()->whereKey($this->getKey())->lockForUpdate()->first() === null
+                || ! $this->prunable()->whereKey($this->getKey())->exists()) {
+                return false;
+            }
+
+            $this->pruning();
+
+            return (bool) $this->delete();
+        });
+    }
 
     /** Emails go out in the account's language (set at sign-up, the storefront's language). */
     public function preferredLocale(): string
@@ -107,6 +153,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     {
         return [
             'email_verified_at' => 'datetime',
+            'first_signed_in_at' => 'datetime',
             'password' => 'hashed',
         ];
     }

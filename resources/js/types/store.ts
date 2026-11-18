@@ -215,3 +215,34 @@ export type Suggestions = {
     > & { price: number | null })[];
     brands: { name: string; house: boolean; href: string }[];
 };
+
+// Cart and checkout (P07): prices and totals are the server's (integer IQD).
+export type CartProblem =
+    | { code: 'unavailable' | 'sold_out' }
+    | { code: 'insufficient' | 'over_limit'; max: number }
+    | { code: 'price_changed'; from: number; to: number };
+
+export type CartLine = {
+    variant: number;
+    name: string;
+    brand: string;
+    gender: Gender;
+    size: number;
+    qty: number;
+    unitPrice: number;
+    lineTotal: number;
+    /** min(stock, per-line limit); 0 when the size is not on sale */
+    max: number;
+    href: string | null;
+    image: { src: string; srcset: string } | null;
+    problem: CartProblem | null;
+};
+
+export type CartView = {
+    lines: CartLine[];
+    subtotal: number;
+    count: number;
+    /** a line must be removed or reduced before checkout */
+    blocked: boolean;
+    priceNotes: boolean;
+};

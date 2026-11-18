@@ -12,8 +12,8 @@ use Inertia\Inertia;
 use Throwable;
 
 /**
- * A customer signs in (or registers, which signs in): the session's guest cart joins their
- * cart and the session forgets the guest token. Adjustments are flashed to the next page.
+ * A customer signs in: the session's guest cart joins their cart and the session forgets the
+ * guest token. Adjustments are flashed to the next page.
  */
 final class MergeGuestCartOnLogin
 {

@@ -98,6 +98,11 @@ jobs:
             - name: Pest (PostgreSQL amoris_test)
               run: vendor/bin/pest
 
+            # P07: real parallel checkouts/confirmations/cancels (forked processes, committed work)
+            # on their own database amoris_test_concurrency, created by the suite
+            - name: Pest concurrency (PostgreSQL amoris_test_concurrency)
+              run: vendor/bin/pest tests/Concurrency
+
             - name: Start app with production SSR
               run: |
                   php artisan migrate --force

@@ -3,6 +3,7 @@
 namespace App\Http\Responses\Auth;
 
 use App\Domain\Storefront\ReturnPath;
+use App\Http\Controllers\Auth\RegisterCustomerController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ trait RedirectsToIntended
         }
 
         $intended = ReturnPath::fromUrl($request->session()->pull('url.intended'));
+        $request->session()->forget(RegisterCustomerController::PREFILL_KEY);
 
         return redirect()->to($intended ?? route('store.account', ['locale' => app()->getLocale()]));
     }

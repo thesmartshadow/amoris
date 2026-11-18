@@ -2,10 +2,12 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Checkout\CheckoutPages;
 use App\Domain\Storefront\CurrentCart;
 use App\Domain\Storefront\StoreShell;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -64,6 +66,8 @@ class HandleInertiaRequests extends Middleware
                 : [],
             'alternates' => fn () => StoreShell::alternates($request),
             'cartCount' => fn () => CurrentCart::count($request),
+            // the cart drawer's lines: computed only when the drawer asks for them (partial reload)
+            'cartDrawer' => Inertia::optional(fn () => app(CheckoutPages::class)->cart(CurrentCart::find($request), app()->getLocale())),
             // `shell` (store settings for the header, footer and motion gate) is shared by SetLocale
             // and the store error pages, once the request's locale is known: StoreShell::share().
         ];

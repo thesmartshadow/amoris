@@ -34,6 +34,23 @@ final class CurrentCart
     }
 
     /**
+     * The visitor's cart if one exists (no write): the user's, else the session's guest cart.
+     */
+    public static function find(Request $request): ?Cart
+    {
+        $user = $request->user('web');
+        if ($user !== null) {
+            return Cart::query()->where('user_id', $user->id)->first();
+        }
+
+        $token = $request->hasSession() ? $request->session()->get(self::SESSION_KEY) : null;
+
+        return is_string($token) && Str::isUuid($token)
+            ? Cart::query()->whereNull('user_id')->where('session_token', $token)->first()
+            : null;
+    }
+
+    /**
      * The cart an add-to-cart writes to, created on first use: the user's single cart (a partial
      * unique index makes concurrent first adds converge on one row), else the guest cart of the
      * session's token (a new uuid is put in the session).

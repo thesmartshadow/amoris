@@ -1,6 +1,6 @@
 import { devices, expect, test } from '@playwright/test';
 
-// P06 on an Arabic phone: register → sign out → sign in → add an address → heart a perfume →
+// P06 on an Arabic phone: register → check email → sign in → sign out → sign in → add an address → heart a perfume →
 // the wishlist → remove it there. Plus the P06 step 0 fixes on the demo catalog: the phone
 // collection header (≤ 40 % of the screen), one "sold out" per card, the digit-aware discount,
 // and gender-coloured primary buttons.
@@ -43,6 +43,17 @@ test('ar phone: register → sign out → sign in → address → wishlist', asy
         0,
     );
     await page.getByRole('button', { name: 'أنشئ الحساب' }).click();
+    // the same "check your email" answer for any email (no account enumeration), then sign in
+    // with the email prefilled
+    await page.waitForURL('**/ar/register/check-email');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+        'تحقّق من بريدك',
+    );
+    await page.getByRole('link', { name: 'سجّل الدخول' }).click();
+    await page.waitForURL('**/ar/login');
+    await expect(page.getByLabel('البريد الإلكتروني')).toHaveValue(email);
+    await page.getByLabel('كلمة المرور', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'دخول' }).click();
     await page.waitForURL('**/ar/account');
     await expect(page.getByRole('heading', { level: 1 })).toContainText(
         'زبون التجربة',

@@ -5,6 +5,8 @@ import { toast } from 'sonner';
 import { Monogram } from '@/components/brand/logo';
 import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
+import { cart } from '@/routes/store';
+import { openCart } from './cart/cart-events';
 import { Button } from './ui/button';
 
 export function EmptyCart() {
@@ -45,7 +47,16 @@ function AddedToastView({
         >
             <span className="text-sm">{message}</span>
             <Button asChild variant="text" className="px-3 text-sm">
-                <a href={href}>{action}</a>
+                <a
+                    href={href}
+                    onClick={(e) => {
+                        // the drawer when JavaScript runs; the cart page otherwise
+                        e.preventDefault();
+                        openCart();
+                    }}
+                >
+                    {action}
+                </a>
             </Button>
         </div>
     );
@@ -60,7 +71,7 @@ export function AddedToast({ name }: { name: string }) {
         <AddedToastView
             message={t('store.toast.added', { name })}
             action={t('store.toast.view_cart')}
-            href={`/${locale}#cart`}
+            href={cart.url({ locale })}
         />
     );
 }
@@ -78,7 +89,7 @@ export function useShowAddedToast(): (name: string) => void {
                 <AddedToastView
                     message={message}
                     action={action}
-                    href={`/${locale}#cart`}
+                    href={cart.url({ locale })}
                 />
             ),
             { duration: 4000 },

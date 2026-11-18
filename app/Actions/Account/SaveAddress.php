@@ -26,23 +26,10 @@ final class SaveAddress
      */
     public function __invoke(User $user, array $input, ?Address $address = null): Address
     {
-        foreach (['label', 'recipient_name', 'phone', 'area', 'address_line', 'notes'] as $key) {
-            $input[$key] = is_string($input[$key] ?? null) && trim($input[$key]) !== '' ? trim($input[$key]) : null;
-        }
-
         /** @var array{label: string|null, recipient_name: string, phone: string, governorate_id: int|string, area: string, address_line: string, notes: string|null, is_default?: bool} $data */
-        $data = Validator::make($input, [
+        $data = Validator::make(self::trimmed($input), [
+            ...self::rules($address),
             'label' => ['nullable', 'string', 'max:40'],
-            'recipient_name' => ['required', 'string', 'min:2', 'max:120'],
-            'phone' => ['required', 'string', 'max:30', new IraqiMobile],
-            // an active governorate, or the one this address already has (kept while editing other
-            // fields after the owner deactivated it)
-            'governorate_id' => ['required', 'integer', Rule::exists(Governorate::class, 'id')->where(
-                fn ($query) => $query->where('is_active', true)->when($address?->governorate_id, fn ($q, $id) => $q->orWhere('id', $id)),
-            )],
-            'area' => ['required', 'string', 'max:120'],
-            'address_line' => ['required', 'string', 'max:255'],
-            'notes' => ['nullable', 'string', 'max:500'],
             'is_default' => ['sometimes', 'boolean'],
         ])->validate();
 
@@ -85,5 +72,41 @@ final class SaveAddress
 
             return $address;
         });
+    }
+
+    /**
+     * The delivery-address rules, shared with checkout's new address (P07): the recipient may
+     * differ from the account; an active governorate, or the one this address already has (kept
+     * while editing other fields after the owner deactivated it).
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function rules(?Address $address = null): array
+    {
+        return [
+            'recipient_name' => ['required', 'string', 'min:2', 'max:120'],
+            'phone' => ['required', 'string', 'max:30', new IraqiMobile],
+            'governorate_id' => ['required', 'integer', Rule::exists(Governorate::class, 'id')->where(
+                fn ($query) => $query->where('is_active', true)->when($address?->governorate_id, fn ($q, $id) => $q->orWhere('id', $id)),
+            )],
+            'area' => ['required', 'string', 'max:120'],
+            'address_line' => ['required', 'string', 'max:255'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ];
+    }
+
+    /**
+     * Free-text fields trimmed, blanks as null.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    public static function trimmed(array $input): array
+    {
+        foreach (['label', 'recipient_name', 'phone', 'area', 'address_line', 'notes'] as $key) {
+            $input[$key] = is_string($input[$key] ?? null) && trim($input[$key]) !== '' ? trim($input[$key]) : null;
+        }
+
+        return $input;
     }
 }

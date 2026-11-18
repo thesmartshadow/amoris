@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Orders;
 
+use App\Domain\Orders\StockShortfall;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Filament\Resources\Orders\Pages\ListOrders;
@@ -78,6 +79,17 @@ class OrderResource extends Resource
                     TextEntry::make('payment_status')->label(__('admin.orders.payment_status'))->badge()
                         ->color(fn (PaymentStatus $state): string => $state === PaymentStatus::Paid ? 'success' : 'gray')
                         ->helperText(__('admin.orders.payment_method')),
+                    TextEntry::make('stock_warning')
+                        ->label(__('admin.orders.stock_column'))
+                        ->columnSpanFull()
+                        ->visible(fn (Order $record): bool => StockShortfall::isShort($record))
+                        ->state(fn (Order $record): string => (string) __('admin.orders.insufficient_stock_badge'))
+                        ->badge()
+                        ->color('danger')
+                        ->icon('heroicon-m-exclamation-triangle')
+                        ->helperText(fn (Order $record): string => collect(StockShortfall::lines($record))
+                            ->map(fn (array $line): string => $line['name'].' '.$line['size'].' ml — '.__('admin.orders.insufficient_stock_line', ['qty' => $line['qty'], 'stock' => $line['stock']]))
+                            ->implode(' · ')),
                     TextEntry::make('subtotal')->label(__('admin.orders.subtotal'))->formatStateUsing(fn (int $state): string => $money($state)),
                     TextEntry::make('delivery_fee')->label(__('admin.orders.delivery_fee'))
                         ->state(fn (Order $record): string => $money($record->delivery_fee)),
@@ -151,7 +163,15 @@ class OrderResource extends Resource
                 TextColumn::make('status')->label(__('admin.orders.status'))->badge()->color(fn (OrderStatus $state): string => self::statusColor($state)),
                 TextColumn::make('payment_status')->label(__('admin.orders.payment_status'))->badge()
                     ->color(fn (PaymentStatus $state): string => $state === PaymentStatus::Paid ? 'success' : 'gray'),
+                // on_confirm orders asking for more than today's stock (computed now, no stored state)
+                TextColumn::make('stock_warning')
+                    ->label(__('admin.orders.stock_column'))
+                    ->state(fn (Order $record): ?string => StockShortfall::isShort($record) ? (string) __('admin.orders.insufficient_stock_badge') : null)
+                    ->badge()
+                    ->color('danger')
+                    ->icon('heroicon-m-exclamation-triangle'),
             ])
+            ->modifyQueryUsing(fn ($query) => $query->with('items.variant:id,stock'))
             ->filters([
                 SelectFilter::make('status')->label(__('admin.orders.status'))->options(OrderStatus::class)->multiple(),
                 SelectFilter::make('payment_status')->label(__('admin.orders.payment_status'))->options(PaymentStatus::class),

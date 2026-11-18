@@ -243,6 +243,9 @@ return [
         'unit_price' => 'سعر القطعة',
         'line_total' => 'المجموع',
         'subtotal' => 'مجموع المنتجات',
+        'stock_column' => 'المخزون',
+        'insufficient_stock_badge' => 'المخزون لا يكفي',
+        'insufficient_stock_line' => 'مطلوب :qty والمتوفر :stock',
         'savings' => 'التوفير من التخفيضات',
         'delivery_fee' => 'أجور التوصيل',
         'fee_unknown' => 'تُحدَّد بالاتصال',
@@ -368,7 +371,7 @@ return [
             'notification_emails_help' => 'اكتب البريد واضغط Enter. حتى 10 عناوين.',
             'notification_fallback' => 'القائمة فارغة: ستصل الإشعارات إلى كل أصحاب المتجر المفعّلين:',
             'send_customer_email' => 'إرسال بريد تأكيد للزبون',
-            'send_customer_email_help' => 'بريد بلغة الطلب فيه رقم الطلب والمنتجات والعنوان.',
+            'send_customer_email_help' => 'بريد بلغة الطلب فيه رقم الطلب والمنتجات والعنوان، ولا يُرسل إلا إلى بريد أكّده الزبون.',
         ],
         'accounts' => [
             'title' => 'حسابات الزبائن',

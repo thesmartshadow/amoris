@@ -72,6 +72,7 @@ abstract class ConcurrencyTestCase extends BaseTestCase
      */
     protected function parallel(array $tasks): array
     {
+        DB::table('concurrency_results')->delete();
         $config = config('database.connections.pgsql');
         $gate = self::pdo($config, self::DATABASE);
         $gate->query('SELECT pg_advisory_lock('.self::BARRIER.')');

@@ -100,6 +100,13 @@ class FortifyServiceProvider extends ServiceProvider
             Limit::perMinute(5)->by('reset:'.$request->ip()),
         ]);
 
+        // order placement (DOMAIN §6.6): per customer, with a wide per-address ceiling (shared NAT)
+        RateLimiter::for('place-order', fn (Request $request) => [
+            Limit::perMinute(5)->by('place-order:'.($request->user('web')?->getAuthIdentifier() ?? $request->ip())),
+            Limit::perHour(30)->by('place-order-h:'.($request->user('web')?->getAuthIdentifier() ?? $request->ip())),
+            Limit::perMinute(50)->by('place-order-ip:'.$request->ip()),
+        ]);
+
         RateLimiter::for('account-write', fn (Request $request) => [
             Limit::perMinute(20)->by('account:'.($request->user('web')?->getAuthIdentifier() ?? $request->ip())),
         ]);

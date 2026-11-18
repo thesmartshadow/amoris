@@ -57,7 +57,7 @@ function ledgerSum(ProductVariant $variant): int
 }
 
 test('on_place: N customers race for the last unit → exactly one order, stock 0, one movement', function () {
-    $last = count(50_000, 1);
+    $last = onSale(50_000, 1);
     $openingMovements = ledgerSum($last);
     $tasks = [];
     foreach (range(1, 6) as $i) {
@@ -78,7 +78,7 @@ test('on_place: N customers race for the last unit → exactly one order, stock 
 
 test('on_confirm: both orders are accepted, two confirmations race → one deducts, the other fails and stays new', function () {
     setSettings(CommerceSettings::class, ['stock_deduction' => StockDeductionMode::OnConfirm]);
-    $last = count(50_000, 1);
+    $last = onSale(50_000, 1);
     $a = User::factory()->create();
     $b = User::factory()->create();
     cartWith($a, [[$last, 1]]);
@@ -106,7 +106,7 @@ test('on_confirm: both orders are accepted, two confirmations race → one deduc
 });
 
 test('the same idempotency key submitted in parallel → one order, every request answers with it', function () {
-    $variant = count(50_000, 5);
+    $variant = onSale(50_000, 5);
     $customer = User::factory()->create();
     cartWith($customer, [[$variant, 2]]);
     $key = (string) Str::uuid();
@@ -121,8 +121,8 @@ test('the same idempotency key submitted in parallel → one order, every reques
 });
 
 test('orders over the same products in opposite line order never deadlock', function () {
-    $x = count(50_000, 50, 50);
-    $y = count(60_000, 50, 100);
+    $x = onSale(50_000, 50, 50);
+    $y = onSale(60_000, 50, 100);
     $tasks = [];
     foreach (range(1, 8) as $i) {
         $customer = User::factory()->create();
@@ -138,7 +138,7 @@ test('orders over the same products in opposite line order never deadlock', func
 });
 
 test('cancelling the same order twice in parallel restores stock once', function () {
-    $variant = count(50_000, 5);
+    $variant = onSale(50_000, 5);
     $customer = User::factory()->create();
     cartWith($customer, [[$variant, 2]]);
     $this->parallel([placeTask($customer, $this->governorate)]);

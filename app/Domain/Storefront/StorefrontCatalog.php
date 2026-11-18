@@ -98,7 +98,7 @@ final class StorefrontCatalog
      *
      * @return array{src: string, srcset: string}|null
      */
-    private function image(Product $product): ?array
+    public function image(Product $product): ?array
     {
         $media = $product->getFirstMedia('gallery');
 

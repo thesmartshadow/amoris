@@ -28,7 +28,7 @@ beforeEach(function () {
 test('the delivery fee follows the mode in force at placement', function (DeliveryFeeMode $mode, ?int $flat, ?int $governorateFee, ?int $expectedFee) {
     setSettings(DeliverySettings::class, ['fee_mode' => $mode, 'flat_fee' => $flat]);
     $governorate = Governorate::factory()->create(['delivery_fee' => $governorateFee]);
-    cartWith($this->user, [[count(50_000, 5), 1]]);
+    cartWith($this->user, [[onSale(50_000, 5), 1]]);
 
     $page = checkoutPage();
     expect(collect($page['governorates'])->firstWhere('id', $governorate->id)['fee'])->toBe($expectedFee);
@@ -55,7 +55,7 @@ test('the delivery fee follows the mode in force at placement', function (Delive
 test('staff set an unknown fee later and the total follows; the mode changing later does not touch the order', function () {
     setSettings(DeliverySettings::class, ['fee_mode' => DeliveryFeeMode::OnCall]);
     $governorate = Governorate::factory()->create(['delivery_fee' => 6_000]);
-    cartWith($this->user, [[count(50_000, 5), 1]]);
+    cartWith($this->user, [[onSale(50_000, 5), 1]]);
     submitCheckout(governorate: $governorate);
     $order = Order::query()->sole();
 
@@ -68,7 +68,7 @@ test('staff set an unknown fee later and the total follows; the mode changing la
 
 test('an order placed on_place keeps that rule when the owner switches to on_confirm', function () {
     setSettings(CommerceSettings::class, ['stock_deduction' => StockDeductionMode::OnPlace]);
-    $variant = count(50_000, 5);
+    $variant = onSale(50_000, 5);
     cartWith($this->user, [[$variant, 2]]);
     submitCheckout(governorate: Governorate::factory()->create());
     $order = Order::query()->sole();
@@ -84,7 +84,7 @@ test('an order placed on_place keeps that rule when the owner switches to on_con
 
 test('an order placed on_confirm keeps that rule when the owner switches to on_place', function () {
     setSettings(CommerceSettings::class, ['stock_deduction' => StockDeductionMode::OnConfirm]);
-    $variant = count(50_000, 5);
+    $variant = onSale(50_000, 5);
     cartWith($this->user, [[$variant, 2]]);
     submitCheckout(governorate: Governorate::factory()->create());
     $order = Order::query()->sole();
@@ -97,7 +97,7 @@ test('an order placed on_confirm keeps that rule when the owner switches to on_p
 
 test('the cancel policy is the one snapshotted at placement', function () {
     setSettings(OrderSettings::class, ['customer_cancel_until' => CancelPolicy::None]);
-    cartWith($this->user, [[count(50_000, 5), 1]]);
+    cartWith($this->user, [[onSale(50_000, 5), 1]]);
     submitCheckout(governorate: Governorate::factory()->create());
     $order = Order::query()->sole();
 
@@ -109,7 +109,7 @@ test('the cancel policy is the one snapshotted at placement', function () {
 test('cancelling twice restores stock once; an order never deducted restores nothing', function () {
     setSettings(CommerceSettings::class, ['stock_deduction' => StockDeductionMode::OnPlace]);
     setSettings(OrderSettings::class, ['customer_cancel_until' => CancelPolicy::New]);
-    $variant = count(50_000, 5);
+    $variant = onSale(50_000, 5);
     cartWith($this->user, [[$variant, 2]]);
     submitCheckout(governorate: Governorate::factory()->create());
     $placed = Order::query()->sole();

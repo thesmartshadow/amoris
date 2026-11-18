@@ -43,7 +43,7 @@ function placeDirectly(User $user, Governorate $governorate, string $locale = 'a
 }
 
 test('a placed order notifies the store (bell + email) and the customer in the order\'s language', function () {
-    cartWith($this->user, [[count(), 1]]);
+    cartWith($this->user, [[onSale(), 1]]);
 
     $order = placeDirectly($this->user, $this->governorate, 'en');
 
@@ -54,7 +54,7 @@ test('a placed order notifies the store (bell + email) and the customer in the o
 
 test('the customer email follows orders.send_customer_email', function () {
     setSettings(OrderSettings::class, ['send_customer_email' => false]);
-    cartWith($this->user, [[count(), 1]]);
+    cartWith($this->user, [[onSale(), 1]]);
 
     placeDirectly($this->user, $this->governorate);
 
@@ -63,7 +63,7 @@ test('the customer email follows orders.send_customer_email', function () {
 });
 
 test('nothing is sent when the surrounding transaction rolls back, and nothing is stored', function () {
-    cartWith($this->user, [[count(), 1]]);
+    cartWith($this->user, [[onSale(), 1]]);
 
     try {
         DB::transaction(function () {
@@ -78,7 +78,7 @@ test('nothing is sent when the surrounding transaction rolls back, and nothing i
 });
 
 test('a refused checkout sends nothing', function () {
-    $variant = count(50_000, 1);
+    $variant = onSale(50_000, 1);
     cartWith($this->user, [[$variant, 1]]);
     $variant->forceFill(['stock' => 0])->saveQuietly();
 
@@ -88,7 +88,7 @@ test('a refused checkout sends nothing', function () {
 });
 
 test('the customer email holds what they need and no phone number', function () {
-    cartWith($this->user, [[count(), 1]]);
+    cartWith($this->user, [[onSale(), 1]]);
     $order = placeDirectly($this->user, $this->governorate, 'en');
     app()->setLocale('en');
 

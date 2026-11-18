@@ -21,7 +21,7 @@ function quoteChange(): array
 }
 
 test('a price changed after the page was shown: no order, the change is listed, one tap confirms with the same key', function () {
-    $variant = count(50_000, 5);
+    $variant = onSale(50_000, 5);
     cartWith($this->user, [[$variant, 2]]);
     $page = checkoutPage();
     $variant->forceFill(['price' => 55_000])->save();
@@ -52,7 +52,7 @@ test('a price changed after the page was shown: no order, the change is listed, 
 });
 
 test('a delivery fee changed after the page was shown is refused the same way', function () {
-    cartWith($this->user, [[count(50_000, 5), 1]]);
+    cartWith($this->user, [[onSale(50_000, 5), 1]]);
     $page = checkoutPage();
     $this->governorate->forceFill(['delivery_fee' => 7_000])->save();
 
@@ -63,7 +63,7 @@ test('a delivery fee changed after the page was shown is refused the same way', 
 });
 
 test('the cart changed in another tab after the page was shown is refused', function () {
-    $variant = count(50_000, 5);
+    $variant = onSale(50_000, 5);
     cartWith($this->user, [[$variant, 1]]);
     $page = checkoutPage();
     CartItem::query()->update(['qty' => 3]);
@@ -74,7 +74,7 @@ test('the cart changed in another tab after the page was shown is refused', func
 });
 
 test('a forged or foreign quote is refused without placing anything', function (Closure $forge) {
-    cartWith($this->user, [[count(50_000, 5), 1]]);
+    cartWith($this->user, [[onSale(50_000, 5), 1]]);
     $page = checkoutPage();
     $payload = checkoutPayload($page, governorate: $this->governorate);
     $payload['quote'] = $forge($payload['quote']);
@@ -89,7 +89,7 @@ test('a forged or foreign quote is refused without placing anything', function (
 
 test('a quote for another governorate does not fit the chosen address', function () {
     $other = Governorate::factory()->create(['delivery_fee' => 9_000]);
-    cartWith($this->user, [[count(50_000, 5), 1]]);
+    cartWith($this->user, [[onSale(50_000, 5), 1]]);
     $page = checkoutPage();
     $foreign = collect($page['governorates'])->firstWhere('id', $other->id)['quote'];
 
@@ -98,7 +98,7 @@ test('a quote for another governorate does not fit the chosen address', function
 });
 
 test('the same idempotency key twice gives one order and the same success page', function () {
-    cartWith($this->user, [[count(50_000, 5), 1]]);
+    cartWith($this->user, [[onSale(50_000, 5), 1]]);
     $page = checkoutPage();
     $payload = checkoutPayload($page, governorate: $this->governorate);
 
@@ -113,23 +113,23 @@ test('the same idempotency key twice gives one order and the same success page',
 });
 
 test('after success the checkout page issues a new key and an empty cart goes back to the cart', function () {
-    cartWith($this->user, [[count(50_000, 5), 1]]);
+    cartWith($this->user, [[onSale(50_000, 5), 1]]);
     $page = checkoutPage();
     $this->post('/ar/checkout', checkoutPayload($page, governorate: $this->governorate));
 
     $this->get('/ar/checkout')->assertRedirect('/ar/cart');
-    cartWith($this->user, [[count(40_000, 5, 30), 1]]);
+    cartWith($this->user, [[onSale(40_000, 5, 30), 1]]);
     expect(checkoutPage()['idempotencyKey'])->not->toBe($page['idempotencyKey']);
 });
 
 test('another customer replaying a key gets a generic refusal and learns nothing', function () {
-    cartWith($this->user, [[count(50_000, 5), 1]]);
+    cartWith($this->user, [[onSale(50_000, 5), 1]]);
     $page = checkoutPage();
     $this->post('/ar/checkout', checkoutPayload($page, governorate: $this->governorate));
     $order = Order::query()->sole();
 
     $intruder = User::factory()->create();
-    cartWith($intruder, [[count(40_000, 5, 30), 1]]);
+    cartWith($intruder, [[onSale(40_000, 5, 30), 1]]);
     $this->actingAs($intruder);
     $theirs = checkoutPage();
 
@@ -142,7 +142,7 @@ test('another customer replaying a key gets a generic refusal and learns nothing
 });
 
 test('order placement is rate limited per customer, with the message on the form', function () {
-    cartWith($this->user, [[count(50_000, 5), 1]]);
+    cartWith($this->user, [[onSale(50_000, 5), 1]]);
     foreach (range(1, 5) as $i) {
         $this->post('/ar/checkout', ['idempotency_key' => 'not-a-uuid']);
     }

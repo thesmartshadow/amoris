@@ -414,5 +414,17 @@
     "store.auth.register_sent.lead": "أرسلنا رسالة إلى :email.",
     "store.auth.register_sent.new": "إن كان البريد جديداً فحسابك جاهز: سجّل الدخول بكلمة المرور التي اخترتها، والرسالة فيها رابط لتأكيد البريد.",
     "store.auth.register_sent.existing": "وإن كان لهذا البريد حساب من قبل، فالرسالة تذكّرك بتسجيل الدخول أو باستعادة كلمة المرور.",
-    "store.auth.register_sent.sign_in": "سجّل الدخول"
+    "store.auth.register_sent.sign_in": "سجّل الدخول",
+    "store.checkout.line.unavailable": "لم يعد هذا الحجم متوفراً. احذفه للمتابعة.",
+    "store.checkout.line.sold_out": "نفد هذا الحجم.",
+    "store.checkout.line.insufficient": "المتوفر الآن :max فقط.",
+    "store.checkout.line.over_limit": "الحد الأقصى :max لكل حجم.",
+    "store.checkout.line.price_changed": "تغيّر السعر من :from إلى :to.",
+    "store.checkout.lines_summary": "راجع المنتجات المعلّمة.",
+    "store.checkout.cart_empty": "سلّتك فارغة.",
+    "store.checkout.quote_changed": "تغيّرت الأسعار أو أجرة التوصيل منذ فتحت الصفحة. راجع الطلب ثم أكّده.",
+    "store.checkout.expired": "انتهت صلاحية صفحة الطلب. أعد تحميلها.",
+    "store.checkout.verify_first": "أكّد بريدك الإلكتروني أولاً لإتمام الطلب.",
+    "store.checkout.governorate_closed": "لا نوصل إلى هذه المحافظة حالياً. اختر عنواناً آخر.",
+    "store.checkout.address_unknown": "اختر أحد عناوينك أو أضف عنواناً جديداً."
 }

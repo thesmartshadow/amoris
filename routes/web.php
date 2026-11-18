@@ -7,8 +7,9 @@ use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Account\ShowAccount;
 use App\Http\Controllers\Account\ShowWishlist;
 use App\Http\Controllers\Store\AddCartItem;
+use App\Http\Controllers\Store\CartController;
+use App\Http\Controllers\Store\CheckoutController;
 use App\Http\Controllers\Store\CountListing;
-use App\Http\Controllers\Store\NotYetAvailable;
 use App\Http\Controllers\Store\RedirectToDefaultLocale;
 use App\Http\Controllers\Store\SearchSuggestions;
 use App\Http\Controllers\Store\ShowBrands;
@@ -48,7 +49,21 @@ Route::prefix('{locale}')
             Route::get('search/suggest', SearchSuggestions::class)->name('search.suggest');
             Route::get('listing/count', CountListing::class)->name('listing.count');
         });
-        Route::post('cart/items', AddCartItem::class)->middleware('throttle:store-write')->name('cart.add');
+        // blocks on the session: a guest's parallel first adds see one cart token (P05 Later, P07 §9.18)
+        Route::post('cart/items', AddCartItem::class)->middleware('throttle:store-write')->block(10, 10)->name('cart.add');
+        Route::get('cart', [CartController::class, 'show'])->name('cart');
+        Route::middleware('throttle:store-write')->group(function () {
+            Route::patch('cart/items/{variant}', [CartController::class, 'update'])->whereNumber('variant')->name('cart.update');
+            Route::delete('cart/items/{variant}', [CartController::class, 'destroy'])->whereNumber('variant')->name('cart.remove');
+            Route::post('cart/acknowledge', [CartController::class, 'acknowledge'])->name('cart.acknowledge');
+        });
+
+        // Checkout (P07): signed-in customers only; placement is rate limited per customer
+        Route::middleware('auth:web')->group(function () {
+            Route::get('checkout', [CheckoutController::class, 'show'])->name('checkout');
+            Route::post('checkout', [CheckoutController::class, 'store'])->middleware('throttle:place-order')->name('checkout.store');
+            Route::get('checkout/done/{number}', [CheckoutController::class, 'done'])->where('number', '[A-Za-z0-9-]+')->name('checkout.done');
+        });
         Route::post('wishlist/{product}', WishlistToggle::class)->where('product', '[a-z0-9-]+')
             ->middleware(['auth:web', 'throttle:store-write'])->name('wishlist.toggle');
         Route::get('wishlist/sign-in', WishlistSignIn::class)->name('wishlist.sign-in');
@@ -76,9 +91,6 @@ Route::prefix('{locale}')
                 });
             });
         });
-
-        // Pages of later phases, named now so every link is a route: P07 (cart).
-        Route::get('cart', NotYetAvailable::class)->name('cart');
 
     });
 

@@ -54,6 +54,8 @@ final class AddToCart
             $item ??= new CartItem(['variant_id' => $variant->id]);
             $item->cart_id = $cart->id;
             $item->qty = $total;
+            // the price the customer saw when adding (the cart notes a change before checkout)
+            $item->price_seen = $variant->price;
             $item->save();
 
             return $item;

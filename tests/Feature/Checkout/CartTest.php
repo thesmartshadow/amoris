@@ -17,8 +17,8 @@ beforeEach(function () {
 });
 
 test('the cart page lists the lines with server prices and totals', function () {
-    $a = count(50_000, 5, 50);
-    $b = count(90_000, 5, 100);
+    $a = onSale(50_000, 5, 50);
+    $b = onSale(90_000, 5, 100);
     cartWith($this->user, [[$a, 2], [$b, 1]]);
 
     $this->get('/ar/cart')->assertOk()->assertInertia(fn (Assert $page) => $page
@@ -31,7 +31,7 @@ test('the cart page lists the lines with server prices and totals', function () 
 
 test('a line quantity changes within min(stock, the per-line limit) and can be removed', function () {
     setSettings(CommerceSettings::class, ['max_qty_per_line' => 4]);
-    $variant = count(50_000, 3);
+    $variant = onSale(50_000, 3);
     cartWith($this->user, [[$variant, 1]]);
 
     $this->patch("/ar/cart/items/{$variant->id}", ['qty' => 3])->assertSessionHasNoErrors();
@@ -46,7 +46,7 @@ test('a line quantity changes within min(stock, the per-line limit) and can be r
 });
 
 test('only lines of the visitor\'s own cart can be changed', function () {
-    $variant = count(50_000, 5);
+    $variant = onSale(50_000, 5);
     $other = User::factory()->create();
     cartWith($other, [[$variant, 1]]);
 
@@ -57,7 +57,7 @@ test('only lines of the visitor\'s own cart can be changed', function () {
 
 test('a guest changes their own session cart', function () {
     $this->post('/ar/logout');
-    $variant = count(50_000, 5);
+    $variant = onSale(50_000, 5);
     $this->post('/ar/cart/items', ['variant' => $variant->id, 'qty' => 1]);
 
     $this->patch("/ar/cart/items/{$variant->id}", ['qty' => 2])->assertSessionHasNoErrors();
@@ -65,8 +65,8 @@ test('a guest changes their own session cart', function () {
 });
 
 test('lines warn when the price or the stock changed since they were added; acknowledging clears the price note', function () {
-    $pricey = count(50_000, 5, 50);
-    $scarce = count(40_000, 5, 30);
+    $pricey = onSale(50_000, 5, 50);
+    $scarce = onSale(40_000, 5, 30);
     cartWith($this->user, [[$pricey, 1], [$scarce, 3]]);
     $pricey->forceFill(['price' => 55_000])->save();
     $scarce->forceFill(['stock' => 2])->saveQuietly();
@@ -82,7 +82,7 @@ test('lines warn when the price or the stock changed since they were added; ackn
 });
 
 test('a price is remembered when a size is added, and kept through the sign-in merge', function () {
-    $variant = count(50_000, 5);
+    $variant = onSale(50_000, 5);
     $this->post('/ar/logout');
     $this->post('/ar/cart/items', ['variant' => $variant->id, 'qty' => 1]);
     expect(CartItem::query()->sole()->price_seen)->toBe(50_000);

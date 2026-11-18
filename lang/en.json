@@ -414,5 +414,17 @@
     "store.auth.register_sent.lead": "We sent an email to :email.",
     "store.auth.register_sent.new": "If this email is new, your account is ready: sign in with the password you chose. The email has a link to confirm your address.",
     "store.auth.register_sent.existing": "If this email already had an account, the email reminds you to sign in or reset your password.",
-    "store.auth.register_sent.sign_in": "Sign in"
+    "store.auth.register_sent.sign_in": "Sign in",
+    "store.checkout.line.unavailable": "This size is no longer available. Remove it to continue.",
+    "store.checkout.line.sold_out": "This size has sold out.",
+    "store.checkout.line.insufficient": "Only :max left now.",
+    "store.checkout.line.over_limit": "At most :max of each size.",
+    "store.checkout.line.price_changed": "The price changed from :from to :to.",
+    "store.checkout.lines_summary": "Check the marked items.",
+    "store.checkout.cart_empty": "Your cart is empty.",
+    "store.checkout.quote_changed": "Prices or the delivery fee changed since you opened this page. Review the order, then confirm it.",
+    "store.checkout.expired": "This checkout page has expired. Reload it.",
+    "store.checkout.verify_first": "Confirm your email first to place the order.",
+    "store.checkout.governorate_closed": "We do not deliver to this governorate at the moment. Choose another address.",
+    "store.checkout.address_unknown": "Choose one of your addresses or add a new one."
 }

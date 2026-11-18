@@ -80,6 +80,8 @@ final class MergeGuestCart
                 $item = $existing ?? new CartItem(['variant_id' => (int) $variantId]);
                 $item->cart_id = $own->id;
                 $item->qty = $kept;
+                // a line new to the account keeps the price the guest saw when adding it
+                $item->price_seen ??= $guestItem->price_seen;
                 $item->save();
             }
 

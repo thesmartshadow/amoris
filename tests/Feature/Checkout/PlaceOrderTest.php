@@ -25,8 +25,8 @@ beforeEach(function () {
 });
 
 test('an order is placed from the cart, priced on the server, snapshotted, and the cart is emptied', function () {
-    $a = count(50_000, 5, 50);
-    $b = count(90_000, 4, 100);
+    $a = onSale(50_000, 5, 50);
+    $b = onSale(90_000, 4, 100);
     cartWith($this->user, [[$a, 2], [$b, 1]]);
 
     $response = submitCheckout(['customer_note' => 'اتصلوا قبل الوصول'], $this->governorate);
@@ -61,7 +61,7 @@ test('an order is placed from the cart, priced on the server, snapshotted, and t
 
 test('on_place: stock is deducted once at placement, through the ledger', function () {
     setSettings(CommerceSettings::class, ['stock_deduction' => StockDeductionMode::OnPlace]);
-    $variant = count(50_000, 5);
+    $variant = onSale(50_000, 5);
     cartWith($this->user, [[$variant, 2]]);
 
     submitCheckout(governorate: $this->governorate);
@@ -77,7 +77,7 @@ test('on_place: stock is deducted once at placement, through the ledger', functi
 
 test('on_confirm: placement checks availability but deducts nothing', function () {
     setSettings(CommerceSettings::class, ['stock_deduction' => StockDeductionMode::OnConfirm]);
-    $variant = count(50_000, 2);
+    $variant = onSale(50_000, 2);
     cartWith($this->user, [[$variant, 2]]);
 
     submitCheckout(governorate: $this->governorate)->assertSessionHasNoErrors();
@@ -89,7 +89,7 @@ test('on_confirm: placement checks availability but deducts nothing', function (
 });
 
 test('prices, totals, fees and ownership in the request are ignored', function () {
-    $variant = count(50_000, 5);
+    $variant = onSale(50_000, 5);
     $other = User::factory()->create();
     cartWith($this->user, [[$variant, 1]]);
 
@@ -110,8 +110,8 @@ test('prices, totals, fees and ownership in the request are ignored', function (
 });
 
 test('an unavailable line blocks the order: nothing is written and each line says why', function (Closure $breakIt, string $message) {
-    $ok = count(40_000, 5, 30);
-    $bad = count(50_000, 5, 50);
+    $ok = onSale(40_000, 5, 30);
+    $bad = onSale(50_000, 5, 50);
     cartWith($this->user, [[$ok, 1], [$bad, 2]]);
     $page = checkoutPage();
     $breakIt($bad);
@@ -142,7 +142,7 @@ test('an empty cart cannot be ordered and the checkout page sends the customer t
 });
 
 test('a saved address is used only when it is the customer\'s own', function () {
-    $variant = count();
+    $variant = onSale();
     cartWith($this->user, [[$variant, 1]]);
     $mine = Address::factory()->for($this->user)->create(['governorate_id' => $this->governorate->id, 'phone' => '07801112233']);
     $theirs = Address::factory()->for(User::factory()->create())->create(['governorate_id' => $this->governorate->id]);
@@ -159,7 +159,7 @@ test('a saved address is used only when it is the customer\'s own', function () 
 });
 
 test('a new address can be saved with the order; at the address-book limit it is used for this order only', function () {
-    $variant = count(50_000, 10);
+    $variant = onSale(50_000, 10);
     cartWith($this->user, [[$variant, 1]]);
     submitCheckout(['save_address' => true], $this->governorate)->assertSessionHasNoErrors();
     expect(Address::query()->where('user_id', $this->user->id)->count())->toBe(1);
@@ -175,7 +175,7 @@ test('a new address can be saved with the order; at the address-book limit it is
 });
 
 test('an order keeps its snapshot when the customer, product or governorate change later', function () {
-    $variant = count(50_000, 5);
+    $variant = onSale(50_000, 5);
     cartWith($this->user, [[$variant, 1]]);
     submitCheckout(governorate: $this->governorate);
     $order = Order::query()->sole();
@@ -196,7 +196,7 @@ test('an order keeps its snapshot when the customer, product or governorate chan
 });
 
 test('the success page shows the order; another customer gets 404', function () {
-    cartWith($this->user, [[count(), 1]]);
+    cartWith($this->user, [[onSale(), 1]]);
     submitCheckout(governorate: $this->governorate);
     $order = Order::query()->sole();
 
@@ -210,13 +210,13 @@ test('the success page shows the order; another customer gets 404', function () 
 });
 
 test('checkout needs a signed-in customer, and a verified email when the owner asks for it', function () {
-    cartWith($this->user, [[count(), 1]]);
+    cartWith($this->user, [[onSale(), 1]]);
     $this->post('/ar/logout');
     $this->get('/ar/checkout')->assertRedirect('/ar/login');
     $this->post('/ar/checkout', [])->assertRedirect('/ar/login');
 
     $unverified = User::factory()->unverified()->create();
-    cartWith($unverified, [[count(), 1]]);
+    cartWith($unverified, [[onSale(), 1]]);
     $this->actingAs($unverified);
     setSettings(AccountSettings::class, ['require_verified_email' => false]);
     $page = checkoutPage();

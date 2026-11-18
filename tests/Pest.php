@@ -22,6 +22,11 @@ use Tests\TestCase;
 pest()->extend(TestCase::class)
     ->in('Feature');
 
+pest()->extend(Tests\ConcurrencyTestCase::class)
+    ->in('Concurrency');
+
+require_once __DIR__.'/Support/Checkout.php';
+
 /*
 |--------------------------------------------------------------------------
 | Expectations

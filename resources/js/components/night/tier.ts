@@ -43,12 +43,21 @@ export async function detectNightStart(
         return { kind: 'low', reason: 'no-webgl2' };
     }
     if (saveData) {
+        probe.getExtension('WEBGL_lose_context')?.loseContext();
+
         return { kind: 'low', reason: 'save-data' };
     }
     const phone = isPhone();
     try {
         const { getGPUTier } = await import('detect-gpu');
-        const gpu = await getGPUTier({ benchmarksURL: '/detect-gpu' });
+        // P08: detect-gpu reads the renderer from the probe instead of building a context of
+        // its own (one GPU-process round trip less); the probe is released right after
+        const gpu = await getGPUTier({
+            benchmarksURL: '/detect-gpu',
+            glContext: probe,
+        }).finally(() =>
+            probe.getExtension('WEBGL_lose_context')?.loseContext(),
+        );
         if (phone || gpu.isMobile) {
             // MID (owner, phone telemetry 2026-11-16: the Mali-G615 — detect-gpu tier 1 — held
             // 60 fps one rung lower, so tier ≥ 1 starts at MID's top); only a blocklisted GPU

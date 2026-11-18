@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { waitForInteractive } from './support/interactive';
 
 const homes = [
     {
@@ -26,7 +27,8 @@ for (const { locale, dir, heading } of homes) {
         await expect(page.locator('html')).toHaveAttribute('lang', locale);
         await expect(page.locator('html')).toHaveAttribute('dir', dir);
         await expect(page.locator('h1').first()).toHaveText(heading);
-        await page.waitForLoadState('networkidle');
+        // P08: networkidle can resolve before the after-paint JS starts; wait for React instead
+        await waitForInteractive(page);
         // Client-side Inertia booted (not just the SSR HTML).
         await expect
             .poll(() =>

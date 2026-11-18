@@ -67,6 +67,72 @@ const LIQUID_Y = BOTTLE.base + CAVITY.h / 2;
 /** 6° of meniscus tilt at most */
 const MAX_TILT = Math.tan((6 * Math.PI) / 180);
 
+/**
+ * P08 (host trace: each bottle's mount was a ~47 ms task at 4× CPU, almost all geometry): the
+ * glass geometry is the same for both bottles (only the materials differ), so it is built once,
+ * piece by piece in start-up slots of its own (`prepareBottlePiece`, before the bottles' stage),
+ * and shared. Kept for the page's life: a new canvas re-uploads it; the GPU copies go with the
+ * renderer.
+ */
+const PIECES = {
+    body: () =>
+        new RoundedBoxGeometry(BOTTLE.w, BOTTLE.h, BOTTLE.d, 6, BOTTLE.radius),
+    cavity: () => new RoundedBoxGeometry(CAVITY.w, CAVITY.h, CAVITY.d, 4, 0.06),
+    perfume: () =>
+        new RoundedBoxGeometry(
+            CAVITY.w - 0.012,
+            CAVITY.h - 0.012,
+            CAVITY.d - 0.012,
+            4,
+            0.055,
+        ),
+    tube: () =>
+        new TubeGeometry(
+            new CatmullRomCurve3([
+                new Vector3(0, BOTTLE.h - 0.02, 0),
+                new Vector3(0, BOTTLE.h * 0.72, -0.02),
+                new Vector3(0.06, BOTTLE.h * 0.42, -0.06),
+                new Vector3(0.22, BOTTLE.base + 0.03, -0.08),
+            ]),
+            48,
+            0.014,
+            8,
+        ),
+    baseGlow: () =>
+        new BoxGeometry(BOTTLE.w - 0.06, BOTTLE.base - 0.02, BOTTLE.d - 0.06),
+    collar: () =>
+        new CylinderGeometry(
+            BOTTLE.collar.r,
+            BOTTLE.collar.r,
+            BOTTLE.collar.h,
+            64,
+            1,
+        ),
+    cap: () =>
+        new RoundedBoxGeometry(
+            BOTTLE.cap.w,
+            BOTTLE.cap.h,
+            BOTTLE.cap.d,
+            3,
+            0.012,
+        ),
+    face: () => new PlaneGeometry(BOTTLE.w - 0.01, BOTTLE.h - 0.01),
+};
+type Piece = keyof typeof PIECES;
+type Pieces = { [K in Piece]: ReturnType<(typeof PIECES)[K]> };
+const shared: Partial<Pieces> = {};
+
+function piece<K extends Piece>(name: K): Pieces[K] {
+    return (shared[name] ??= PIECES[name]() as Pieces[K]) as Pieces[K];
+}
+
+/** the pieces, in the order the start-up builds them */
+export const BOTTLE_PIECES = Object.keys(PIECES) as Piece[];
+
+export function prepareBottlePiece(name: Piece): void {
+    piece(name);
+}
+
 /** Exponential follow: an ease-out with no overshoot (DESIGN §3). */
 function damp(current: number, target: number, tau: number, dt: number) {
     return current + (target - current) * (1 - Math.exp(-dt / tau));
@@ -109,7 +175,7 @@ export function NightBottle({
     });
 
     const parts = useMemo(() => {
-        const { w, h, d, radius, collar, cap } = BOTTLE;
+        const { h, d } = BOTTLE;
         const stops = ombreStops[gender];
         // P04 (critic r3 §3.4): the men's body read #121f40 against the photo's #051c46 —
         // the glass takes the measured bottle token instead of the packaging navy. P05 (owner):
@@ -118,27 +184,9 @@ export function NightBottle({
             gender === 'men' ? '--bottle-glass-men' : '--bottle-glass-women';
         const deep =
             gender === 'men' ? '--navy-950' : '--bottle-glass-women-deep';
-        const tube = new TubeGeometry(
-            new CatmullRomCurve3([
-                new Vector3(0, h - 0.02, 0),
-                new Vector3(0, h * 0.72, -0.02),
-                new Vector3(0.06, h * 0.42, -0.06),
-                new Vector3(0.22, BOTTLE.base + 0.03, -0.08),
-            ]),
-            48,
-            0.014,
-            8,
-        );
-
         return {
-            body: new RoundedBoxGeometry(w, h, d, 6, radius),
-            cavity: new RoundedBoxGeometry(
-                CAVITY.w,
-                CAVITY.h,
-                CAVITY.d,
-                4,
-                0.06,
-            ),
+            body: piece('body'),
+            cavity: piece('cavity'),
             // the ombré coating on the cavity walls: rigid, never sloshes
             coatingMat: new ShaderMaterial({
                 vertexShader: cavityVert,
@@ -162,13 +210,7 @@ export function NightBottle({
                     uBodyH: { value: h },
                 },
             }),
-            perfume: new RoundedBoxGeometry(
-                CAVITY.w - 0.012,
-                CAVITY.h - 0.012,
-                CAVITY.d - 0.012,
-                4,
-                0.055,
-            ),
+            perfume: piece('perfume'),
             // the perfume itself: nearly clear, 0.9 full, only its meniscus moves
             perfumeMat: new ShaderMaterial({
                 vertexShader: cavityVert,
@@ -212,11 +254,7 @@ export function NightBottle({
             // the thick clear base (owner, P01d close: it read opaque): an additive light
             // inside the base (the studio refracted through it, a fresnel rim on its faces),
             // so it reads as thick clear glass on both tiers
-            baseGlow: new BoxGeometry(
-                BOTTLE.w - 0.06,
-                BOTTLE.base - 0.02,
-                BOTTLE.d - 0.06,
-            ),
+            baseGlow: piece('baseGlow'),
             baseMat: new ShaderMaterial({
                 vertexShader: baseVert,
                 fragmentShader: baseFrag,
@@ -227,7 +265,7 @@ export function NightBottle({
                     uEnv: { value: env },
                 },
             }),
-            tube,
+            tube: piece('tube'),
             tubeMat: new MeshStandardMaterial({
                 color: tokenColor('--ivory-100'),
                 roughness: 0.12,
@@ -236,7 +274,7 @@ export function NightBottle({
                 opacity: 0.55,
                 envMap: lit,
             }),
-            collar: new CylinderGeometry(collar.r, collar.r, collar.h, 64, 1),
+            collar: piece('collar'),
             // P04 (critic r3 §3.4): the collar read at about half the photo's brightness —
             // more of the studio in the metal plus a faint warm self-light
             collarMat: new MeshStandardMaterial({
@@ -248,7 +286,7 @@ export function NightBottle({
                 emissive: tokenColor('--bottle-gold'),
                 emissiveIntensity: 0.14,
             }),
-            cap: new RoundedBoxGeometry(cap.w, cap.h, cap.d, 3, 0.012),
+            cap: piece('cap'),
             // the night studio is brighter than P01c's: less emitted grain, so wood stays charcoal
             capMat: Object.assign(capMaterial(gender), {
                 envMap: lit,
@@ -257,7 +295,7 @@ export function NightBottle({
                 // men: the grain read as white static; a darker albedo keeps it charcoal wood
                 ...(gender === 'men' ? { color: tokenColor('--ink-600') } : {}),
             }),
-            face: new PlaneGeometry(w - 0.01, h - 0.01),
+            face: piece('face'),
             print: Object.assign(printMaterial(gender, label), {
                 envMap: lit,
             }),
@@ -267,22 +305,15 @@ export function NightBottle({
 
     useEffect(
         () => () => {
-            parts.body.dispose();
-            parts.cavity.dispose();
+            // the geometry is shared and kept (PIECES); the materials are this bottle's
             parts.coatingMat.dispose();
-            parts.perfume.dispose();
             parts.perfumeMat.dispose();
             parts.midGlass.dispose();
-            parts.baseGlow.dispose();
             parts.baseMat.dispose();
-            parts.tube.dispose();
             parts.tubeMat.dispose();
-            parts.collar.dispose();
             parts.collarMat.dispose();
-            parts.cap.dispose();
             parts.capMat.map?.dispose();
             parts.capMat.dispose();
-            parts.face.dispose();
             parts.print.dispose();
         },
         [parts],

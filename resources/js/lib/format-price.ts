@@ -9,8 +9,9 @@ function numberingSystem(locale: Locale, digits: DigitStyle): string {
     return locale === 'ar' && digits === 'arabic_indic' ? 'arab' : 'latn';
 }
 
-/** Intl formatters are expensive to build (P04 profile: 14 ms of a phone's hydration task):
- *  one per locale / digit style / kind, reused */
+/** Intl formatters are expensive to build (P04 profile: 14 ms of a phone's hydration task; P08
+ *  host trace: the header's first count was 14 % of the home's hydration task): only for what
+ *  the fast path below cannot format, one per locale / digit style / kind, reused */
 const formatters = new Map<string, Intl.NumberFormat>();
 
 function formatter(
@@ -37,6 +38,30 @@ function formatter(
     return f;
 }
 
+const ARABIC_INDIC = '٠١٢٣٤٥٦٧٨٩';
+
+/**
+ * P08: the store only formats non-negative whole numbers (IQD, sizes, quantities). For those,
+ * Intl's output is plain digits grouped by 3 — «,» in Latin, «٬» (U+066C) in Arabic-Indic, no
+ * bidi marks (checked against Node 24 / ICU 78: ar-IQ, en-IQ, en) — so it is built here, with no
+ * ICU set-up on the hydration task. Anything else goes through Intl.
+ */
+function fastFormat(
+    value: number,
+    arabic: boolean,
+    grouped: boolean,
+): string | null {
+    if (!Number.isSafeInteger(value) || value < 0) {
+        return null;
+    }
+    let text = String(value);
+    if (grouped && text.length > 3) {
+        text = text.replace(/\B(?=(\d{3})+$)/g, arabic ? '٬' : ',');
+    }
+
+    return arabic ? text.replace(/\d/g, (d) => ARABIC_INDIC[Number(d)]) : text;
+}
+
 /**
  * Integer IQD -> display string. Digit style follows the store setting
  * `display.arabic_digits` and the label `display.currency_label` (DOMAIN.md §9);
@@ -48,7 +73,9 @@ export function formatPrice(
     digits: DigitStyle = 'latin',
     currency: string = defaultCurrency[locale],
 ): string {
-    const number = formatter('price', locale, digits).format(amount);
+    const number =
+        fastFormat(amount, numberingSystem(locale, digits) === 'arab', true) ??
+        formatter('price', locale, digits).format(amount);
 
     return locale === 'ar' ? `${number} ${currency}` : `${currency} ${number}`;
 }
@@ -59,7 +86,10 @@ export function formatNumber(
     locale: Locale,
     digits: DigitStyle = 'latin',
 ): string {
-    return formatter('number', locale, digits).format(value);
+    return (
+        fastFormat(value, numberingSystem(locale, digits) === 'arab', false) ??
+        formatter('number', locale, digits).format(value)
+    );
 }
 
 /**

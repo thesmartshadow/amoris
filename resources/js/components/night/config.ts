@@ -2,6 +2,7 @@
 // (pages/design-lab/night.tsx, local-only) calls configureNight() with its measurement
 // switches (?perf=, ?debug=, ?capture=) and its inspection hooks. Nothing here reads the
 // URL or writes window globals, so none of the lab's tooling reaches the store bundle.
+import { afterFrame, nextTask } from '@/lib/yield';
 import type { ComponentType } from 'react';
 
 /** performance techniques (P01D-GATE §R4.3); all on = what ships */
@@ -94,31 +95,42 @@ export function reportTime(name: string, ms: number): void {
     current.lab?.time?.(name, ms);
 }
 
-/** Resolve on an idle moment (or after `timeout`): one piece of startup work per task. */
-export function nextIdle(timeout = 300): Promise<void> {
-    return new Promise((resolve) => {
-        if (typeof window.requestIdleCallback === 'function') {
-            window.requestIdleCallback(() => resolve(), { timeout });
-        } else {
-            window.setTimeout(resolve, 16);
+/** P08: start-up work packed into each frame's free time — never more than this per frame */
+const SLOT_BUDGET_MS = 10;
+let slotStart = Number.NEGATIVE_INFINITY;
+
+/**
+ * The next piece of start-up work (P08 — was an idle callback: a page animating every frame
+ * rarely has idle periods, so the start-up mostly waited). Short jobs share a frame: while less
+ * than SLOT_BUDGET_MS of the frame is used, the next job runs in the next task (input and
+ * rendering still get in between); past it, the work waits for the next frame. A job longer than
+ * the budget has a frame to itself. Hidden pages: task by task.
+ */
+export async function nextSlot(): Promise<void> {
+    if (performance.now() - slotStart < SLOT_BUDGET_MS) {
+        await nextTask();
+        if (performance.now() - slotStart < SLOT_BUDGET_MS) {
+            return;
         }
-    });
+    }
+    await afterFrame();
+    slotStart = performance.now();
 }
 
 let chain: Promise<void> = Promise.resolve();
 
 /**
- * Startup work that must not share a task: jobs run one after another, each on an idle
- * moment of its own, each timed for the telemetry. Returns when the job has run (or was
- * cancelled: `alive()` false skips it).
+ * Startup work that must not share a task: jobs run one after another, each in a task of its
+ * own inside a frame's budget (nextSlot), each timed for the telemetry. Returns when the job has run (or was cancelled:
+ * `alive()` false skips it).
  */
-export function enqueueIdle(
+export function enqueueSlot(
     name: string,
     job: () => void,
     alive: () => boolean = () => true,
 ): Promise<void> {
     const run = chain.then(async () => {
-        await nextIdle();
+        await nextSlot();
         if (alive()) {
             timed(name, job);
         }

@@ -92,6 +92,8 @@ test('a sold-out card keeps its row, and the whole card opens the product', asyn
             card.getByRole('link', { name: /Choose a size/ }),
         ).toHaveCount(0);
         // the name's link covers the card (after:inset-0): clicking the frame opens the product
+        // — once the page runs (a click during hydration waits for its section to hydrate)
+        await waitForInteractive(page);
         const href = await card.locator('h3 a').getAttribute('href');
         await card.scrollIntoViewIfNeeded();
         const box = await card.boundingBox();
@@ -99,8 +101,8 @@ test('a sold-out card keeps its row, and the whole card opens the product', asyn
             box!.x + box!.width / 2,
             box!.y + box!.height * 0.3,
         );
-        // P05 builds the product page; until then the route answers the brand 404
-        await expect(page).toHaveURL(href!, { timeout: 10_000 });
+        // the visit (+ its bottle View Transition): generous for a saturated machine
+        await expect(page).toHaveURL(href!, { timeout: 20_000 });
         break;
     }
     expect(found).toBe(true);
@@ -141,8 +143,10 @@ test('first visit: the S0 cover with a skip; a returning visitor gets no cover',
     await expect(
         cover.getByRole('button', { name: 'تخطَّ المقدمة' }),
     ).toBeVisible();
-    // the cover lifts by itself (film or LOW monogram draw); a CSS failsafe at 6 s at worst
-    await expect(cover).toBeHidden({ timeout: 15_000 });
+    // the cover lifts by itself (film or LOW monogram draw); a CSS failsafe at 6 s at worst —
+    // 6 s of rendered frames: on a machine saturated by parallel workers with software WebGL
+    // the main thread can stall for seconds (P08 stress run), so the wait is generous
+    await expect(cover).toBeHidden({ timeout: 30_000 });
 
     // returning: no S0 cover on the next visit
     await page.reload();

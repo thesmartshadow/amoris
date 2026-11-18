@@ -1,0 +1,1224 @@
+{
+  "label": "batch7",
+  "cpu": 4,
+  "runs": 5,
+  "at": "2026-11-18T14:50:48.224Z",
+  "summary": {
+    "/ar": {
+      "ready": 1316,
+      "readyAll": [
+        1685,
+        1248,
+        1325,
+        1278,
+        1316
+      ],
+      "lcp": 224,
+      "tbt": 135,
+      "longest": 105,
+      "tasksOver150": 0,
+      "tasks": [
+        [
+          109,
+          99,
+          66,
+          62,
+          57
+        ],
+        [
+          105,
+          93,
+          63,
+          60
+        ],
+        [
+          106,
+          102,
+          71,
+          61
+        ],
+        [
+          105,
+          96,
+          73,
+          61
+        ],
+        [
+          103,
+          95,
+          70,
+          65
+        ]
+      ],
+      "loafTop": [
+        {
+          "start": 1278,
+          "dur": 166,
+          "blocking": 0,
+          "script": ""
+        },
+        {
+          "start": 1450,
+          "dur": 129,
+          "blocking": 0,
+          "script": ""
+        },
+        {
+          "start": 743,
+          "dur": 116,
+          "blocking": 62,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 110"
+        },
+        {
+          "start": 709,
+          "dur": 112,
+          "blocking": 57,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 106"
+        },
+        {
+          "start": 755,
+          "dur": 112,
+          "blocking": 58,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 106"
+        },
+        {
+          "start": 750,
+          "dur": 112,
+          "blocking": 57,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 106"
+        }
+      ]
+    },
+    "/ar/collections/men": {
+      "ready": 1314,
+      "readyAll": [
+        1327,
+        1314,
+        1324,
+        1294,
+        1293
+      ],
+      "lcp": 196,
+      "tbt": 128,
+      "longest": 103,
+      "tasksOver150": 0,
+      "tasks": [
+        [
+          101,
+          87,
+          68,
+          67
+        ],
+        [
+          107,
+          93,
+          71,
+          65
+        ],
+        [
+          103,
+          95,
+          72,
+          58
+        ],
+        [
+          104,
+          95,
+          72,
+          67
+        ],
+        [
+          101,
+          94,
+          63,
+          63
+        ]
+      ],
+      "loafTop": [
+        {
+          "start": 738,
+          "dur": 118,
+          "blocking": 59,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 107"
+        },
+        {
+          "start": 746,
+          "dur": 112,
+          "blocking": 54,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 104"
+        },
+        {
+          "start": 755,
+          "dur": 110,
+          "blocking": 55,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 104"
+        },
+        {
+          "start": 755,
+          "dur": 108,
+          "blocking": 52,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 102"
+        },
+        {
+          "start": 737,
+          "dur": 107,
+          "blocking": 53,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 101"
+        },
+        {
+          "start": 570,
+          "dur": 97,
+          "blocking": 46,
+          "script": "night-scene-BCR2jvux.js http://localhost:8080/build/assets/night-scene-BCR2jvux.js 93"
+        }
+      ]
+    },
+    "/ar/collections/women": {
+      "ready": 1310,
+      "readyAll": [
+        1335,
+        1312,
+        1310,
+        1300,
+        1306
+      ],
+      "lcp": 232,
+      "tbt": 134,
+      "longest": 104,
+      "tasksOver150": 0,
+      "tasks": [
+        [
+          103,
+          100,
+          64,
+          59,
+          58
+        ],
+        [
+          104,
+          95,
+          69,
+          68,
+          53
+        ],
+        [
+          100,
+          96,
+          69,
+          62
+        ],
+        [
+          108,
+          96,
+          70,
+          56
+        ],
+        [
+          107,
+          94,
+          67,
+          64,
+          57
+        ]
+      ],
+      "loafTop": [
+        {
+          "start": 748,
+          "dur": 115,
+          "blocking": 54,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 103"
+        },
+        {
+          "start": 92,
+          "dur": 115,
+          "blocking": 48,
+          "script": ""
+        },
+        {
+          "start": 730,
+          "dur": 114,
+          "blocking": 60,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 108"
+        },
+        {
+          "start": 742,
+          "dur": 113,
+          "blocking": 59,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 107"
+        },
+        {
+          "start": 734,
+          "dur": 112,
+          "blocking": 56,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 105"
+        },
+        {
+          "start": 91,
+          "dur": 110,
+          "blocking": 12,
+          "script": ""
+        }
+      ]
+    }
+  },
+  "results": {
+    "/ar": [
+      {
+        "tasks": [
+          {
+            "start": 276,
+            "dur": 66
+          },
+          {
+            "start": 431,
+            "dur": 62
+          },
+          {
+            "start": 546,
+            "dur": 99
+          },
+          {
+            "start": 743,
+            "dur": 109
+          },
+          {
+            "start": 890,
+            "dur": 57
+          }
+        ],
+        "loaf": [
+          {
+            "start": 146,
+            "dur": 61,
+            "blocking": 2,
+            "script": ""
+          },
+          {
+            "start": 273,
+            "dur": 84,
+            "blocking": 30,
+            "script": "app-BPDrvasT.js http://localhost:8080/build/assets/app-BPDrvasT.js 66"
+          },
+          {
+            "start": 431,
+            "dur": 82,
+            "blocking": 20,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 62"
+          },
+          {
+            "start": 541,
+            "dur": 105,
+            "blocking": 51,
+            "script": "night-scene-BCR2jvux.js http://localhost:8080/build/assets/night-scene-BCR2jvux.js 98"
+          },
+          {
+            "start": 743,
+            "dur": 116,
+            "blocking": 62,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 110"
+          },
+          {
+            "start": 890,
+            "dur": 69,
+            "blocking": 9,
+            "script": "app-BPDrvasT.js Scheduler.yield.then 58"
+          },
+          {
+            "start": 1278,
+            "dur": 166,
+            "blocking": 0,
+            "script": ""
+          },
+          {
+            "start": 1450,
+            "dur": 129,
+            "blocking": 0,
+            "script": ""
+          }
+        ],
+        "lcp": 240,
+        "ready": 1685,
+        "tbt": 143,
+        "longest": 109
+      },
+      {
+        "tasks": [
+          {
+            "start": 249,
+            "dur": 63
+          },
+          {
+            "start": 406,
+            "dur": 60
+          },
+          {
+            "start": 510,
+            "dur": 93
+          },
+          {
+            "start": 709,
+            "dur": 105
+          }
+        ],
+        "loaf": [
+          {
+            "start": 129,
+            "dur": 58,
+            "blocking": 1,
+            "script": ""
+          },
+          {
+            "start": 248,
+            "dur": 80,
+            "blocking": 28,
+            "script": "app-BPDrvasT.js http://localhost:8080/build/assets/app-BPDrvasT.js 64"
+          },
+          {
+            "start": 406,
+            "dur": 83,
+            "blocking": 18,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 61"
+          },
+          {
+            "start": 510,
+            "dur": 95,
+            "blocking": 44,
+            "script": "night-scene-BCR2jvux.js http://localhost:8080/build/assets/night-scene-BCR2jvux.js 93"
+          },
+          {
+            "start": 709,
+            "dur": 112,
+            "blocking": 57,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 106"
+          }
+        ],
+        "lcp": 212,
+        "ready": 1248,
+        "tbt": 121,
+        "longest": 105
+      },
+      {
+        "tasks": [
+          {
+            "start": 261,
+            "dur": 71
+          },
+          {
+            "start": 429,
+            "dur": 61
+          },
+          {
+            "start": 536,
+            "dur": 102
+          },
+          {
+            "start": 755,
+            "dur": 106
+          }
+        ],
+        "loaf": [
+          {
+            "start": 142,
+            "dur": 59,
+            "blocking": 0,
+            "script": ""
+          },
+          {
+            "start": 260,
+            "dur": 87,
+            "blocking": 36,
+            "script": "app-BPDrvasT.js http://localhost:8080/build/assets/app-BPDrvasT.js 72"
+          },
+          {
+            "start": 429,
+            "dur": 87,
+            "blocking": 21,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 62"
+          },
+          {
+            "start": 536,
+            "dur": 104,
+            "blocking": 53,
+            "script": "night-scene-BCR2jvux.js http://localhost:8080/build/assets/night-scene-BCR2jvux.js 101"
+          },
+          {
+            "start": 755,
+            "dur": 112,
+            "blocking": 58,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 106"
+          }
+        ],
+        "lcp": 236,
+        "ready": 1325,
+        "tbt": 140,
+        "longest": 106
+      },
+      {
+        "tasks": [
+          {
+            "start": 258,
+            "dur": 73
+          },
+          {
+            "start": 428,
+            "dur": 61
+          },
+          {
+            "start": 534,
+            "dur": 96
+          },
+          {
+            "start": 750,
+            "dur": 105
+          }
+        ],
+        "loaf": [
+          {
+            "start": 135,
+            "dur": 58,
+            "blocking": 0,
+            "script": ""
+          },
+          {
+            "start": 258,
+            "dur": 88,
+            "blocking": 38,
+            "script": "app-BPDrvasT.js http://localhost:8080/build/assets/app-BPDrvasT.js 73"
+          },
+          {
+            "start": 428,
+            "dur": 86,
+            "blocking": 19,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 61"
+          },
+          {
+            "start": 523,
+            "dur": 108,
+            "blocking": 47,
+            "script": "night-scene-BCR2jvux.js http://localhost:8080/build/assets/night-scene-BCR2jvux.js 95"
+          },
+          {
+            "start": 750,
+            "dur": 112,
+            "blocking": 57,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 106"
+          }
+        ],
+        "lcp": 224,
+        "ready": 1278,
+        "tbt": 135,
+        "longest": 105
+      },
+      {
+        "tasks": [
+          {
+            "start": 282,
+            "dur": 70
+          },
+          {
+            "start": 447,
+            "dur": 65
+          },
+          {
+            "start": 558,
+            "dur": 95
+          },
+          {
+            "start": 759,
+            "dur": 103
+          }
+        ],
+        "loaf": [
+          {
+            "start": 126,
+            "dur": 63,
+            "blocking": 8,
+            "script": ""
+          },
+          {
+            "start": 282,
+            "dur": 86,
+            "blocking": 35,
+            "script": "app-BPDrvasT.js http://localhost:8080/build/assets/app-BPDrvasT.js 70"
+          },
+          {
+            "start": 447,
+            "dur": 91,
+            "blocking": 25,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 66"
+          },
+          {
+            "start": 558,
+            "dur": 98,
+            "blocking": 46,
+            "script": "night-scene-BCR2jvux.js http://localhost:8080/build/assets/night-scene-BCR2jvux.js 94"
+          },
+          {
+            "start": 759,
+            "dur": 110,
+            "blocking": 56,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 104"
+          },
+          {
+            "start": 902,
+            "dur": 51,
+            "blocking": 0,
+            "script": "app-BPDrvasT.js Scheduler.yield.then 39"
+          }
+        ],
+        "lcp": 212,
+        "ready": 1316,
+        "tbt": 133,
+        "longest": 103
+      }
+    ],
+    "/ar/collections/men": [
+      {
+        "tasks": [
+          {
+            "start": 281,
+            "dur": 68
+          },
+          {
+            "start": 472,
+            "dur": 67
+          },
+          {
+            "start": 577,
+            "dur": 87
+          },
+          {
+            "start": 757,
+            "dur": 101
+          }
+        ],
+        "loaf": [
+          {
+            "start": 91,
+            "dur": 86,
+            "blocking": 27,
+            "script": ""
+          },
+          {
+            "start": 277,
+            "dur": 85,
+            "blocking": 31,
+            "script": "app-BPDrvasT.js http://localhost:8080/build/assets/app-BPDrvasT.js 68"
+          },
+          {
+            "start": 472,
+            "dur": 84,
+            "blocking": 21,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 68"
+          },
+          {
+            "start": 577,
+            "dur": 88,
+            "blocking": 38,
+            "script": "night-scene-BCR2jvux.js http://localhost:8080/build/assets/night-scene-BCR2jvux.js 86"
+          },
+          {
+            "start": 755,
+            "dur": 108,
+            "blocking": 52,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 102"
+          },
+          {
+            "start": 887,
+            "dur": 55,
+            "blocking": 0,
+            "script": "app-BPDrvasT.js Scheduler.yield.then 40"
+          }
+        ],
+        "lcp": 224,
+        "ready": 1327,
+        "tbt": 123,
+        "longest": 101
+      },
+      {
+        "tasks": [
+          {
+            "start": 267,
+            "dur": 71
+          },
+          {
+            "start": 451,
+            "dur": 65
+          },
+          {
+            "start": 557,
+            "dur": 93
+          },
+          {
+            "start": 742,
+            "dur": 107
+          }
+        ],
+        "loaf": [
+          {
+            "start": 89,
+            "dur": 72,
+            "blocking": 12,
+            "script": ""
+          },
+          {
+            "start": 264,
+            "dur": 87,
+            "blocking": 34,
+            "script": "app-BPDrvasT.js http://localhost:8080/build/assets/app-BPDrvasT.js 71"
+          },
+          {
+            "start": 451,
+            "dur": 86,
+            "blocking": 19,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 65"
+          },
+          {
+            "start": 557,
+            "dur": 95,
+            "blocking": 44,
+            "script": "night-scene-BCR2jvux.js http://localhost:8080/build/assets/night-scene-BCR2jvux.js 92"
+          },
+          {
+            "start": 738,
+            "dur": 118,
+            "blocking": 59,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 107"
+          },
+          {
+            "start": 884,
+            "dur": 54,
+            "blocking": 0,
+            "script": "app-BPDrvasT.js Scheduler.yield.then 42"
+          }
+        ],
+        "lcp": 188,
+        "ready": 1314,
+        "tbt": 136,
+        "longest": 107
+      },
+      {
+        "tasks": [
+          {
+            "start": 275,
+            "dur": 72
+          },
+          {
+            "start": 473,
+            "dur": 58
+          },
+          {
+            "start": 570,
+            "dur": 95
+          },
+          {
+            "start": 750,
+            "dur": 103
+          }
+        ],
+        "loaf": [
+          {
+            "start": 89,
+            "dur": 77,
+            "blocking": 17,
+            "script": ""
+          },
+          {
+            "start": 272,
+            "dur": 90,
+            "blocking": 36,
+            "script": "app-BPDrvasT.js http://localhost:8080/build/assets/app-BPDrvasT.js 72"
+          },
+          {
+            "start": 473,
+            "dur": 78,
+            "blocking": 12,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 59"
+          },
+          {
+            "start": 570,
+            "dur": 97,
+            "blocking": 46,
+            "script": "night-scene-BCR2jvux.js http://localhost:8080/build/assets/night-scene-BCR2jvux.js 93"
+          },
+          {
+            "start": 746,
+            "dur": 112,
+            "blocking": 54,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 104"
+          },
+          {
+            "start": 887,
+            "dur": 51,
+            "blocking": 0,
+            "script": "app-BPDrvasT.js Scheduler.yield.then 41"
+          }
+        ],
+        "lcp": 196,
+        "ready": 1324,
+        "tbt": 128,
+        "longest": 103
+      },
+      {
+        "tasks": [
+          {
+            "start": 271,
+            "dur": 72
+          },
+          {
+            "start": 467,
+            "dur": 67
+          },
+          {
+            "start": 577,
+            "dur": 95
+          },
+          {
+            "start": 757,
+            "dur": 104
+          }
+        ],
+        "loaf": [
+          {
+            "start": 91,
+            "dur": 71,
+            "blocking": 12,
+            "script": ""
+          },
+          {
+            "start": 267,
+            "dur": 91,
+            "blocking": 37,
+            "script": "app-BPDrvasT.js http://localhost:8080/build/assets/app-BPDrvasT.js 73"
+          },
+          {
+            "start": 467,
+            "dur": 89,
+            "blocking": 22,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 67"
+          },
+          {
+            "start": 577,
+            "dur": 96,
+            "blocking": 45,
+            "script": "night-scene-BCR2jvux.js http://localhost:8080/build/assets/night-scene-BCR2jvux.js 94"
+          },
+          {
+            "start": 755,
+            "dur": 110,
+            "blocking": 55,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 104"
+          },
+          {
+            "start": 889,
+            "dur": 51,
+            "blocking": 0,
+            "script": "app-BPDrvasT.js Scheduler.yield.then 40"
+          }
+        ],
+        "lcp": 188,
+        "ready": 1294,
+        "tbt": 138,
+        "longest": 104
+      },
+      {
+        "tasks": [
+          {
+            "start": 276,
+            "dur": 63
+          },
+          {
+            "start": 458,
+            "dur": 63
+          },
+          {
+            "start": 561,
+            "dur": 94
+          },
+          {
+            "start": 738,
+            "dur": 101
+          }
+        ],
+        "loaf": [
+          {
+            "start": 90,
+            "dur": 78,
+            "blocking": 18,
+            "script": ""
+          },
+          {
+            "start": 276,
+            "dur": 80,
+            "blocking": 28,
+            "script": "app-BPDrvasT.js http://localhost:8080/build/assets/app-BPDrvasT.js 63"
+          },
+          {
+            "start": 458,
+            "dur": 83,
+            "blocking": 16,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 64"
+          },
+          {
+            "start": 561,
+            "dur": 97,
+            "blocking": 45,
+            "script": "night-scene-BCR2jvux.js http://localhost:8080/build/assets/night-scene-BCR2jvux.js 93"
+          },
+          {
+            "start": 737,
+            "dur": 107,
+            "blocking": 53,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 101"
+          },
+          {
+            "start": 872,
+            "dur": 51,
+            "blocking": 0,
+            "script": "app-BPDrvasT.js Scheduler.yield.then 40"
+          }
+        ],
+        "lcp": 200,
+        "ready": 1293,
+        "tbt": 121,
+        "longest": 101
+      }
+    ],
+    "/ar/collections/women": [
+      {
+        "tasks": [
+          {
+            "start": 104,
+            "dur": 58
+          },
+          {
+            "start": 276,
+            "dur": 64
+          },
+          {
+            "start": 450,
+            "dur": 59
+          },
+          {
+            "start": 558,
+            "dur": 100
+          },
+          {
+            "start": 754,
+            "dur": 103
+          }
+        ],
+        "loaf": [
+          {
+            "start": 91,
+            "dur": 110,
+            "blocking": 12,
+            "script": ""
+          },
+          {
+            "start": 276,
+            "dur": 81,
+            "blocking": 27,
+            "script": "app-BPDrvasT.js http://localhost:8080/build/assets/app-BPDrvasT.js 64"
+          },
+          {
+            "start": 450,
+            "dur": 84,
+            "blocking": 12,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 60"
+          },
+          {
+            "start": 558,
+            "dur": 102,
+            "blocking": 52,
+            "script": "night-scene-BCR2jvux.js http://localhost:8080/build/assets/night-scene-BCR2jvux.js 98"
+          },
+          {
+            "start": 748,
+            "dur": 115,
+            "blocking": 54,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 103"
+          },
+          {
+            "start": 890,
+            "dur": 54,
+            "blocking": 0,
+            "script": "app-BPDrvasT.js Scheduler.yield.then 42"
+          }
+        ],
+        "lcp": 232,
+        "ready": 1335,
+        "tbt": 134,
+        "longest": 103
+      },
+      {
+        "tasks": [
+          {
+            "start": 105,
+            "dur": 69
+          },
+          {
+            "start": 278,
+            "dur": 68
+          },
+          {
+            "start": 462,
+            "dur": 53
+          },
+          {
+            "start": 559,
+            "dur": 95
+          },
+          {
+            "start": 736,
+            "dur": 104
+          }
+        ],
+        "loaf": [
+          {
+            "start": 92,
+            "dur": 115,
+            "blocking": 48,
+            "script": ""
+          },
+          {
+            "start": 274,
+            "dur": 91,
+            "blocking": 32,
+            "script": "app-BPDrvasT.js http://localhost:8080/build/assets/app-BPDrvasT.js 68"
+          },
+          {
+            "start": 462,
+            "dur": 74,
+            "blocking": 7,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 53"
+          },
+          {
+            "start": 559,
+            "dur": 97,
+            "blocking": 46,
+            "script": "night-scene-BCR2jvux.js http://localhost:8080/build/assets/night-scene-BCR2jvux.js 93"
+          },
+          {
+            "start": 734,
+            "dur": 112,
+            "blocking": 56,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 105"
+          },
+          {
+            "start": 872,
+            "dur": 57,
+            "blocking": 0,
+            "script": "app-BPDrvasT.js Scheduler.yield.then 43"
+          }
+        ],
+        "lcp": 248,
+        "ready": 1312,
+        "tbt": 139,
+        "longest": 104
+      },
+      {
+        "tasks": [
+          {
+            "start": 281,
+            "dur": 69
+          },
+          {
+            "start": 468,
+            "dur": 62
+          },
+          {
+            "start": 568,
+            "dur": 96
+          },
+          {
+            "start": 749,
+            "dur": 100
+          }
+        ],
+        "loaf": [
+          {
+            "start": 93,
+            "dur": 63,
+            "blocking": 9,
+            "script": ""
+          },
+          {
+            "start": 161,
+            "dur": 53,
+            "blocking": 0,
+            "script": ""
+          },
+          {
+            "start": 281,
+            "dur": 85,
+            "blocking": 33,
+            "script": "app-BPDrvasT.js http://localhost:8080/build/assets/app-BPDrvasT.js 70"
+          },
+          {
+            "start": 468,
+            "dur": 80,
+            "blocking": 15,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 63"
+          },
+          {
+            "start": 568,
+            "dur": 98,
+            "blocking": 47,
+            "script": "night-scene-BCR2jvux.js http://localhost:8080/build/assets/night-scene-BCR2jvux.js 94"
+          },
+          {
+            "start": 745,
+            "dur": 109,
+            "blocking": 51,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 100"
+          },
+          {
+            "start": 881,
+            "dur": 56,
+            "blocking": 0,
+            "script": "app-BPDrvasT.js Scheduler.yield.then 42"
+          }
+        ],
+        "lcp": 184,
+        "ready": 1310,
+        "tbt": 127,
+        "longest": 100
+      },
+      {
+        "tasks": [
+          {
+            "start": 264,
+            "dur": 70
+          },
+          {
+            "start": 451,
+            "dur": 56
+          },
+          {
+            "start": 546,
+            "dur": 96
+          },
+          {
+            "start": 730,
+            "dur": 108
+          }
+        ],
+        "loaf": [
+          {
+            "start": 92,
+            "dur": 53,
+            "blocking": 1,
+            "script": ""
+          },
+          {
+            "start": 148,
+            "dur": 52,
+            "blocking": 0,
+            "script": ""
+          },
+          {
+            "start": 264,
+            "dur": 82,
+            "blocking": 32,
+            "script": "app-BPDrvasT.js http://localhost:8080/build/assets/app-BPDrvasT.js 70"
+          },
+          {
+            "start": 451,
+            "dur": 74,
+            "blocking": 10,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 56"
+          },
+          {
+            "start": 546,
+            "dur": 98,
+            "blocking": 47,
+            "script": "night-scene-BCR2jvux.js http://localhost:8080/build/assets/night-scene-BCR2jvux.js 94"
+          },
+          {
+            "start": 730,
+            "dur": 114,
+            "blocking": 60,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 108"
+          },
+          {
+            "start": 871,
+            "dur": 55,
+            "blocking": 0,
+            "script": "app-BPDrvasT.js Scheduler.yield.then 44"
+          }
+        ],
+        "lcp": 172,
+        "ready": 1300,
+        "tbt": 130,
+        "longest": 108
+      },
+      {
+        "tasks": [
+          {
+            "start": 110,
+            "dur": 64
+          },
+          {
+            "start": 280,
+            "dur": 67
+          },
+          {
+            "start": 466,
+            "dur": 57
+          },
+          {
+            "start": 563,
+            "dur": 94
+          },
+          {
+            "start": 743,
+            "dur": 107
+          }
+        ],
+        "loaf": [
+          {
+            "start": 110,
+            "dur": 100,
+            "blocking": 45,
+            "script": ""
+          },
+          {
+            "start": 277,
+            "dur": 90,
+            "blocking": 30,
+            "script": "app-BPDrvasT.js http://localhost:8080/build/assets/app-BPDrvasT.js 67"
+          },
+          {
+            "start": 466,
+            "dur": 77,
+            "blocking": 10,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 58"
+          },
+          {
+            "start": 563,
+            "dur": 96,
+            "blocking": 45,
+            "script": "night-scene-BCR2jvux.js http://localhost:8080/build/assets/night-scene-BCR2jvux.js 93"
+          },
+          {
+            "start": 742,
+            "dur": 113,
+            "blocking": 59,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 107"
+          },
+          {
+            "start": 881,
+            "dur": 55,
+            "blocking": 0,
+            "script": "app-BPDrvasT.js Scheduler.yield.then 43"
+          }
+        ],
+        "lcp": 248,
+        "ready": 1306,
+        "tbt": 139,
+        "longest": 107
+      }
+    ]
+  }
+}

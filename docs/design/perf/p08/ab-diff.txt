@@ -1,0 +1,8 @@
+desktop-high-rest.png        mean  0.14  >8/255:  0.14 %  max  26
+desktop-high-t0.8.png        mean  0.06  >8/255:  0.00 %  max   9
+desktop-high-t1.8.png        mean  0.00  >8/255:  0.00 %  max   1
+desktop-high-t3.2.png        mean  0.10  >8/255:  0.06 %  max  26
+phone-L3-rest.png            mean  0.00  >8/255:  0.00 %  max   0
+phone-L3-t0.8.png            mean  0.00  >8/255:  0.00 %  max   0
+phone-L3-t1.8.png            mean  0.00  >8/255:  0.00 %  max   0
+phone-L3-t3.2.png            mean  0.00  >8/255:  0.00 %  max   0

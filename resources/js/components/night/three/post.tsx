@@ -27,7 +27,7 @@ import {
     WebGLRenderTarget,
 } from 'three';
 import type { Material } from 'three';
-import { nextIdle, perfOn, reportTime, timed } from '../config';
+import { nextSlot, perfOn, reportTime, timed } from '../config';
 import type { NightStore } from '../store';
 
 /** every shader material a composer's passes and effects hold (EffectPass, bloom's luminance
@@ -97,7 +97,7 @@ export default function Post({
     const composer = useRef<EffectComposerImpl>(null);
     const gl = useThree((st) => st.gl);
     // P04 (phone telemetry): the composer's programs linked inside the first frame. Compile
-    // them ahead, one per idle task, in the variant they render with (half-float buffers).
+    // them ahead, one per frame slot, in the variant they render with (half-float buffers).
     useEffect(() => {
         if (!perfOn('warm')) {
             onReady();
@@ -111,7 +111,7 @@ export default function Post({
                 i < 20 && (composer.current?.passes.length ?? 0) < 2;
                 i += 1
             ) {
-                await nextIdle(100);
+                await nextSlot();
             }
             const passes = composer.current?.passes ?? [];
             const materials = passMaterials(passes);
@@ -141,8 +141,12 @@ export default function Post({
                 ]),
                 ...(toScreen ? [[toScreen, null] as [Material, null]] : []),
             ];
+            // P08: with KHR_parallel_shader_compile the links overlap (submit all, then wait);
+            // without it each compile is synchronous: one per frame slot
+            const parallel = gl.extensions.has('KHR_parallel_shader_compile');
+            const linking: Promise<unknown>[] = [];
             for (const [material, into] of jobs) {
-                await nextIdle();
+                await nextSlot();
                 if (!alive) {
                     break;
                 }
@@ -152,10 +156,15 @@ export default function Post({
                 const pending = timed(
                     `compile post ${material.name || material.type}${into ? '' : ' (screen)'}`,
                     () => gl.compileAsync(mesh, camera),
-                );
+                ).catch(() => undefined);
                 gl.setRenderTarget(previous);
-                await pending.catch(() => undefined);
+                if (parallel) {
+                    linking.push(pending);
+                } else {
+                    await pending;
+                }
             }
+            await Promise.all(linking);
             geometry.dispose();
             target.dispose();
             if (alive) {
@@ -200,12 +209,19 @@ export default function Post({
             />
             <ToneMapping mode={ToneMappingMode.NEUTRAL} />
             <Vignette ref={vignette} offset={0.3} darkness={0.55} />
-            <Noise
-                ref={noise}
-                premultiply
-                blendFunction={BlendFunction.SOFT_LIGHT}
-                opacity={high ? 0.22 : 0}
-            />
+            {/* P08: the grain is HIGH only (opacity 0 below it): MID no longer computes an
+                invisible noise for every pixel of the merged effect pass (phone pour/intro
+                are GPU-bound in these full-screen passes) — the picture is unchanged */}
+            {high ? (
+                <Noise
+                    ref={noise}
+                    premultiply
+                    blendFunction={BlendFunction.SOFT_LIGHT}
+                    opacity={0.22}
+                />
+            ) : (
+                <></>
+            )}
         </EffectComposer>
     );
 }

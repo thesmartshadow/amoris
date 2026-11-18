@@ -8,8 +8,10 @@ import type { Page } from '@playwright/test';
  * Replaces `networkidle`, which can resolve before the after-paint loader has even started.
  */
 export async function waitForInteractive(page: Page): Promise<void> {
+    // an event, not a sleep: generous for a machine saturated by parallel workers
     await expect(page.locator('html')).toHaveAttribute(
         'data-motion',
         /^(full|reduced)$/,
+        { timeout: 15_000 },
     );
 }

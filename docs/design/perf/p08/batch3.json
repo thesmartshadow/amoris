@@ -1,0 +1,1324 @@
+{
+  "label": "batch3",
+  "cpu": 4,
+  "runs": 5,
+  "at": "2026-11-18T14:34:26.800Z",
+  "summary": {
+    "/ar": {
+      "ready": 1892,
+      "readyAll": [
+        2209,
+        1921,
+        1892,
+        1890,
+        1883
+      ],
+      "lcp": 220,
+      "tbt": 127,
+      "longest": 103,
+      "tasksOver150": 0,
+      "tasks": [
+        [
+          97,
+          94,
+          81,
+          62,
+          56
+        ],
+        [
+          113,
+          100,
+          67,
+          53,
+          52
+        ],
+        [
+          103,
+          92,
+          63,
+          56,
+          55
+        ],
+        [
+          111,
+          95,
+          65,
+          56
+        ],
+        [
+          102,
+          92,
+          63,
+          55,
+          51
+        ]
+      ],
+      "loafTop": [
+        {
+          "start": 520,
+          "dur": 118,
+          "blocking": 64,
+          "script": "night-scene-Bdivrnxu.js http://localhost:8080/build/assets/night-scene-Bdivrnxu.js 112"
+        },
+        {
+          "start": 358,
+          "dur": 118,
+          "blocking": 56,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 95"
+        },
+        {
+          "start": 502,
+          "dur": 117,
+          "blocking": 61,
+          "script": "night-scene-Bdivrnxu.js http://localhost:8080/build/assets/night-scene-Bdivrnxu.js 110"
+        },
+        {
+          "start": 400,
+          "dur": 115,
+          "blocking": 50,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 94"
+        },
+        {
+          "start": 367,
+          "dur": 115,
+          "blocking": 49,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 92"
+        },
+        {
+          "start": 381,
+          "dur": 111,
+          "blocking": 49,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 92"
+        }
+      ]
+    },
+    "/ar/collections/men": {
+      "ready": 1927,
+      "readyAll": [
+        1929,
+        1904,
+        1934,
+        1896,
+        1927
+      ],
+      "lcp": 216,
+      "tbt": 159,
+      "longest": 116,
+      "tasksOver150": 0,
+      "tasks": [
+        [
+          116,
+          103,
+          77,
+          62,
+          59,
+          51
+        ],
+        [
+          116,
+          109,
+          64,
+          61,
+          55,
+          54
+        ],
+        [
+          113,
+          109,
+          66,
+          61,
+          60
+        ],
+        [
+          110,
+          103,
+          65,
+          63,
+          63
+        ],
+        [
+          120,
+          107,
+          66,
+          66,
+          56,
+          52
+        ]
+      ],
+      "loafTop": [
+        {
+          "start": 381,
+          "dur": 125,
+          "blocking": 74,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 121"
+        },
+        {
+          "start": 400,
+          "dur": 121,
+          "blocking": 70,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 117"
+        },
+        {
+          "start": 388,
+          "dur": 119,
+          "blocking": 69,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 116"
+        },
+        {
+          "start": 384,
+          "dur": 116,
+          "blocking": 66,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 113"
+        },
+        {
+          "start": 380,
+          "dur": 114,
+          "blocking": 64,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 111"
+        },
+        {
+          "start": 91,
+          "dur": 113,
+          "blocking": 11,
+          "script": ""
+        }
+      ]
+    },
+    "/ar/collections/women": {
+      "ready": 1907,
+      "readyAll": [
+        1928,
+        1907,
+        1903,
+        1938,
+        1894
+      ],
+      "lcp": 196,
+      "tbt": 149,
+      "longest": 115,
+      "tasksOver150": 0,
+      "tasks": [
+        [
+          115,
+          107,
+          71,
+          64,
+          58,
+          57
+        ],
+        [
+          111,
+          104,
+          64,
+          58
+        ],
+        [
+          114,
+          112,
+          64,
+          58,
+          50
+        ],
+        [
+          119,
+          113,
+          64,
+          64,
+          61,
+          52
+        ],
+        [
+          119,
+          101,
+          70,
+          56,
+          53
+        ]
+      ],
+      "loafTop": [
+        {
+          "start": 402,
+          "dur": 124,
+          "blocking": 73,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 120"
+        },
+        {
+          "start": 388,
+          "dur": 123,
+          "blocking": 73,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 120"
+        },
+        {
+          "start": 401,
+          "dur": 119,
+          "blocking": 68,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 116"
+        },
+        {
+          "start": 92,
+          "dur": 117,
+          "blocking": 15,
+          "script": ""
+        },
+        {
+          "start": 384,
+          "dur": 117,
+          "blocking": 66,
+          "script": "utils-CNSXZ7CG.js MessagePort.onmessage 114"
+        },
+        {
+          "start": 571,
+          "dur": 116,
+          "blocking": 65,
+          "script": "night-scene-Bdivrnxu.js http://localhost:8080/build/assets/night-scene-Bdivrnxu.js 113"
+        }
+      ]
+    }
+  },
+  "results": {
+    "/ar": [
+      {
+        "tasks": [
+          {
+            "start": 293,
+            "dur": 62
+          },
+          {
+            "start": 400,
+            "dur": 94
+          },
+          {
+            "start": 549,
+            "dur": 97
+          },
+          {
+            "start": 1046,
+            "dur": 56
+          },
+          {
+            "start": 1107,
+            "dur": 81
+          }
+        ],
+        "loaf": [
+          {
+            "start": 97,
+            "dur": 51,
+            "blocking": 0,
+            "script": ""
+          },
+          {
+            "start": 149,
+            "dur": 57,
+            "blocking": 0,
+            "script": ""
+          },
+          {
+            "start": 293,
+            "dur": 78,
+            "blocking": 27,
+            "script": "app-sv-Azm08.js http://localhost:8080/build/assets/app-sv-Azm08.js 62"
+          },
+          {
+            "start": 400,
+            "dur": 115,
+            "blocking": 50,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 94"
+          },
+          {
+            "start": 549,
+            "dur": 107,
+            "blocking": 48,
+            "script": "night-scene-Bdivrnxu.js http://localhost:8080/build/assets/night-scene-Bdivrnxu.js 96"
+          },
+          {
+            "start": 1045,
+            "dur": 62,
+            "blocking": 7,
+            "script": "utils-CNSXZ7CG.js TimerHandler:setTimeout 57"
+          },
+          {
+            "start": 1107,
+            "dur": 88,
+            "blocking": 32,
+            "script": "app-sv-Azm08.js Scheduler.yield.then 81"
+          },
+          {
+            "start": 1468,
+            "dur": 78,
+            "blocking": 0,
+            "script": ""
+          }
+        ],
+        "lcp": 240,
+        "ready": 2209,
+        "tbt": 140,
+        "longest": 97
+      },
+      {
+        "tasks": [
+          {
+            "start": 254,
+            "dur": 67
+          },
+          {
+            "start": 366,
+            "dur": 100
+          },
+          {
+            "start": 524,
+            "dur": 113
+          },
+          {
+            "start": 1052,
+            "dur": 53
+          },
+          {
+            "start": 1109,
+            "dur": 52
+          }
+        ],
+        "loaf": [
+          {
+            "start": 120,
+            "dur": 64,
+            "blocking": 9,
+            "script": ""
+          },
+          {
+            "start": 254,
+            "dur": 89,
+            "blocking": 33,
+            "script": "app-sv-Azm08.js http://localhost:8080/build/assets/app-sv-Azm08.js 67"
+          },
+          {
+            "start": 366,
+            "dur": 108,
+            "blocking": 58,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 100"
+          },
+          {
+            "start": 520,
+            "dur": 118,
+            "blocking": 64,
+            "script": "night-scene-Bdivrnxu.js http://localhost:8080/build/assets/night-scene-Bdivrnxu.js 112"
+          },
+          {
+            "start": 1052,
+            "dur": 57,
+            "blocking": 3,
+            "script": "utils-CNSXZ7CG.js TimerHandler:setTimeout 53"
+          },
+          {
+            "start": 1109,
+            "dur": 60,
+            "blocking": 3,
+            "script": "app-sv-Azm08.js Scheduler.yield.then 53"
+          }
+        ],
+        "lcp": 212,
+        "ready": 1921,
+        "tbt": 135,
+        "longest": 113
+      },
+      {
+        "tasks": [
+          {
+            "start": 257,
+            "dur": 63
+          },
+          {
+            "start": 367,
+            "dur": 92
+          },
+          {
+            "start": 515,
+            "dur": 103
+          },
+          {
+            "start": 1029,
+            "dur": 56
+          },
+          {
+            "start": 1091,
+            "dur": 55
+          }
+        ],
+        "loaf": [
+          {
+            "start": 128,
+            "dur": 59,
+            "blocking": 4,
+            "script": ""
+          },
+          {
+            "start": 257,
+            "dur": 79,
+            "blocking": 28,
+            "script": "app-sv-Azm08.js http://localhost:8080/build/assets/app-sv-Azm08.js 64"
+          },
+          {
+            "start": 367,
+            "dur": 115,
+            "blocking": 49,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 92"
+          },
+          {
+            "start": 511,
+            "dur": 109,
+            "blocking": 54,
+            "script": "night-scene-Bdivrnxu.js http://localhost:8080/build/assets/night-scene-Bdivrnxu.js 103"
+          },
+          {
+            "start": 1029,
+            "dur": 62,
+            "blocking": 7,
+            "script": "utils-CNSXZ7CG.js TimerHandler:setTimeout 57"
+          },
+          {
+            "start": 1091,
+            "dur": 62,
+            "blocking": 6,
+            "script": "app-sv-Azm08.js Scheduler.yield.then 55"
+          }
+        ],
+        "lcp": 220,
+        "ready": 1892,
+        "tbt": 119,
+        "longest": 103
+      },
+      {
+        "tasks": [
+          {
+            "start": 253,
+            "dur": 65
+          },
+          {
+            "start": 358,
+            "dur": 95
+          },
+          {
+            "start": 508,
+            "dur": 111
+          },
+          {
+            "start": 1024,
+            "dur": 56
+          }
+        ],
+        "loaf": [
+          {
+            "start": 129,
+            "dur": 58,
+            "blocking": 4,
+            "script": ""
+          },
+          {
+            "start": 252,
+            "dur": 86,
+            "blocking": 29,
+            "script": "app-sv-Azm08.js http://localhost:8080/build/assets/app-sv-Azm08.js 65"
+          },
+          {
+            "start": 358,
+            "dur": 118,
+            "blocking": 56,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 95"
+          },
+          {
+            "start": 502,
+            "dur": 117,
+            "blocking": 61,
+            "script": "night-scene-Bdivrnxu.js http://localhost:8080/build/assets/night-scene-Bdivrnxu.js 110"
+          },
+          {
+            "start": 1024,
+            "dur": 60,
+            "blocking": 7,
+            "script": "utils-CNSXZ7CG.js TimerHandler:setTimeout 57"
+          },
+          {
+            "start": 1085,
+            "dur": 56,
+            "blocking": 0,
+            "script": "app-sv-Azm08.js Scheduler.yield.then 49"
+          }
+        ],
+        "lcp": 216,
+        "ready": 1890,
+        "tbt": 127,
+        "longest": 111
+      },
+      {
+        "tasks": [
+          {
+            "start": 275,
+            "dur": 63
+          },
+          {
+            "start": 381,
+            "dur": 92
+          },
+          {
+            "start": 528,
+            "dur": 102
+          },
+          {
+            "start": 1033,
+            "dur": 55
+          },
+          {
+            "start": 1093,
+            "dur": 51
+          }
+        ],
+        "loaf": [
+          {
+            "start": 135,
+            "dur": 51,
+            "blocking": 0,
+            "script": ""
+          },
+          {
+            "start": 275,
+            "dur": 79,
+            "blocking": 28,
+            "script": "app-sv-Azm08.js http://localhost:8080/build/assets/app-sv-Azm08.js 63"
+          },
+          {
+            "start": 381,
+            "dur": 111,
+            "blocking": 49,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 92"
+          },
+          {
+            "start": 527,
+            "dur": 104,
+            "blocking": 53,
+            "script": "night-scene-Bdivrnxu.js http://localhost:8080/build/assets/night-scene-Bdivrnxu.js 101"
+          },
+          {
+            "start": 1030,
+            "dur": 64,
+            "blocking": 6,
+            "script": "utils-CNSXZ7CG.js TimerHandler:setTimeout 56"
+          },
+          {
+            "start": 1093,
+            "dur": 59,
+            "blocking": 1,
+            "script": "app-sv-Azm08.js Scheduler.yield.then 51"
+          },
+          {
+            "start": 2119,
+            "dur": 52,
+            "blocking": 0,
+            "script": "night-scene-Bdivrnxu.js FrameRequestCallback 5"
+          }
+        ],
+        "lcp": 220,
+        "ready": 1883,
+        "tbt": 113,
+        "longest": 102
+      }
+    ],
+    "/ar/collections/men": [
+      {
+        "tasks": [
+          {
+            "start": 109,
+            "dur": 77
+          },
+          {
+            "start": 297,
+            "dur": 62
+          },
+          {
+            "start": 401,
+            "dur": 116
+          },
+          {
+            "start": 563,
+            "dur": 103
+          },
+          {
+            "start": 1061,
+            "dur": 51
+          },
+          {
+            "start": 1116,
+            "dur": 59
+          }
+        ],
+        "loaf": [
+          {
+            "start": 93,
+            "dur": 84,
+            "blocking": 19,
+            "script": ""
+          },
+          {
+            "start": 297,
+            "dur": 75,
+            "blocking": 23,
+            "script": "app-sv-Azm08.js http://localhost:8080/build/assets/app-sv-Azm08.js 62"
+          },
+          {
+            "start": 400,
+            "dur": 121,
+            "blocking": 70,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 117"
+          },
+          {
+            "start": 563,
+            "dur": 104,
+            "blocking": 54,
+            "script": "night-scene-Bdivrnxu.js http://localhost:8080/build/assets/night-scene-Bdivrnxu.js 102"
+          },
+          {
+            "start": 1061,
+            "dur": 56,
+            "blocking": 2,
+            "script": "utils-CNSXZ7CG.js TimerHandler:setTimeout 51"
+          },
+          {
+            "start": 1116,
+            "dur": 75,
+            "blocking": 9,
+            "script": "app-sv-Azm08.js Scheduler.yield.then 59"
+          }
+        ],
+        "lcp": 216,
+        "ready": 1929,
+        "tbt": 168,
+        "longest": 116
+      },
+      {
+        "tasks": [
+          {
+            "start": 107,
+            "dur": 61
+          },
+          {
+            "start": 278,
+            "dur": 64
+          },
+          {
+            "start": 388,
+            "dur": 116
+          },
+          {
+            "start": 552,
+            "dur": 109
+          },
+          {
+            "start": 1056,
+            "dur": 54
+          },
+          {
+            "start": 1115,
+            "dur": 55
+          }
+        ],
+        "loaf": [
+          {
+            "start": 91,
+            "dur": 113,
+            "blocking": 11,
+            "script": ""
+          },
+          {
+            "start": 276,
+            "dur": 86,
+            "blocking": 28,
+            "script": "app-sv-Azm08.js http://localhost:8080/build/assets/app-sv-Azm08.js 64"
+          },
+          {
+            "start": 388,
+            "dur": 119,
+            "blocking": 69,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 116"
+          },
+          {
+            "start": 552,
+            "dur": 110,
+            "blocking": 60,
+            "script": "night-scene-Bdivrnxu.js http://localhost:8080/build/assets/night-scene-Bdivrnxu.js 108"
+          },
+          {
+            "start": 1056,
+            "dur": 58,
+            "blocking": 5,
+            "script": "utils-CNSXZ7CG.js TimerHandler:setTimeout 54"
+          },
+          {
+            "start": 1115,
+            "dur": 68,
+            "blocking": 6,
+            "script": "app-sv-Azm08.js Scheduler.yield.then 56"
+          }
+        ],
+        "lcp": 236,
+        "ready": 1904,
+        "tbt": 159,
+        "longest": 116
+      },
+      {
+        "tasks": [
+          {
+            "start": 107,
+            "dur": 60
+          },
+          {
+            "start": 277,
+            "dur": 66
+          },
+          {
+            "start": 384,
+            "dur": 113
+          },
+          {
+            "start": 551,
+            "dur": 109
+          },
+          {
+            "start": 1108,
+            "dur": 61
+          }
+        ],
+        "loaf": [
+          {
+            "start": 92,
+            "dur": 113,
+            "blocking": 12,
+            "script": ""
+          },
+          {
+            "start": 276,
+            "dur": 84,
+            "blocking": 29,
+            "script": "app-sv-Azm08.js http://localhost:8080/build/assets/app-sv-Azm08.js 66"
+          },
+          {
+            "start": 384,
+            "dur": 116,
+            "blocking": 66,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 113"
+          },
+          {
+            "start": 550,
+            "dur": 111,
+            "blocking": 60,
+            "script": "night-scene-Bdivrnxu.js http://localhost:8080/build/assets/night-scene-Bdivrnxu.js 109"
+          },
+          {
+            "start": 1055,
+            "dur": 53,
+            "blocking": 0,
+            "script": "utils-CNSXZ7CG.js TimerHandler:setTimeout 48"
+          },
+          {
+            "start": 1108,
+            "dur": 78,
+            "blocking": 11,
+            "script": "app-sv-Azm08.js Scheduler.yield.then 61"
+          }
+        ],
+        "lcp": 236,
+        "ready": 1934,
+        "tbt": 159,
+        "longest": 113
+      },
+      {
+        "tasks": [
+          {
+            "start": 111,
+            "dur": 65
+          },
+          {
+            "start": 274,
+            "dur": 63
+          },
+          {
+            "start": 380,
+            "dur": 110
+          },
+          {
+            "start": 533,
+            "dur": 103
+          },
+          {
+            "start": 1091,
+            "dur": 63
+          }
+        ],
+        "loaf": [
+          {
+            "start": 95,
+            "dur": 74,
+            "blocking": 9,
+            "script": ""
+          },
+          {
+            "start": 272,
+            "dur": 78,
+            "blocking": 26,
+            "script": "app-sv-Azm08.js http://localhost:8080/build/assets/app-sv-Azm08.js 64"
+          },
+          {
+            "start": 380,
+            "dur": 114,
+            "blocking": 64,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 111"
+          },
+          {
+            "start": 532,
+            "dur": 105,
+            "blocking": 53,
+            "script": "night-scene-Bdivrnxu.js http://localhost:8080/build/assets/night-scene-Bdivrnxu.js 102"
+          },
+          {
+            "start": 1038,
+            "dur": 54,
+            "blocking": 0,
+            "script": "utils-CNSXZ7CG.js TimerHandler:setTimeout 49"
+          },
+          {
+            "start": 1091,
+            "dur": 81,
+            "blocking": 13,
+            "script": "app-sv-Azm08.js Scheduler.yield.then 63"
+          }
+        ],
+        "lcp": 212,
+        "ready": 1896,
+        "tbt": 154,
+        "longest": 110
+      },
+      {
+        "tasks": [
+          {
+            "start": 106,
+            "dur": 66
+          },
+          {
+            "start": 272,
+            "dur": 66
+          },
+          {
+            "start": 381,
+            "dur": 120
+          },
+          {
+            "start": 548,
+            "dur": 107
+          },
+          {
+            "start": 1059,
+            "dur": 52
+          },
+          {
+            "start": 1116,
+            "dur": 56
+          }
+        ],
+        "loaf": [
+          {
+            "start": 91,
+            "dur": 74,
+            "blocking": 9,
+            "script": ""
+          },
+          {
+            "start": 268,
+            "dur": 83,
+            "blocking": 29,
+            "script": "app-sv-Azm08.js http://localhost:8080/build/assets/app-sv-Azm08.js 67"
+          },
+          {
+            "start": 381,
+            "dur": 125,
+            "blocking": 74,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 121"
+          },
+          {
+            "start": 547,
+            "dur": 109,
+            "blocking": 58,
+            "script": "night-scene-Bdivrnxu.js http://localhost:8080/build/assets/night-scene-Bdivrnxu.js 106"
+          },
+          {
+            "start": 1059,
+            "dur": 57,
+            "blocking": 3,
+            "script": "utils-CNSXZ7CG.js TimerHandler:setTimeout 52"
+          },
+          {
+            "start": 1116,
+            "dur": 75,
+            "blocking": 7,
+            "script": "app-sv-Azm08.js Scheduler.yield.then 57"
+          }
+        ],
+        "lcp": 200,
+        "ready": 1927,
+        "tbt": 167,
+        "longest": 120
+      }
+    ],
+    "/ar/collections/women": [
+      {
+        "tasks": [
+          {
+            "start": 105,
+            "dur": 64
+          },
+          {
+            "start": 291,
+            "dur": 71
+          },
+          {
+            "start": 401,
+            "dur": 115
+          },
+          {
+            "start": 568,
+            "dur": 107
+          },
+          {
+            "start": 1068,
+            "dur": 57
+          },
+          {
+            "start": 1130,
+            "dur": 58
+          }
+        ],
+        "loaf": [
+          {
+            "start": 92,
+            "dur": 117,
+            "blocking": 15,
+            "script": ""
+          },
+          {
+            "start": 289,
+            "dur": 86,
+            "blocking": 34,
+            "script": "collection-BVUVahw9.js http://localhost:8080/build/assets/collection-BVUVahw9.js 71"
+          },
+          {
+            "start": 401,
+            "dur": 119,
+            "blocking": 68,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 116"
+          },
+          {
+            "start": 568,
+            "dur": 108,
+            "blocking": 57,
+            "script": "night-scene-Bdivrnxu.js http://localhost:8080/build/assets/night-scene-Bdivrnxu.js 106"
+          },
+          {
+            "start": 1068,
+            "dur": 61,
+            "blocking": 7,
+            "script": "utils-CNSXZ7CG.js TimerHandler:setTimeout 57"
+          },
+          {
+            "start": 1130,
+            "dur": 73,
+            "blocking": 9,
+            "script": "app-sv-Azm08.js Scheduler.yield.then 59"
+          }
+        ],
+        "lcp": 244,
+        "ready": 1928,
+        "tbt": 172,
+        "longest": 115
+      },
+      {
+        "tasks": [
+          {
+            "start": 277,
+            "dur": 64
+          },
+          {
+            "start": 381,
+            "dur": 111
+          },
+          {
+            "start": 538,
+            "dur": 104
+          },
+          {
+            "start": 1090,
+            "dur": 58
+          }
+        ],
+        "loaf": [
+          {
+            "start": 100,
+            "dur": 56,
+            "blocking": 0,
+            "script": ""
+          },
+          {
+            "start": 159,
+            "dur": 52,
+            "blocking": 0,
+            "script": ""
+          },
+          {
+            "start": 277,
+            "dur": 77,
+            "blocking": 26,
+            "script": "app-sv-Azm08.js http://localhost:8080/build/assets/app-sv-Azm08.js 64"
+          },
+          {
+            "start": 381,
+            "dur": 115,
+            "blocking": 65,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 111"
+          },
+          {
+            "start": 538,
+            "dur": 105,
+            "blocking": 55,
+            "script": "night-scene-Bdivrnxu.js http://localhost:8080/build/assets/night-scene-Bdivrnxu.js 103"
+          },
+          {
+            "start": 1036,
+            "dur": 54,
+            "blocking": 0,
+            "script": "utils-CNSXZ7CG.js TimerHandler:setTimeout 50"
+          },
+          {
+            "start": 1090,
+            "dur": 77,
+            "blocking": 8,
+            "script": "app-sv-Azm08.js Scheduler.yield.then 58"
+          }
+        ],
+        "lcp": 180,
+        "ready": 1907,
+        "tbt": 137,
+        "longest": 111
+      },
+      {
+        "tasks": [
+          {
+            "start": 275,
+            "dur": 64
+          },
+          {
+            "start": 384,
+            "dur": 114
+          },
+          {
+            "start": 544,
+            "dur": 112
+          },
+          {
+            "start": 1045,
+            "dur": 50
+          },
+          {
+            "start": 1100,
+            "dur": 58
+          }
+        ],
+        "loaf": [
+          {
+            "start": 94,
+            "dur": 55,
+            "blocking": 0,
+            "script": ""
+          },
+          {
+            "start": 153,
+            "dur": 55,
+            "blocking": 0,
+            "script": ""
+          },
+          {
+            "start": 275,
+            "dur": 78,
+            "blocking": 27,
+            "script": "app-sv-Azm08.js http://localhost:8080/build/assets/app-sv-Azm08.js 65"
+          },
+          {
+            "start": 384,
+            "dur": 117,
+            "blocking": 66,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 114"
+          },
+          {
+            "start": 541,
+            "dur": 115,
+            "blocking": 63,
+            "script": "night-scene-Bdivrnxu.js http://localhost:8080/build/assets/night-scene-Bdivrnxu.js 112"
+          },
+          {
+            "start": 1045,
+            "dur": 55,
+            "blocking": 1,
+            "script": "utils-CNSXZ7CG.js TimerHandler:setTimeout 50"
+          },
+          {
+            "start": 1100,
+            "dur": 73,
+            "blocking": 8,
+            "script": "app-sv-Azm08.js Scheduler.yield.then 58"
+          }
+        ],
+        "lcp": 176,
+        "ready": 1903,
+        "tbt": 148,
+        "longest": 114
+      },
+      {
+        "tasks": [
+          {
+            "start": 128,
+            "dur": 64
+          },
+          {
+            "start": 296,
+            "dur": 64
+          },
+          {
+            "start": 402,
+            "dur": 119
+          },
+          {
+            "start": 572,
+            "dur": 113
+          },
+          {
+            "start": 1086,
+            "dur": 52
+          },
+          {
+            "start": 1141,
+            "dur": 61
+          }
+        ],
+        "loaf": [
+          {
+            "start": 113,
+            "dur": 115,
+            "blocking": 14,
+            "script": ""
+          },
+          {
+            "start": 296,
+            "dur": 84,
+            "blocking": 28,
+            "script": "app-sv-Azm08.js http://localhost:8080/build/assets/app-sv-Azm08.js 65"
+          },
+          {
+            "start": 402,
+            "dur": 124,
+            "blocking": 73,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 120"
+          },
+          {
+            "start": 571,
+            "dur": 116,
+            "blocking": 65,
+            "script": "night-scene-Bdivrnxu.js http://localhost:8080/build/assets/night-scene-Bdivrnxu.js 113"
+          },
+          {
+            "start": 768,
+            "dur": 51,
+            "blocking": 0,
+            "script": "app-sv-Azm08.js Scheduler.yield.then 21"
+          },
+          {
+            "start": 1086,
+            "dur": 56,
+            "blocking": 2,
+            "script": "utils-CNSXZ7CG.js TimerHandler:setTimeout 52"
+          },
+          {
+            "start": 1141,
+            "dur": 74,
+            "blocking": 11,
+            "script": "app-sv-Azm08.js Scheduler.yield.then 60"
+          }
+        ],
+        "lcp": 264,
+        "ready": 1938,
+        "tbt": 173,
+        "longest": 119
+      },
+      {
+        "tasks": [
+          {
+            "start": 110,
+            "dur": 53
+          },
+          {
+            "start": 274,
+            "dur": 70
+          },
+          {
+            "start": 388,
+            "dur": 119
+          },
+          {
+            "start": 552,
+            "dur": 101
+          },
+          {
+            "start": 1103,
+            "dur": 56
+          }
+        ],
+        "loaf": [
+          {
+            "start": 94,
+            "dur": 64,
+            "blocking": 0,
+            "script": ""
+          },
+          {
+            "start": 274,
+            "dur": 85,
+            "blocking": 34,
+            "script": "app-sv-Azm08.js http://localhost:8080/build/assets/app-sv-Azm08.js 71"
+          },
+          {
+            "start": 388,
+            "dur": 123,
+            "blocking": 73,
+            "script": "utils-CNSXZ7CG.js MessagePort.onmessage 120"
+          },
+          {
+            "start": 552,
+            "dur": 101,
+            "blocking": 51,
+            "script": "night-scene-Bdivrnxu.js http://localhost:8080/build/assets/night-scene-Bdivrnxu.js 100"
+          },
+          {
+            "start": 1051,
+            "dur": 52,
+            "blocking": 0,
+            "script": "utils-CNSXZ7CG.js TimerHandler:setTimeout 47"
+          },
+          {
+            "start": 1103,
+            "dur": 70,
+            "blocking": 7,
+            "script": "app-sv-Azm08.js Scheduler.yield.then 57"
+          }
+        ],
+        "lcp": 196,
+        "ready": 1894,
+        "tbt": 149,
+        "longest": 119
+      }
+    ]
+  }
+}

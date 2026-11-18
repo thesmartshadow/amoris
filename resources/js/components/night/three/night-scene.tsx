@@ -4,7 +4,7 @@
 // post. Client-only, loaded with import() after first paint.
 import { MeshReflectorMaterial, useFBO } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
     CanvasTexture,
@@ -14,11 +14,14 @@ import {
     Path,
     PMREMGenerator,
     PlaneGeometry,
+    Scene,
     ShaderMaterial,
     Shape,
     ShapeGeometry,
+    Texture,
     Vector2,
     Vector3,
+    WebGLRenderer,
     WebGLRenderTarget,
 } from 'three';
 import type { Object3D, PerspectiveCamera, RectAreaLight } from 'three';
@@ -27,11 +30,12 @@ import { createStudioEnvironment } from '@/components/signature/three/environmen
 import { tokenColor } from '@/components/signature/three/materials';
 import type { BottleGender } from '@/components/signature/three/materials';
 import { useLabel } from '@/components/signature/three/studio';
+import { nextTask } from '@/lib/yield';
 import { filmAt } from '../film';
 import {
-    enqueueIdle,
+    enqueueSlot,
     isPhone,
-    nextIdle,
+    nextSlot,
     nightConfig,
     perfOn,
     reportTime,
@@ -42,7 +46,12 @@ import worldsFrag from '../shaders/worlds.frag.glsl?raw';
 import { COLLECTION_HEADER, collectionHeader } from '../store';
 import type { NightStore, NightTier } from '../store';
 import { AmorisBox, BOX, BOX_WIDTH, preparePinstripeMaps } from './box';
-import { NightBottle, restPose } from './night-bottle';
+import {
+    BOTTLE_PIECES,
+    NightBottle,
+    prepareBottlePiece,
+    restPose,
+} from './night-bottle';
 import { orbit, S4, storyCurves, storyParam, storyStage } from '../story';
 import { monogram } from '@/components/brand/logo-paths';
 import { Notes, NOTE_ANCHORS } from './notes';
@@ -55,7 +64,15 @@ import { inverseNeutral } from './tone';
 import type { BottlePose } from './night-bottle';
 import { useWorldEnvironment } from './world-env';
 
-RectAreaLightUniformsLib.init();
+/** P08 (host trace: a third of the 3D chunk's evaluation): the area lights' lookup tables are
+ *  built in the first start-up slot (before any program compiles), not at module load */
+let areaLightsReady = false;
+function prepareAreaLights(): void {
+    if (!areaLightsReady) {
+        areaLightsReady = true;
+        RectAreaLightUniformsLib.init();
+    }
+}
 
 const SEAM = { rest: 0.5, open: 0.04 } as const;
 /** 'warm' mount stages, one idle task each (P04 phone telemetry): 1 box, 2 sweeps + plinths,
@@ -240,16 +257,38 @@ function useWorldsBackdrop(store: NightStore) {
 }
 
 /** The neutral studio for the box, floor and plinths (the bottles carry their own). */
-function SceneStudio() {
+function SceneStudio({ pmrem }: { pmrem: PMREMGenerator }) {
     const gl = useThree((s) => s.gl);
     const scene = useThree((s) => s.scene);
     useEffect(() => {
-        const env = createStudioEnvironment(gl);
-        scene.environment = env;
+        // P08 (host trace: half of the canvas mount's task): the studio is rendered and
+        // pre-filtered in a start-up slot of its own, not inside the scene's first commit. It
+        // runs before the box's stage (the slot chain is in order), so every program the
+        // warm-up compiles already sees the environment.
+        let alive = true;
+        let env: Texture | null = null;
+        void enqueueSlot('area-lights', prepareAreaLights, () => alive);
+        // the shared generator's programs (cube, blur, GGX) compile on an empty studio in a
+        // slot of their own; the real studio then only renders (and the worlds' pre-filters
+        // find the GGX programs linked)
+        void enqueueSlot(
+            'pmrem-programs',
+            () => pmrem.fromScene(new Scene(), 0.035).dispose(),
+            () => alive,
+        );
+        void enqueueSlot(
+            'scene-studio',
+            () => {
+                env = createStudioEnvironment(gl, pmrem);
+                scene.environment = env;
+            },
+            () => alive,
+        );
 
         return () => {
+            alive = false;
             scene.environment = null;
-            env.dispose();
+            env?.dispose();
         };
     }, [gl, scene]);
 
@@ -291,17 +330,27 @@ function Night({
             return;
         }
         let alive = true;
-        // each stage commits synchronously inside its own idle task, timed for the telemetry;
-        // the box's pinstripe maps are built in a task of their own before its stage
+        // each stage commits synchronously in a frame slot of its own, timed for the telemetry;
+        // the box's pinstripe maps are built in a slot of their own before its stage
         void (async () => {
             if (stage === 0) {
-                await enqueueIdle(
+                await enqueueSlot(
                     'pinstripe-maps',
                     preparePinstripeMaps,
                     () => alive,
                 );
             }
-            await nextIdle(400);
+            // P08: the bottles' shared geometry, one piece per slot, before their stage
+            if (stage === 2) {
+                for (const name of BOTTLE_PIECES) {
+                    await enqueueSlot(
+                        `bottle-${name}`,
+                        () => prepareBottlePiece(name),
+                        () => alive,
+                    );
+                }
+            }
+            await nextSlot();
             if (alive) {
                 timed(`mount-stage-${stage + 1}`, () =>
                     flushSync(() => setStage(stage + 1)),
@@ -493,8 +542,13 @@ function Night({
                     meshes.push(o);
                 }
             });
+            // P08: where the driver links in parallel (KHR_parallel_shader_compile) every
+            // program is submitted, one per frame slot, and awaited together — the links
+            // overlap instead of adding up; without it each compile is synchronous, one per slot
+            const parallel = gl.extensions.has('KHR_parallel_shader_compile');
+            const linking: Promise<unknown>[] = [];
             for (const object of meshes) {
-                await nextIdle();
+                await nextSlot();
                 if (!alive) {
                     break;
                 }
@@ -503,19 +557,54 @@ function Night({
                 const pending = timed(
                     `compile ${object.name || object.type}`,
                     () => gl.compileAsync(object, camera, scene),
-                );
+                ).catch(() => undefined);
                 gl.setRenderTarget(previous);
-                await pending.catch(() => undefined);
+                if (parallel) {
+                    linking.push(pending);
+                } else {
+                    await pending;
+                }
             }
-            // then draw each object once on its own into the 1×1 target: texture and buffer
-            // uploads happen here, one object per idle task, not in the first frame (P04:
+            await Promise.all(linking);
+            // P08 (phone telemetry: one 161–181 ms "upload Mesh"): every texture goes up in a
+            // slot of its own before the objects draw (render targets are on the GPU already)
+            const textures = new Set<Texture>();
+            for (const object of meshes) {
+                const material = (object as Mesh).material;
+                for (const m of Array.isArray(material)
+                    ? material
+                    : [material]) {
+                    for (const value of Object.values(m)) {
+                        if (
+                            value instanceof Texture &&
+                            !(value as { isRenderTargetTexture?: boolean })
+                                .isRenderTargetTexture &&
+                            value.image
+                        ) {
+                            textures.add(value);
+                        }
+                    }
+                }
+            }
+            for (const texture of textures) {
+                await nextSlot();
+                if (!alive) {
+                    break;
+                }
+                timed(
+                    `texture ${texture.name || texture.uuid.slice(0, 4)}`,
+                    () => gl.initTexture(texture),
+                );
+            }
+            // then draw each object once on its own into the 1×1 target: buffer uploads (and
+            // any texture left) happen here, one object per frame slot, not in the first frame (P04:
             // the first frame was ≈ 300 ms on the phone)
             const drawn = new Map<Object3D, boolean>();
             for (const object of meshes) {
                 drawn.set(object, object.visible);
             }
             for (const object of meshes) {
-                await nextIdle();
+                await nextSlot();
                 if (!alive) {
                     break;
                 }
@@ -913,7 +1002,7 @@ function Night({
 
     return (
         <>
-            <SceneStudio />
+            <SceneStudio pmrem={pmrem} />
             {men.portal}
             {women.portal}
             <mesh
@@ -1011,7 +1100,30 @@ function Night({
 }
 
 /** tier-gated post, its own chunk: postprocessing evaluates in a task of its own (P04) */
-const Post = lazy(() => import('./post'));
+/** P08: the post-processing chunk starts loading with this one and renders without Suspense
+ *  once here (a lazy component's reveal is held up to 300 ms by React's Suspense throttle, and
+ *  the canvas waits for the post programs before it is ready) */
+type PostModule = typeof import('./post');
+let postModule: PostModule | null = null;
+const postPromise: Promise<PostModule> | null = import.meta.env.SSR
+    ? null
+    : import('./post').then((m) => (postModule = m));
+
+function usePost(): PostModule['default'] | null {
+    const [, loaded] = useState(0);
+    useEffect(() => {
+        if (!postModule && postPromise) {
+            let alive = true;
+            void postPromise.then(() => alive && loaded((n) => n + 1));
+
+            return () => {
+                alive = false;
+            };
+        }
+    }, []);
+
+    return postModule?.default ?? null;
+}
 
 /** lab telemetry: any shader program linked after the warm-up (a first-use cost inside an
  *  interaction frame), with when it happened */
@@ -1141,17 +1253,35 @@ export default function NightScene({
     // 'pdb': only the lab's poster/still capture reads the canvas back
     const { capture, lab } = nightConfig();
     const Probe = lab?.Probe;
+    const Post = usePost();
+    // P08 (host trace: renderer + the scene's first mount were one 138 ms task at 4× CPU): the
+    // scene mounts in the task after the renderer is created (plain state, no Suspense)
+    const [mounted, setMounted] = useState(false);
 
     return (
         <Canvas
             frameloop={capped || !warmed ? 'never' : 'demand'}
             dpr={dpr}
-            gl={{
-                antialias: false,
-                alpha: false,
-                powerPreference: 'high-performance',
-                toneMapping: NoToneMapping,
-                preserveDrawingBuffer: !perfOn('pdb') || capture,
+            // P08: built here, timed for the phone telemetry (its context creation was part of
+            // the canvas mount's long task). Synchronous on purpose: with an async factory R3F
+            // suspends the canvas behind a gate, and React holds that retry for up to 300 ms
+            // after any Suspense boundary changed (the sections hydrating) — measured: the
+            // scene mounted 365 ms late. The studio's pre-filter left this task instead.
+            gl={(defaults) => {
+                const renderer = timed(
+                    'renderer',
+                    () =>
+                        new WebGLRenderer({
+                            ...defaults,
+                            antialias: false,
+                            alpha: false,
+                            powerPreference: 'high-performance',
+                            preserveDrawingBuffer: !perfOn('pdb') || capture,
+                        }),
+                );
+                renderer.toneMapping = NoToneMapping;
+
+                return renderer;
             }}
             // near 0.25 (was 0.05): depth precision at S4 distance; the closest shot (S1
             // top-down over the stamp) stays ≥ 2.3 units away
@@ -1159,6 +1289,7 @@ export default function NightScene({
             aria-hidden
             // round 4 (critic r4 N3): any pixel nothing draws is the night, not black
             onCreated={({ gl }) => {
+                void nextTask().then(() => setMounted(true));
                 gl.setClearColor(tokenColor('--navy-950'));
                 // three's error checks query program status synchronously after every link
                 // (a stall per program on some drivers): dev builds only
@@ -1178,20 +1309,22 @@ export default function NightScene({
                 );
             }}
         >
-            <Night
-                store={store}
-                tier={tier}
-                notes={quality.notes}
-                onWarm={() => setSceneWarm(true)}
-            />
-            <Suspense fallback={null}>
+            {mounted && (
+                <Night
+                    store={store}
+                    tier={tier}
+                    notes={quality.notes}
+                    onWarm={() => setSceneWarm(true)}
+                />
+            )}
+            {mounted && Post && (
                 <Post
                     store={store}
                     high={high}
                     lite={quality.post === 'lite'}
                     onReady={() => setPostWarm(true)}
                 />
-            </Suspense>
+            )}
             {warmed && <FirstFrames />}
             {warmed && nightConfig().lab && <ProgramWatch />}
             {capped && warmed && <FrameScheduler fullRate={fullRate} />}

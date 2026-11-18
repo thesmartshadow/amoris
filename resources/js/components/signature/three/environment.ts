@@ -13,7 +13,12 @@ import {
 import type { Texture, WebGLRenderer } from 'three';
 import { tokenColor } from './materials';
 
-export function createStudioEnvironment(renderer: WebGLRenderer): Texture {
+/** `generator`: a caller's PMREM generator whose programs are already compiled (P08: the night
+ *  scene shares one; it is not disposed here) */
+export function createStudioEnvironment(
+    renderer: WebGLRenderer,
+    generator: PMREMGenerator | null = null,
+): Texture {
     const scene = new Scene();
     const room = new Mesh(
         new BoxGeometry(20, 20, 20),
@@ -55,9 +60,11 @@ export function createStudioEnvironment(renderer: WebGLRenderer): Texture {
     light('--ivory-100', 1.6, 3, 2, [2.5, 1.5, 9]); // small front kick: a highlight on the collar, not a wash on the glass
     light('--sand-300', 0.8, 8, 8, [0, 0, -8]); // neutral back wall (no gender colour: it would tint the wrong bottle)
 
-    const pmrem = new PMREMGenerator(renderer);
+    const pmrem = generator ?? new PMREMGenerator(renderer);
     const env = pmrem.fromScene(scene, 0.035).texture;
-    pmrem.dispose();
+    if (!generator) {
+        pmrem.dispose();
+    }
     scene.traverse((o) => {
         if (o instanceof Mesh) {
             o.geometry.dispose();

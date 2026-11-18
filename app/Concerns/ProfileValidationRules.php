@@ -46,4 +46,15 @@ trait ProfileValidationRules
                 : Rule::unique(User::class, 'email')->ignore($userId),
         ];
     }
+
+    /**
+     * Registration: the email's format only. Whether it is taken is never answered on the form
+     * (RegisterCustomer tells the existing owner by email instead).
+     *
+     * @return array<int, ValidationRule|array<mixed>|string>
+     */
+    protected function registrationEmailRules(): array
+    {
+        return ['required', 'string', 'email:rfc', 'max:190'];
+    }
 }

@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
 use App\Settings\CommerceSettings;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 
@@ -102,13 +103,17 @@ test('sizes no longer on sale are dropped (inactive size, hidden product, sold o
         ->and($flashed->pluck('reason')->unique()->values()->all())->toBe(['removed']);
 });
 
-test('registration merges the guest cart too', function () {
+test('a guest cart survives registering and joins the new account at its first sign-in', function () {
+    Notification::fake();
     $oud = perfume(['slug' => 'oud'], [50 => [50_000, 5]]);
     $token = guestCart([[size($oud, 50), 2]]);
 
     $this->withSession([CurrentCart::SESSION_KEY => $token])->post('/ar/register', [
         'name' => 'زبون جديد', 'email' => 'new@example.com', 'password' => 'password',
     ])->assertSessionHasNoErrors();
+    expect(session(CurrentCart::SESSION_KEY))->toBe($token);
+
+    $this->post('/ar/login', ['email' => 'new@example.com', 'password' => 'password']);
 
     expect(cartOf(User::query()->where('email', 'new@example.com')->sole()))->toBe([size($oud, 50)->id => 2]);
 });

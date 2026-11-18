@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Account\ShowVerifyEmail;
+use App\Http\Controllers\Auth\RegisterCustomerController;
 use App\Http\Controllers\Store\RedirectToLocalized;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
@@ -24,7 +25,9 @@ Route::prefix('{locale}')
             Route::get('login', [AuthenticatedSessionController::class, 'create'])->name('login');
             Route::post('login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:login')->name('login.store');
             Route::get('register', [RegisteredUserController::class, 'create'])->name('register');
-            Route::post('register', [RegisteredUserController::class, 'store'])->middleware('throttle:register')->name('register.store');
+            // own controller: one answer for new and taken emails (no account enumeration)
+            Route::post('register', [RegisterCustomerController::class, 'store'])->middleware('throttle:register')->name('register.store');
+            Route::get('register/check-email', [RegisterCustomerController::class, 'sent'])->name('register.sent');
             Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');
             Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])->middleware('throttle:password-email')->name('password.email');
             Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])->name('password.reset');

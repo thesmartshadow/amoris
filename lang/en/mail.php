@@ -27,4 +27,12 @@ return [
         'button' => 'Open the store',
         'note' => 'If you did not make this change, call the store right away using the numbers at the bottom of the site.',
     ],
+    'account_exists' => [
+        'subject' => 'You already have an account with us',
+        'heading' => 'Hello :name',
+        'line' => 'Someone, maybe you, tried to create a new account with this email. You already have one, so nothing was changed.',
+        'reset' => 'Forgot your password? Choose "Forgot your password?" on the sign-in page and we will send you a link.',
+        'button' => 'Sign in',
+        'note' => 'If this was not you, you can ignore this email: your account and password are unchanged.',
+    ],
 ];

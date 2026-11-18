@@ -409,5 +409,10 @@
     "store.cart.merged.close": "إغلاق",
     "store.account.addresses.delete_named": "سيُحذف العنوان «:place» من حسابك. طلباتك السابقة لا تتأثر.",
     "store.account.addresses.saved_count": "عناوينك المحفوظة: :count من :max",
-    "store.account.profile.email_password_hint": "لتغيير البريد اكتب كلمة المرور الحالية."
+    "store.account.profile.email_password_hint": "لتغيير البريد اكتب كلمة المرور الحالية.",
+    "store.auth.register_sent.title": "تحقّق من بريدك",
+    "store.auth.register_sent.lead": "أرسلنا رسالة إلى :email.",
+    "store.auth.register_sent.new": "إن كان البريد جديداً فحسابك جاهز: سجّل الدخول بكلمة المرور التي اخترتها، والرسالة فيها رابط لتأكيد البريد.",
+    "store.auth.register_sent.existing": "وإن كان لهذا البريد حساب من قبل، فالرسالة تذكّرك بتسجيل الدخول أو باستعادة كلمة المرور.",
+    "store.auth.register_sent.sign_in": "سجّل الدخول"
 }

@@ -656,7 +656,11 @@ export default function Checkout({
                                 <dt>{t('store.checkout.delivery')}</dt>
                                 <dd className="price">
                                     {chosen === null
-                                        ? t('store.checkout.fee_pick')
+                                        ? useSaved
+                                            ? t(
+                                                  'store.checkout.fee_pick_address',
+                                              )
+                                            : t('store.checkout.fee_pick')
                                         : chosen.fee === null
                                           ? t('store.checkout.fee_pending')
                                           : format.price(chosen.fee)}

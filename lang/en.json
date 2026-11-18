@@ -482,5 +482,6 @@
     "store.account.addresses.kept": "Address reviewed.",
     "store.account.overview.review_addresses": "Some saved addresses need your review before your next order.",
     "store.account.overview.review_action": "Review addresses",
-    "store.checkout.address.choose": "Choose the delivery address for this order."
+    "store.checkout.address.choose": "Choose the delivery address for this order.",
+    "store.checkout.fee_pick_address": "Choose an address"
 }

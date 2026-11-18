@@ -482,5 +482,6 @@
     "store.account.addresses.kept": "تمّت مراجعة العنوان.",
     "store.account.overview.review_addresses": "بعض عناوينك المحفوظة تحتاج مراجعتك قبل طلبك القادم.",
     "store.account.overview.review_action": "راجع العناوين",
-    "store.checkout.address.choose": "اختر عنوان التوصيل لهذا الطلب."
+    "store.checkout.address.choose": "اختر عنوان التوصيل لهذا الطلب.",
+    "store.checkout.fee_pick_address": "اختر العنوان"
 }

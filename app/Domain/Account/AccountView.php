@@ -122,9 +122,9 @@ final class AccountView
             'history' => $order->statusHistory->sortBy('id')
                 ->filter(fn (OrderStatusHistory $row): bool => $row->from_status !== $row->to_status)
                 ->values()->map(fn (OrderStatusHistory $row): array => [
-                'status' => $row->to_status->value,
-                'at' => $this->time($row->created_at),
-            ])->all(),
+                    'status' => $row->to_status->value,
+                    'at' => $this->time($row->created_at),
+                ])->all(),
             'paidAt' => $order->paid_at === null ? null : $this->time($order->paid_at),
             'canCancel' => $canCancel,
             'cancelHref' => route('store.account.orders.cancel', ['locale' => $locale, 'number' => $order->number]),

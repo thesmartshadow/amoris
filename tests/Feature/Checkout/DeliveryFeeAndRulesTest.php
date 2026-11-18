@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Orders\CancelOrder;
+use App\Actions\Orders\MarkOrderPaid;
 use App\Actions\Orders\SetDeliveryFee;
 use App\Actions\Orders\TransitionOrder;
 use App\Domain\Orders\Exceptions\IllegalOrderChange;
@@ -135,7 +136,7 @@ test('the customer\'s order steps list status changes only (fee and payment entr
     $owner = owner();
     app(TransitionOrder::class)($owner, $order, OrderStatus::Confirmed);
     app(SetDeliveryFee::class)($owner, $order->fresh(), 6_000);
-    app(App\Actions\Orders\MarkOrderPaid::class)($owner, $order->fresh());
+    app(MarkOrderPaid::class)($owner, $order->fresh());
 
     $this->get("/ar/account/orders/{$order->number}")->assertInertia(fn (Assert $page) => $page
         ->where('order.history', fn ($history) => collect($history)->pluck('status')->all() === ['new', 'confirmed'])

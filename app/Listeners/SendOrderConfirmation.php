@@ -5,12 +5,14 @@ namespace App\Listeners;
 use App\Events\OrderPlaced;
 use App\Notifications\OrderConfirmationEmail;
 use App\Settings\OrderSettings;
+use Illuminate\Contracts\Queue\ShouldQueue;
 
 /**
  * New order → the customer's confirmation email in the order's language, when the owner keeps
- * `orders.send_customer_email` on (DOMAIN §4, §9). Runs after the order is committed.
+ * `orders.send_customer_email` on (DOMAIN §4, §9). Queued after the order is committed, so a
+ * mail or notification failure never turns a placed order into an error page.
  */
-class SendOrderConfirmation
+class SendOrderConfirmation implements ShouldQueue
 {
     public function __construct(private OrderSettings $settings) {}
 

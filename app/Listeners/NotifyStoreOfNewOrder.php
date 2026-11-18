@@ -8,13 +8,14 @@ use App\Events\OrderPlaced;
 use App\Models\Admin;
 use App\Notifications\NewOrderEmail;
 use App\Notifications\NewOrderForAdmin;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Notification;
 
 /**
  * New order → a bell notification for every active admin who may see orders, and one queued email
- * to the store's notification recipients (DOMAIN.md §4).
+ * to the store's notification recipients (DOMAIN.md §4). Queued after commit (P07 audit F4).
  */
-class NotifyStoreOfNewOrder
+class NotifyStoreOfNewOrder implements ShouldQueue
 {
     public function handle(OrderPlaced $event): void
     {

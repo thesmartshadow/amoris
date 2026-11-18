@@ -33,6 +33,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 /**
  * A customer places an order from their cart (DOMAIN §3–§4; design docs/design/P07-ORDER-DESIGN.md).
@@ -77,7 +78,8 @@ final class PlaceOrder
 
         $cartId = Cart::query()->where('user_id', $user->id)->value('id');
         if ($cartId === null || ! CartItem::query()->where('cart_id', $cartId)->exists()) {
-            throw CheckoutRejected::field('cart', __('store.checkout.cart_empty'));
+            // a retry whose first attempt committed since the check above: that order, not "empty"
+            return $this->replay($user, $key) ?? throw CheckoutRejected::field('cart', __('store.checkout.cart_empty'));
         }
 
         $shipping = $this->shipping($user, $input);
@@ -91,7 +93,7 @@ final class PlaceOrder
             return DB::transaction(fn (): Order => $this->place($user, $key, $input, $shipping, $note, $locale), attempts: 3);
         } catch (UniqueConstraintViolationException $e) {
             // the transaction is gone (PostgreSQL aborted it); a fresh statement looks the key up
-            if (! str_contains($e->getMessage(), 'idempotency_key')) {
+            if (! str_contains($e->getMessage(), 'orders_idempotency_key_unique')) {
                 throw $e;
             }
 
@@ -156,7 +158,11 @@ final class PlaceOrder
         // 7. writes
         if ($shipping['save'] && $shipping['address'] === null
             && Address::query()->where('user_id', $user->id)->count() < SaveAddress::MAX_ADDRESSES) {
-            ($this->saveAddress)($user, $shipping['data']);
+            try {
+                ($this->saveAddress)($user, $shipping['data']);
+            } catch (ValidationException) {
+                // the book filled up in another tab meanwhile: this address is for this order only
+            }
         }
 
         $now = now();

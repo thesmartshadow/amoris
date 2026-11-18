@@ -472,5 +472,7 @@
     "store.done.fee_pending": "أجرة التوصيل تُحدَّد بالهاتف، والإجمالي لا يشملها.",
     "store.done.deliver_to": "التوصيل إلى",
     "store.done.follow": "تابع طلبك",
-    "store.done.continue": "تابع التسوّق"
+    "store.done.continue": "تابع التسوّق",
+    "store.list_separator": "، ",
+    "store.checkout.already_placed": "هذا الطلب أُرسل من قبل. ما أضفته إلى السلة بعده ما زال فيها."
 }

@@ -119,14 +119,26 @@ export function CartLines({
                                     aria-label={t('store.cart.decrease', {
                                         name: line.name,
                                     })}
-                                    disabled={busy !== null || line.qty <= 1}
+                                    disabled={
+                                        busy !== null ||
+                                        line.qty <= 1 ||
+                                        line.max === 0
+                                    }
                                     onClick={() =>
                                         router.patch(
                                             update.url({
                                                 locale,
                                                 variant: line.variant,
                                             }),
-                                            { qty: line.qty - 1 },
+                                            {
+                                                qty:
+                                                    line.max > 0
+                                                        ? Math.min(
+                                                              line.qty - 1,
+                                                              line.max,
+                                                          )
+                                                        : line.qty - 1,
+                                            },
                                             options(line.variant),
                                         )
                                     }
@@ -181,7 +193,6 @@ export function CartLines({
                         </div>
                         {note && (
                             <p
-                                role={blocking ? 'alert' : undefined}
                                 className={cn(
                                     'col-span-2 border-s-2 ps-3 text-sm',
                                     blocking

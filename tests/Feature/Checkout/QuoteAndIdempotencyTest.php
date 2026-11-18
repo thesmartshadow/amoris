@@ -152,3 +152,19 @@ test('order placement is rate limited per customer, with the message on the form
         ->assertRedirect('/ar/checkout')
         ->assertSessionHasErrors('checkout');
 });
+
+test('a replayed key says the order was already placed; what was added since stays in the cart', function () {
+    cartWith($this->user, [[onSale(50_000, 5), 1]]);
+    $page = checkoutPage();
+    $payload = checkoutPayload($page, governorate: $this->governorate);
+    $this->post('/ar/checkout', $payload);
+    $order = Order::query()->sole();
+
+    $later = onSale(40_000, 5, 30);
+    cartWith($this->user, [[$later, 1]]);
+    $this->post('/ar/checkout', $payload)->assertRedirect("/ar/checkout/done/{$order->number}")
+        ->assertSessionHas('status', __('store.checkout.already_placed'));
+
+    expect(Order::query()->count())->toBe(1)
+        ->and(CartItem::query()->sole()->variant_id)->toBe($later->id);
+});

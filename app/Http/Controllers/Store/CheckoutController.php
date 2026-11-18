@@ -65,15 +65,20 @@ class CheckoutController extends Controller
         }
 
         $request->session()->forget(self::KEY);
+        $done = redirect()->route('store.checkout.done', ['locale' => app()->getLocale(), 'number' => $order->number], 303);
 
-        return redirect()->route('store.checkout.done', ['locale' => app()->getLocale(), 'number' => $order->number], 303);
+        // a replayed key (an old tab, the back button): say so — anything added since stays in the cart
+        return $order->wasRecentlyCreated ? $done : $done->with('status', __('store.checkout.already_placed'));
     }
 
     public function done(Request $request, CheckoutPages $pages, string $number): Response
     {
         $order = $this->customer($request)->orders()->where('number', $number)->first() ?? abort(404);
 
-        return Inertia::render('store/checkout/done', $pages->done($order, app()->getLocale()));
+        return Inertia::render('store/checkout/done', [
+            ...$pages->done($order, app()->getLocale()),
+            'status' => $request->session()->get('status'),
+        ]);
     }
 
     private function customer(Request $request): User

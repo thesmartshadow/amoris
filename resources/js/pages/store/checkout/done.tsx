@@ -6,6 +6,7 @@ import { MiddotLabel } from '@/components/brand/middot-label';
 import {
     pageWidth,
     SectionTitle,
+    StatusNote,
 } from '@/components/store/account/account-shell';
 import { AddressLines } from '@/components/store/account/address-lines';
 import { StoreHead } from '@/components/store/store-head';
@@ -44,9 +45,10 @@ type Props = {
         href: string;
     };
     deliveryNote: string | null;
+    status?: string | null;
 };
 
-export default function Done({ order, deliveryNote }: Props) {
+export default function Done({ order, deliveryNote, status = null }: Props) {
     const t = useT();
     const format = useFormat();
     const { locale } = usePage().props;
@@ -89,6 +91,11 @@ export default function Done({ order, deliveryNote }: Props) {
                         'grid gap-10 py-8 lg:grid-cols-12 lg:gap-x-6 lg:py-12',
                     )}
                 >
+                    {status && (
+                        <div className="lg:col-span-12">
+                            <StatusNote status={status} />
+                        </div>
+                    )}
                     <section
                         aria-labelledby="done-items"
                         className="grid content-start gap-4 lg:col-span-7"

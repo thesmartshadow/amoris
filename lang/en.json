@@ -472,5 +472,7 @@
     "store.done.fee_pending": "The delivery fee is confirmed by phone; the total does not include it.",
     "store.done.deliver_to": "Deliver to",
     "store.done.follow": "Follow your order",
-    "store.done.continue": "Continue shopping"
+    "store.done.continue": "Continue shopping",
+    "store.list_separator": ", ",
+    "store.checkout.already_placed": "This order was already placed. Anything you added to the cart since is still there."
 }

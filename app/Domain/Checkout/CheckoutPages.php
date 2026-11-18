@@ -34,11 +34,12 @@ final class CheckoutPages
     ) {}
 
     /**
+     * @param  list<array{item: CartItem, state: LineState|null, problem: LineProblem|null, variant: ProductVariant|null}>|null  $lines  already loaded lines (checkout)
      * @return array{lines: list<CartLine>, subtotal: int, count: int, blocked: bool, priceNotes: bool}
      */
-    public function cart(?Cart $cart, string $locale): array
+    public function cart(?Cart $cart, string $locale, ?array $lines = null): array
     {
-        $lines = $cart === null ? [] : $this->contents->lines($cart);
+        $lines ??= $cart === null ? [] : $this->contents->lines($cart);
         $shown = array_map(fn (array $line): array => $this->line($line, $locale), $lines);
 
         return [
@@ -62,7 +63,7 @@ final class CheckoutPages
 
         return [
             'idempotencyKey' => $key,
-            'cart' => $this->cart($cart, $locale),
+            'cart' => $this->cart($cart, $locale, $lines),
             'governorates' => Governorate::query()->where('is_active', true)->orderBy('sort')->orderBy('id')->get()
                 ->map(function (Governorate $governorate) use ($priced, $rules, $locale): array {
                     $quote = CheckoutQuotes::quote($governorate, $priced, $rules);

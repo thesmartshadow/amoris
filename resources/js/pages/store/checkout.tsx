@@ -240,7 +240,11 @@ export default function Checkout({
                                                                 ),
                                                         ]
                                                             .filter(Boolean)
-                                                            .join('، ')}
+                                                            .join(
+                                                                t(
+                                                                    'store.list_separator',
+                                                                ),
+                                                            )}
                                             </li>
                                         ))}
                                         {quoteChanged.feeFrom !==

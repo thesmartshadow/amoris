@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Support\AdminNavigationGroup;
 use App\Filament\Support\AmorisPalette;
+use App\Filament\Support\InitialsAvatarProvider;
 use App\Http\Controllers\Admin\PrintOrder;
 use App\Http\Controllers\Admin\SwitchAdminLocale;
 use App\Http\Middleware\RequireAdminMultiFactor;
@@ -59,6 +60,8 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogo(fn (): View => view('filament.brand'))
             ->brandLogoHeight('1.75rem')
             ->favicon(asset('favicon.svg'))
+            // no third-party avatar requests (ui-avatars.com would receive every admin's name)
+            ->defaultAvatarProvider(InitialsAvatarProvider::class)
             ->colors([
                 'primary' => AmorisPalette::FOIL,
                 'danger' => AmorisPalette::WINE,

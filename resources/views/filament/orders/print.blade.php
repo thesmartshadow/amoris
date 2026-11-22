@@ -19,7 +19,9 @@
     </style>
 </head>
 <body>
-    <button class="noprint" onclick="window.print()">{{ __('admin.orders.actions.print') }}</button>
+    <button class="noprint" type="button" id="print">{{ __('admin.orders.actions.print') }}</button>
+    {{-- P09 CSP: no inline handlers; a nonced listener instead --}}
+    <script nonce="{{ Vite::cspNonce() }}">document.getElementById('print').addEventListener('click', function () { window.print(); });</script>
     <h1>{{ __('admin.orders.print.store') }} — {{ __('admin.orders.print.title', ['number' => $order->number]) }}</h1>
     <div class="muted num" dir="ltr">{{ $order->placed_at->timezone('Asia/Baghdad')->format('Y-m-d H:i') }}</div>
 

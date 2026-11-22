@@ -1,0 +1,48 @@
+<?php
+
+use App\Http\Middleware\TrustProxies;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Http\Middleware\TrustHosts;
+use Illuminate\Http\Request;
+use Symfony\Component\Process\Process;
+
+// P09: production defaults that do not depend on someone remembering an .env line.
+
+/** Evaluates a config file the way a production process would (fresh PHP, given env). */
+function productionConfig(string $file, string $key, array $env = []): mixed
+{
+    $process = new Process(
+        ['php', '-r', "require 'vendor/autoload.php'; new Illuminate\\Foundation\\Application(getcwd()); echo json_encode((require 'config/{$file}.php')['{$key}']);"],
+        base_path(),
+        ['APP_ENV' => 'production', 'SESSION_SECURE_COOKIE' => false, 'APP_DEBUG' => false, ...$env],
+    );
+    $process->mustRun();
+
+    return json_decode($process->getOutput(), true);
+}
+
+test('session cookies are Secure in production unless explicitly turned off, HttpOnly and SameSite=Lax', function () {
+    expect(productionConfig('session', 'secure'))->toBeTrue()
+        ->and(productionConfig('session', 'secure', ['APP_ENV' => 'local']))->toBeFalse()
+        ->and(productionConfig('session', 'http_only'))->toBeTrue()
+        ->and(productionConfig('session', 'same_site'))->toBe('lax')
+        ->and(productionConfig('app', 'debug'))->toBeFalse();
+});
+
+test('forwarded headers count only from the configured proxies', function () {
+    $request = Request::create('http://amoris.test/ar', server: ['REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '203.0.113.9']);
+
+    config(['amoris.security.trusted_proxies' => '']);
+    (new TrustProxies)->handle($request, fn () => response('ok'));
+    expect($request->ip())->toBe('10.0.0.5');
+
+    config(['amoris.security.trusted_proxies' => '10.0.0.0/8, 192.168.1.1']);
+    $request = Request::create('http://amoris.test/ar', server: ['REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '203.0.113.9']);
+    (new TrustProxies)->handle($request, fn () => response('ok'));
+    expect($request->ip())->toBe('203.0.113.9');
+});
+
+test('the app answers only its own host in production (TrustHosts in the global stack)', function () {
+    expect(app(Kernel::class)->hasMiddleware(TrustHosts::class))->toBeTrue()
+        ->and(app(Kernel::class)->hasMiddleware(TrustProxies::class))->toBeTrue();
+});

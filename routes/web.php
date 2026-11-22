@@ -24,8 +24,14 @@ use App\Http\Controllers\Store\WishlistToggle;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+use Inertia\Middleware\EncryptHistory;
 
 Route::get('/', RedirectToDefaultLocale::class)->name('home');
+
+// P09 (audit S8): Filament registers download routes for exports/imports, which this store does not
+// use (no tables): they answered 500 to anyone. Registered after Filament's, these win.
+Route::get('filament/exports/{export}/download', fn () => abort(404))->name('filament.exports.download');
+Route::get('filament/imports/{import}/failed-rows/download', fn () => abort(404))->name('filament.imports.failed-rows.download');
 
 Route::prefix('{locale}')
     ->where(['locale' => implode('|', config('app.supported_locales'))])
@@ -34,17 +40,17 @@ Route::prefix('{locale}')
     ->group(function () {
         Route::get('/', ShowHome::class)->name('home');
         // The pour's landing page (P01d) + the listing's filters, sort and pagination (P05).
-        Route::get('collections/{gender}', ShowCollection::class)->whereIn('gender', ['men', 'women', 'unisex'])->name('collection');
+        Route::get('collections/{gender}', ShowCollection::class)->whereIn('gender', ['men', 'women', 'unisex'])->middleware('throttle:store-browse')->name('collection');
         Route::get('policies/{policy}', ShowPolicy::class)->whereIn('policy', StoreShell::POLICIES)->name('policy');
 
         // Catalog (P05)
-        Route::get('products', [ShowListing::class, 'all'])->name('products');
+        Route::get('products', [ShowListing::class, 'all'])->middleware('throttle:store-browse')->name('products');
         Route::get('products/{product}', ShowProduct::class)->where('product', '[a-z0-9-]+')->name('product');
-        Route::get('offers', [ShowListing::class, 'offers'])->name('offers');
+        Route::get('offers', [ShowListing::class, 'offers'])->middleware('throttle:store-browse')->name('offers');
         Route::get('brands', ShowBrands::class)->name('brands');
-        Route::get('brands/{brand}', [ShowListing::class, 'brand'])->where('brand', '[a-z0-9-]+')->name('brand');
-        Route::get('categories/{category}', [ShowListing::class, 'category'])->where('category', '[a-z0-9-]+')->name('category');
-        Route::get('search', ShowSearch::class)->name('search');
+        Route::get('brands/{brand}', [ShowListing::class, 'brand'])->where('brand', '[a-z0-9-]+')->middleware('throttle:store-browse')->name('brand');
+        Route::get('categories/{category}', [ShowListing::class, 'category'])->where('category', '[a-z0-9-]+')->middleware('throttle:store-browse')->name('category');
+        Route::get('search', ShowSearch::class)->middleware('throttle:store-search')->name('search');
         Route::middleware('throttle:store-lookup')->group(function () {
             Route::get('search/suggest', SearchSuggestions::class)->name('search.suggest');
             Route::get('listing/count', CountListing::class)->name('listing.count');
@@ -58,8 +64,10 @@ Route::prefix('{locale}')
             Route::post('cart/acknowledge', [CartController::class, 'acknowledge'])->name('cart.acknowledge');
         });
 
-        // Checkout (P07): signed-in customers only; placement is rate limited per customer
-        Route::middleware('auth:web')->group(function () {
+        // Checkout (P07): signed-in customers only; placement is rate limited per customer.
+        // P09 (audit S10): signed-in pages keep their history entries encrypted, so Back after
+        // signing out on a shared phone shows nothing (the key is dropped at logout)
+        Route::middleware(['auth:web', EncryptHistory::class])->group(function () {
             Route::get('checkout', [CheckoutController::class, 'show'])->name('checkout');
             Route::post('checkout', [CheckoutController::class, 'store'])->middleware('throttle:place-order')->name('checkout.store');
             Route::get('checkout/done/{number}', [CheckoutController::class, 'done'])->where('number', '[A-Za-z0-9-]+')->name('checkout.done');
@@ -69,7 +77,7 @@ Route::prefix('{locale}')
         Route::get('wishlist/sign-in', WishlistSignIn::class)->name('wishlist.sign-in');
 
         // Customer account (P06): own records only (every lookup is scoped to the signed-in user).
-        Route::middleware('auth:web')->group(function () {
+        Route::middleware(['auth:web', EncryptHistory::class])->group(function () {
             Route::get('wishlist', ShowWishlist::class)->name('wishlist');
             Route::prefix('account')->name('account')->group(function () {
                 Route::get('/', ShowAccount::class)->name('');

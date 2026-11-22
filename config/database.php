@@ -97,6 +97,8 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // P09 (audit S7): query bindings (names, phones, addresses) never in exception messages
+            'mask_bindings_in_exception_messages' => (bool) env('DB_MASK_BINDINGS', true),
         ],
 
         'sqlsrv' => [

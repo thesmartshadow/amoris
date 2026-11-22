@@ -39,6 +39,12 @@ return [
                     base_path('vendor'),
                     base_path('node_modules'),
                     storage_path('framework'),
+                    // P09 (audit S17): no secrets or personal data in the file backup: the env
+                    // file (keys, DB password) is kept apart; logs and test output are not backed up
+                    base_path('.env'),
+                    storage_path('logs'),
+                    storage_path('playwright'),
+                    storage_path('inertia-devtools'),
                 ],
 
                 /*

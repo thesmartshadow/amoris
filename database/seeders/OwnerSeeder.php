@@ -5,6 +5,8 @@ namespace Database\Seeders;
 use App\Enums\AdminRole;
 use App\Models\Admin;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules\Password;
 
 class OwnerSeeder extends Seeder
 {
@@ -24,6 +26,15 @@ class OwnerSeeder extends Seeder
         }
 
         if (Admin::query()->where('email', $email)->exists()) {
+            return;
+        }
+
+        // P09 (audit S17): the seeded owner password meets the same rules as any admin password
+        $check = Validator::make(['password' => $password, 'email' => $email], ['email' => ['email'], 'password' => [Password::defaults()]]);
+
+        if ($check->fails()) {
+            $this->command?->error('OWNER_PASSWORD / OWNER_EMAIL rejected: '.$check->errors()->first().' Owner admin not seeded.');
+
             return;
         }
 

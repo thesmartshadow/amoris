@@ -3,6 +3,7 @@
 use App\Actions\Admins\SetAdminMfaRequirement;
 use App\Enums\AdminAuditAction;
 use App\Filament\Pages\Auth\EditProfile;
+use App\Filament\Pages\Auth\Login;
 use App\Http\Middleware\RequireAdminMultiFactor;
 use App\Models\Admin;
 use App\Models\AdminAudit;
@@ -11,7 +12,6 @@ use App\Notifications\AdminSecurityNotice;
 use Database\Factories\AdminFactory;
 use Database\Seeders\PermissionSeeder;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
-use Filament\Auth\Pages\Login;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Hash;

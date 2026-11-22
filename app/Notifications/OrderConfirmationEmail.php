@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Settings\DeliverySettings;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -16,7 +17,7 @@ use Illuminate\Support\Number;
  * number, items, totals, the delivery fee or that it is set by phone, the governorate/area, cash
  * on delivery and what happens next — no phone number (DOMAIN §6.10). Queued after commit.
  */
-final class OrderConfirmationEmail extends Notification implements ShouldQueue
+final class OrderConfirmationEmail extends Notification implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 

@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Middleware\TrustProxies;
+use App\Logging\RedactPersonalData;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Middleware\TrustHosts;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\Process\Process;
 
 // P09: production defaults that do not depend on someone remembering an .env line.
@@ -45,4 +47,20 @@ test('forwarded headers count only from the configured proxies', function () {
 test('the app answers only its own host in production (TrustHosts in the global stack)', function () {
     expect(app(Kernel::class)->hasMiddleware(TrustHosts::class))->toBeTrue()
         ->and(app(Kernel::class)->hasMiddleware(TrustProxies::class))->toBeTrue();
+});
+
+test('log files redact contact data and query bindings are masked (DOMAIN §6.10)', function () {
+    expect(config('logging.channels.single.tap'))->toContain(RedactPersonalData::class)
+        ->and(config('logging.channels.daily.tap'))->toContain(RedactPersonalData::class)
+        ->and(config('database.connections.pgsql.mask_bindings_in_exception_messages'))->toBeTrue();
+
+    $path = storage_path('logs/redaction-test.log');
+    @unlink($path);
+    config(['logging.channels.single.path' => $path]);
+    Log::forgetChannel('single');
+    Log::channel('single')->error('placing order for zahra@example.iq failed', ['phone' => '07701234567']);
+    Log::forgetChannel('single');
+
+    expect(file_get_contents($path))->toContain('[email]', '[phone]')->not->toContain('zahra@', '07701234567');
+    @unlink($path);
 });

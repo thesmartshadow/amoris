@@ -105,3 +105,12 @@ test('admin avatars are drawn locally, never fetched from a third party', functi
     expect($html)->not->toContain('ui-avatars.com')
         ->and(base64_decode((string) str((string) app(InitialsAvatarProvider::class)->get($owner))->after('base64,')))->toContain('زع');
 });
+
+test('unused Filament export/import downloads answer 404, not a 500', function () {
+    $this->get('/filament/exports/1/download')->assertNotFound();
+    $this->get('/filament/imports/1/failed-rows/download')->assertNotFound();
+});
+
+test('Inertia devtools (it records page props) are off unless explicitly enabled', function () {
+    expect(config('inertia.devtools.enabled'))->toBeFalse();
+});

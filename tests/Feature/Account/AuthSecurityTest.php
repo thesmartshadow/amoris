@@ -1,7 +1,18 @@
 <?php
 
+use App\Domain\Auth\AccountSignInLimit;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\User;
+use App\Notifications\AccountExistsNotice;
+use App\Notifications\EmailChangedNotice;
+use App\Notifications\NewOrderEmail;
+use App\Notifications\OrderConfirmationEmail;
+use App\Notifications\ResetCustomerPassword;
+use App\Notifications\VerifyCustomerEmail;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 
 /*
  * Rate limits (DOMAIN §6.6) and the way back after signing in (no open redirect).
@@ -120,4 +131,78 @@ test('a rate-limited add to cart says so where the product page shows cart error
         ->post('/en/cart/items', ['variant' => $variant->id, 'qty' => 1])
         ->assertRedirect('/en/products/oud')
         ->assertSessionHasErrors('cart');
+});
+
+test('P09: failed sign-ins are capped per account across addresses; a success clears the count', function () {
+    $user = User::factory()->create(['email' => 'target@example.com']);
+
+    // 20 wrong passwords from 20 different addresses (each under its own per-address limit)
+    foreach (range(1, 20) as $i) {
+        $this->withServerVariables(['REMOTE_ADDR' => "198.51.100.{$i}"])
+            ->post('/ar/login', ['email' => 'Target@example.com', 'password' => 'wrong'])
+            ->assertSessionHasErrors('email');
+    }
+
+    // a 21st address with the right password is refused before the password is checked
+    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7'])
+        ->post('/ar/login', ['email' => 'target@example.com', 'password' => 'password'])
+        ->assertTooManyRequests();
+    $this->assertGuest('web');
+
+    // other accounts are not affected
+    $other = User::factory()->create();
+    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7'])
+        ->post('/ar/login', ['email' => $other->email, 'password' => 'password']);
+    $this->assertAuthenticatedAs($other, 'web');
+});
+
+test('P09: a successful sign-in resets the account count', function () {
+    $user = User::factory()->create();
+    $limit = app(AccountSignInLimit::class);
+
+    foreach (range(1, 5) as $i) {
+        $limit->hit('web', $user->email);
+    }
+    $this->post('/ar/login', ['email' => $user->email, 'password' => 'password']);
+    $this->assertAuthenticatedAs($user, 'web');
+
+    expect(RateLimiter::attempts('signin-account:web:'.sha1($user->email)))->toBe(0);
+});
+
+test('P09: the search results page is limited per visitor (cookieless clients by address)', function () {
+    foreach (range(1, 60) as $i) {
+        $this->get('/ar/search?q=rose'.$i)->assertOk();
+    }
+
+    $this->get('/ar/search?q=rose')->assertTooManyRequests();
+    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.50'])->get('/ar/search?q=rose')->assertOk();
+});
+
+test('P09: signed-in pages keep their history encrypted and signing out drops the key', function () {
+    $user = User::factory()->create();
+    $inertia = ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request())];
+
+    // (a public page in a fresh request is not encrypted; the factory is shared within one test)
+    expect($this->get('/ar/products', $inertia)->json('encryptHistory'))->toBeFalsy();
+    $this->actingAs($user, 'web')->get('/ar/account', $inertia)->assertJsonPath('encryptHistory', true);
+
+    $this->post('/ar/logout')->assertRedirect();
+    $this->get('/ar', $inertia)->assertJsonPath('clearHistory', true);
+});
+
+test('P09: queued customer mails are encrypted on the queue', function (string $class) {
+    expect(in_array(ShouldBeEncrypted::class, class_implements($class), true))->toBeTrue();
+})->with([
+    EmailChangedNotice::class,
+    AccountExistsNotice::class,
+    VerifyCustomerEmail::class,
+    OrderConfirmationEmail::class,
+    NewOrderEmail::class,
+    ResetCustomerPassword::class,
+]);
+
+test('P09: failed jobs and expired reset tokens are pruned on schedule', function () {
+    $commands = collect(app(Schedule::class)->events())->map(fn ($e) => (string) $e->command)->join("\n");
+
+    expect($commands)->toContain('queue:prune-failed', 'auth:clear-resets');
 });

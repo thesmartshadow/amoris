@@ -3,6 +3,7 @@
 use App\Http\Controllers\Account\ShowVerifyEmail;
 use App\Http\Controllers\Auth\RegisterCustomerController;
 use App\Http\Controllers\Store\RedirectToLocalized;
+use App\Http\Middleware\RefuseLockedSignIn;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
@@ -23,7 +24,7 @@ Route::prefix('{locale}')
     ->group(function () {
         Route::middleware('guest:web')->group(function () {
             Route::get('login', [AuthenticatedSessionController::class, 'create'])->name('login');
-            Route::post('login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:login')->name('login.store');
+            Route::post('login', [AuthenticatedSessionController::class, 'store'])->middleware(['throttle:login', RefuseLockedSignIn::class])->name('login.store');
             Route::get('register', [RegisteredUserController::class, 'create'])->name('register');
             // own controller: one answer for new and taken emails (no account enumeration)
             Route::post('register', [RegisterCustomerController::class, 'store'])->middleware('throttle:register')->name('register.store');

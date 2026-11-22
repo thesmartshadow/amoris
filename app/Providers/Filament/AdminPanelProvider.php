@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\EditProfile;
+use App\Filament\Pages\Auth\Login;
 use App\Filament\Support\AdminNavigationGroup;
 use App\Filament\Support\AmorisPalette;
 use App\Filament\Support\InitialsAvatarProvider;
@@ -40,8 +41,9 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            // Filament's login throttles to 5 attempts per minute per IP (AdminLoginThrottleTest).
-            ->login()
+            // Filament's login throttles to 5 attempts per minute per IP (AdminLoginThrottleTest);
+            // App\Filament\Pages\Auth\Login adds the per-account cap across addresses (P09)
+            ->login(Login::class)
             ->profile(EditProfile::class, isSimple: false)
             // P09: authenticator app (TOTP) + 8 recovery codes. "Required" is on for the whole panel
             // (Filament registers the set-up page and its middleware while routes load, before

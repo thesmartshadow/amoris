@@ -18,7 +18,19 @@ final class Translatable
      */
     public static function make(Field $field, ?Closure $modifyLocalizedFieldUsing = null): Component
     {
+        // P09 (Later P03 EN panel): each language's field writes in its own direction — Arabic
+        // stays right-to-left in the English panel, English left-to-right in the Arabic one
+        $withDirection = function (Field $field, string $locale) use ($modifyLocalizedFieldUsing): Field {
+            if (method_exists($field, 'extraInputAttributes')) {
+                $field->extraInputAttributes(['dir' => $locale === 'ar' ? 'rtl' : 'ltr'], merge: true);
+            }
+
+            $modified = $modifyLocalizedFieldUsing !== null ? $modifyLocalizedFieldUsing($field, $locale) : null;
+
+            return $modified instanceof Field ? $modified : $field;
+        };
+
         // @phpstan-ignore method.notFound
-        return $field->translatable(modifyLocalizedFieldUsing: $modifyLocalizedFieldUsing);
+        return $field->translatable(modifyLocalizedFieldUsing: $withDirection);
     }
 }

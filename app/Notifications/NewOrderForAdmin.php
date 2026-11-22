@@ -34,20 +34,29 @@ class NewOrderForAdmin extends Notification
      */
     public function toDatabase(object $notifiable): array
     {
-        // Stored rendered, so in the panel's default language (the per-session EN switch is not known here).
-        $locale = (string) config('app.admin_locale', 'ar');
+        $facts = ['type' => 'new_order', 'order_id' => $this->order->id, 'number' => $this->order->number, 'total' => $this->order->total];
 
+        // Rendered in the panel's default language for anything that reads the row as is; the bell
+        // (App\Livewire\AdminDatabaseNotifications) renders it again from `amoris` in the
+        // viewer's language (P09: an admin on the English switch no longer sees Arabic)
+        return [...self::render($facts, (string) config('app.admin_locale', 'ar'))->getDatabaseMessage(), 'amoris' => $facts];
+    }
+
+    /**
+     * @param  array{type: string, order_id: int, number: string, total: int}  $facts
+     */
+    public static function render(array $facts, string $locale): FilamentNotification
+    {
         return FilamentNotification::make()
-            ->title(__('admin.notifications.new_order_title', ['number' => $this->order->number], $locale))
-            ->body(__('admin.notifications.new_order_body', ['total' => Number::format($this->order->total).' '.__('admin.money.iqd', locale: $locale)], $locale))
+            ->title(__('admin.notifications.new_order_title', ['number' => $facts['number']], $locale))
+            ->body(__('admin.notifications.new_order_body', ['total' => Number::format($facts['total']).' '.__('admin.money.iqd', locale: $locale)], $locale))
             ->icon('heroicon-o-shopping-bag')
             ->iconColor('warning')
             ->actions([
                 Action::make('view')
                     ->label(__('admin.notifications.open', locale: $locale))
-                    ->url(OrderResource::getUrl('view', ['record' => $this->order], panel: 'admin'))
+                    ->url(OrderResource::getUrl('view', ['record' => $facts['order_id']], panel: 'admin'))
                     ->markAsRead(),
-            ])
-            ->getDatabaseMessage();
+            ]);
     }
 }

@@ -11,7 +11,7 @@ import {
     ShoppingBagIcon,
     UserIcon,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import { Monogram, Wordmark } from '@/components/brand/logo';
 import {
@@ -259,6 +259,18 @@ export function SiteHeader({
     const { locale, alternates } = page;
     const count = cartCount ?? page.cartCount ?? 0;
     const { shown, rose } = useShownCount(count);
+    // P09 (a11y A12): a changed count is said once (not on page load); the toast says what was added
+    const [said, setSaid] = useState('');
+    const firstCount = useRef(true);
+    useEffect(() => {
+        if (firstCount.current) {
+            firstCount.current = false;
+
+            return;
+        }
+        setSaid(t('store.header.cart_count', { count: format.number(shown) }));
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new count speaks
+    }, [shown]);
     const other = locale === 'ar' ? 'en' : 'ar';
     const nav = useNav();
     const compact = useScrolled() || forcedCompact;
@@ -364,6 +376,9 @@ export function SiteHeader({
                     >
                         <HeartIcon className="size-5" />
                     </IconAction>
+                </span>
+                <span aria-live="polite" className="sr-only">
+                    {said}
                 </span>
                 <IconAction
                     label={t('store.header.cart_count', {

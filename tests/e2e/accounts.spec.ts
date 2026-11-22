@@ -1,4 +1,5 @@
 import { devices, expect, test } from '@playwright/test';
+import { waitForInteractive } from './support/interactive';
 
 // P06 on an Arabic phone: register → check email → sign in → sign out → sign in → add an address → heart a perfume →
 // the wishlist → remove it there. Plus the P06 step 0 fixes on the demo catalog: the phone
@@ -24,8 +25,10 @@ test('ar phone: register → sign out → sign in → address → wishlist', asy
     const email = `e2e-${Date.now()}@example.test`;
     const password = `e2e-${Math.random().toString(36).slice(2, 12)}`;
 
-    // register: no confirmation field; the password can be shown
+    // register: no confirmation field; the password can be shown (after hydration: the
+    // show/hide button is JavaScript)
     await page.goto('/ar/register');
+    await waitForInteractive(page);
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await page.getByLabel('الاسم').fill('زبون التجربة');
     await page.getByLabel('البريد الإلكتروني').fill(email);

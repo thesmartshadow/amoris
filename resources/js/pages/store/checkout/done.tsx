@@ -131,7 +131,9 @@ export default function Done({ order, deliveryNote, status = null }: Props) {
                                     className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-s-2 border-b border-sand-300 border-s-g-line py-3 ps-4"
                                 >
                                     <span className="label-caps text-xs text-ink-600">
-                                        <bdi dir="ltr">{line.brand}</bdi>
+                                        <bdi dir="ltr" lang="en">
+                                            {line.brand}
+                                        </bdi>
                                     </span>
                                     <span className="row-span-2 self-center text-end price">
                                         {format.price(line.lineTotal)}

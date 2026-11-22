@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\SwitchAdminLocale;
 use App\Http\Middleware\NoIndex;
 use App\Http\Middleware\RequireAdminMultiFactor;
 use App\Http\Middleware\SetAdminLocale;
+use App\Livewire\AdminDatabaseNotifications;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
@@ -74,7 +75,7 @@ class AdminPanelProvider extends PanelProvider
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->sidebarCollapsibleOnDesktop()
             // New-order bell (NewOrderForAdmin), polled.
-            ->databaseNotifications()
+            ->databaseNotifications(livewireComponent: AdminDatabaseNotifications::class)
             ->databaseNotificationsPolling('30s')
             // Keyed by enum case; labels are closures so they follow the per-request locale (EN switch).
             ->navigationGroups(collect(AdminNavigationGroup::cases())->mapWithKeys(fn (AdminNavigationGroup $group): array => [

@@ -184,6 +184,10 @@ test('the safe link rule', function (mixed $value, bool $httpsOnly, bool $ok) {
     ['https://user:pass@example.com', false, false],
     ["/ar/\noffers", false, false],
     ['/\\evil.example', false, false],
+    // P09: percent-encoded protocol-relative paths
+    ['/%2F%2Fevil.example', false, false],
+    ['/%2f%5Cevil.example', false, false],
+    ['/ar/search?q=%2F', false, true],
     [null, false, false],
 ]);
 

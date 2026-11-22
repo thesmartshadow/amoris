@@ -172,7 +172,9 @@ export default function Order({ order, status }: Props) {
                                 className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-s-2 border-b border-sand-300 border-s-g-line py-4 ps-4"
                             >
                                 <span className="label-caps text-xs text-ink-600">
-                                    <bdi dir="ltr">{line.brand}</bdi>
+                                    <bdi dir="ltr" lang="en">
+                                        {line.brand}
+                                    </bdi>
                                 </span>
                                 <span className="row-span-2 self-center text-end price text-base">
                                     {format.price(line.lineTotal)}

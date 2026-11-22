@@ -50,3 +50,15 @@ it('does not rebuild the index when only a flag changes', function () {
 
     expect($product->refresh()->search_text)->toBe('sentinel');
 });
+
+test('P09: a bulk write that bypasses the models is fixed by the reindex command', function () {
+    $product = perfume(['slug' => 'bulk-oud', 'name' => ['ar' => 'عود قديم', 'en' => 'Old Oud']]);
+
+    // the query builder skips the observers: search still knows the old name
+    Product::query()->whereKey($product->id)->update(['name' => json_encode(['ar' => 'مسك جديد', 'en' => 'New Musk'])]);
+    expect(Product::query()->whereKey($product->id)->value('search_text'))->toContain('old oud');
+
+    $this->artisan('amoris:search-reindex')->expectsOutputToContain('Reindexed')->assertSuccessful();
+
+    expect(Product::query()->whereKey($product->id)->value('search_text'))->toContain('new musk')->not->toContain('old oud');
+});

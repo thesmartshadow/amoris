@@ -185,7 +185,9 @@ export function SignatureCard({
 
             <div className="grid gap-1">
                 <p className="line-clamp-2 label-caps text-xs text-ink-600">
-                    <bdi dir="ltr">{product.brand}</bdi>
+                    <bdi dir="ltr" lang="en">
+                        {product.brand}
+                    </bdi>
                 </p>
                 <h3
                     className={cn(

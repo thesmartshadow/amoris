@@ -29,12 +29,14 @@ export function AddressLines({
 }) {
     return (
         <address className="grid gap-1 text-base leading-[1.8] not-italic">
-            <span className="font-medium">{address.recipientName}</span>
+            <span className="font-medium">
+                <bdi>{address.recipientName}</bdi>
+            </span>
             <bdi dir="ltr" className="justify-self-start price">
                 {address.phone}
             </bdi>
             <span>
-                {address.governorate} · {address.area}
+                {address.governorate} · <bdi>{address.area}</bdi>
             </span>
             {/* bdi: the text keeps its own direction, the line keeps the page's alignment */}
             <span>

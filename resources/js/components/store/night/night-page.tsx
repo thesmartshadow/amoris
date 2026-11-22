@@ -128,6 +128,7 @@ function Cover({
             />
             <button
                 type="button"
+                data-night-skip
                 onClick={onSkip}
                 // round 4: always visible (phones never focus it), in the thumb zone, clear of
                 // the home indicator

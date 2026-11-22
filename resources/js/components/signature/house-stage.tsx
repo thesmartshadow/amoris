@@ -55,7 +55,9 @@ function HouseBox({ product }: { product: HouseFixture }) {
             </div>
             <div className="relative grid justify-items-center gap-1 px-4 pt-4 pb-8 text-center">
                 <p className="label-caps text-xs text-ink-900">
-                    <bdi dir="ltr">{product.brand}</bdi>
+                    <bdi dir="ltr" lang="en">
+                        {product.brand}
+                    </bdi>
                 </p>
                 <h3 className="font-display text-2xl text-ink-900">
                     <Link

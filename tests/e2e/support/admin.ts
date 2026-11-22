@@ -42,18 +42,26 @@ export function totp(secret: string, at = Date.now()): string {
 /**
  * Password, then the authenticator code. Filament refuses a code that was already used, so when
  * another spec signed in during the same 30 s step, wait for the next step and sign in again.
+ * With MFA a sign-in is two `authenticate` calls, and Filament allows 5 a minute per address:
+ * when the specs together reach that, the code field does not come — wait the minute out.
  */
 export async function signInAdmin(page: Page): Promise<void> {
     const owner = demoOwner();
 
-    for (let attempt = 0; attempt < 3; attempt++) {
+    for (let attempt = 0; attempt < 4; attempt++) {
         await page.goto('/admin/login');
         await page.locator('input[type="email"]').fill(owner.email);
         await page.locator('input[type="password"]').fill(owner.password);
         await page.locator('form button[type="submit"]').click();
 
         const first = page.locator('input[autocomplete="one-time-code"]');
-        await first.waitFor();
+        try {
+            await first.waitFor({ timeout: 8_000 });
+        } catch {
+            // rate limited (Filament's notice): the limiter's minute passes, then again
+            await page.waitForTimeout(61_000);
+            continue;
+        }
         await first.click();
         await page.keyboard.type(totp(owner.totp));
         // the challenge form has two submit buttons (confirm, use a recovery code): Enter confirms
@@ -66,7 +74,5 @@ export async function signInAdmin(page: Page): Promise<void> {
             await page.waitForTimeout(30_000 - (Date.now() % 30_000) + 500);
         }
     }
-    throw new Error(
-        'admin sign-in: the authenticator code was refused 3 times',
-    );
+    throw new Error('admin sign-in: refused 4 times (code or rate limit)');
 }

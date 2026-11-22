@@ -1,4 +1,5 @@
 // Select on Radix (shadcn behaviour), restyled with tokens.
+import { usePage } from '@inertiajs/react';
 import * as SelectPrimitive from '@radix-ui/react-select';
 import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
@@ -6,7 +7,17 @@ import { cn } from '@/lib/utils';
 import { controlClass } from './field';
 import { overlayMotion } from './overlay';
 
-export const Select = SelectPrimitive.Root;
+/** P09 (a11y A14): Radix's keyboard and typeahead logic follows the page's direction */
+export function Select(props: ComponentProps<typeof SelectPrimitive.Root>) {
+    const { locale } = usePage().props;
+
+    return (
+        <SelectPrimitive.Root
+            dir={locale === 'ar' ? 'rtl' : 'ltr'}
+            {...props}
+        />
+    );
+}
 export const SelectValue = SelectPrimitive.Value;
 
 export function SelectTrigger({

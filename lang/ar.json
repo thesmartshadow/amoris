@@ -486,5 +486,7 @@
     "store.checkout.fee_pick_address": "اختر العنوان",
     "store.account.overview.no_default": "لم تختر عنواناً افتراضياً بعد.",
     "store.seo.brand_description": "عطور :name الأصلية في أموريس: كل الأحجام والأسعار، والدفع عند الاستلام في كل العراق.",
-    "store.seo.category_description": "عطور :name في أموريس: عطور أصلية، والدفع عند الاستلام في كل العراق."
+    "store.seo.category_description": "عطور :name في أموريس: عطور أصلية، والدفع عند الاستلام في كل العراق.",
+    "store.cart.remove_named": "إزالة :name من السلة",
+    "store.cart.removed": "أُزيل :name من السلة."
 }

@@ -2,7 +2,7 @@
 // toast open it. Its lines come from the `cartDrawer` prop, fetched by a partial reload on open
 // (nothing extra on page loads). End-side sheet; the checkout button sits in the pinned footer.
 import { Link, router, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { EmptyCart } from '@/components/store/cart-feedback';
 import { Overlay, SheetContent } from '@/components/store/ui/overlay';
@@ -18,9 +18,12 @@ export function CartHost() {
     const t = useT();
     const { cartDrawer, locale } = usePage().props;
     const [open, setOpen] = useState(false);
+    // what had the focus when the sheet was asked to open (P09 a11y A11)
+    const opener = useRef<Element | null>(null);
 
     useEffect(() => {
         const show = () => {
+            opener.current = document.activeElement;
             // "added" toasts would sit over the drawer's checkout button on a phone
             toast.dismiss();
             setOpen(true);
@@ -50,6 +53,25 @@ export function CartHost() {
                 <SheetContent
                     title={t('store.cart.title')}
                     closeLabel={t('store.cart.close')}
+                    // P09 (a11y A11): opened from a toast that has since gone (or by script):
+                    // focus returns to the header's cart link, not to the page body
+                    onCloseAutoFocus={(event) => {
+                        const from = opener.current;
+                        if (
+                            from &&
+                            from !== document.body &&
+                            from.isConnected
+                        ) {
+                            return;
+                        }
+                        const cartLink = document.querySelector<HTMLElement>(
+                            'header [data-cart-target]',
+                        );
+                        if (cartLink) {
+                            event.preventDefault();
+                            cartLink.focus();
+                        }
+                    }}
                     footer={
                         cartDrawer && !empty ? (
                             <CartSummary

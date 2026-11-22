@@ -9,6 +9,8 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
+use Illuminate\Session\TokenMismatchException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -65,6 +67,21 @@ return Application::configure(basePath: dirname(__DIR__))
             };
 
             return back()->withErrors([$field => __('auth.throttle', ['seconds' => (int) ($e->getHeaders()['Retry-After'] ?? 60)])]);
+        });
+
+        // P09 (a11y A7): an expired storefront form (CSRF token too old, e.g. a phone left open
+        // overnight) stays on its page with "refresh and try again" next to the first field,
+        // instead of Laravel's English "Page Expired" in a modal. Nothing is processed.
+        // (Laravel turns TokenMismatchException into a 419 HttpException before the callbacks)
+        $exceptions->render(function (HttpException $e, Request $request) {
+            if ($e->getStatusCode() !== 419 || ! $e->getPrevious() instanceof TokenMismatchException
+                || ! $request->header('X-Inertia') || $request->isMethodSafe() || $request->is('admin', 'admin/*', 'livewire*')) {
+                return null;
+            }
+
+            $field = array_key_first($request->except(['_token', '_method', 'password', 'password_confirmation', 'current_password'])) ?? 'session';
+
+            return back()->withErrors([$field => __('store.error.419.body', [], $request->segment(1) === 'en' ? 'en' : 'ar')]);
         });
 
         $exceptions->shouldRenderJsonWhen(

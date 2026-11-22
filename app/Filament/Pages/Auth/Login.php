@@ -19,8 +19,10 @@ class Login extends BaseLogin
         $email = $this->data['email'] ?? null;
         $limit = app(AccountSignInLimit::class);
 
-        if (is_string($email) && $email !== '' && $limit->tooMany('admin', $email)) {
-            $this->getRateLimitedNotification(new TooManyRequestsException(static::class, 'authenticate', (string) request()->ip(), $limit->availableIn('admin', $email)))?->send();
+        $address = (string) request()->ip();
+
+        if (is_string($email) && $email !== '' && $limit->tooMany('admin', $email, $address)) {
+            $this->getRateLimitedNotification(new TooManyRequestsException(static::class, 'authenticate', $address, $limit->availableIn('admin', $email, $address)))?->send();
 
             return null;
         }

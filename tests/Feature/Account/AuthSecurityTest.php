@@ -208,23 +208,25 @@ test('P09: failed jobs and expired reset tokens are pruned on schedule', functio
     expect($commands)->toContain('queue:prune-failed', 'auth:clear-resets');
 });
 
-test('P09: one address cannot lock an account by itself, and a password reset unlocks it', function () {
+test('P09: one address is refused for an account after its own budget, cannot lock the account alone; a reset unlocks', function () {
     $user = User::factory()->create(['email' => 'victim@example.com']);
     $limit = app(AccountSignInLimit::class);
 
-    // one address keeps failing: only 3 of its failures count toward the account
-    foreach (range(1, 30) as $i) {
+    // one address keeps failing: refused for this account after 10, the account stays open elsewhere
+    foreach (range(1, 10) as $i) {
         $limit->hit('web', 'victim@example.com', '198.51.100.1');
     }
-    expect($limit->tooMany('web', 'victim@example.com'))->toBeFalse();
+    expect($limit->tooMany('web', 'victim@example.com', '198.51.100.1'))->toBeTrue()
+        ->and($limit->tooMany('web', 'victim@example.com', '198.51.100.99'))->toBeFalse();
 
-    foreach (range(2, 8) as $i) {
+    // only its first 3 counted account-wide: 6 more addresses × 3 reach the cap of 20 (3 + 18 = 21)
+    foreach (range(2, 7) as $i) {
         foreach (range(1, 3) as $n) {
             $limit->hit('web', 'victim@example.com', "198.51.100.{$i}");
         }
     }
-    expect($limit->tooMany('web', 'victim@example.com'))->toBeTrue();
+    expect($limit->tooMany('web', 'victim@example.com', '198.51.100.99'))->toBeTrue();
 
     event(new PasswordReset($user));
-    expect($limit->tooMany('web', 'victim@example.com'))->toBeFalse();
+    expect($limit->tooMany('web', 'victim@example.com', '198.51.100.99'))->toBeFalse();
 });

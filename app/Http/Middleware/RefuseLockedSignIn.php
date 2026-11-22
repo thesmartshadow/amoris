@@ -21,8 +21,8 @@ final class RefuseLockedSignIn
     {
         $email = $request->input('email');
 
-        if (is_string($email) && $email !== '' && $this->limit->tooMany('web', $email)) {
-            throw new ThrottleRequestsException(headers: ['Retry-After' => $this->limit->availableIn('web', $email)]);
+        if (is_string($email) && $email !== '' && $this->limit->tooMany('web', $email, $request->ip())) {
+            throw new ThrottleRequestsException(headers: ['Retry-After' => $this->limit->availableIn('web', $email, $request->ip())]);
         }
 
         return $next($request);

@@ -6,56 +6,71 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 /**
- * P09 (audit S5, Later P06 L3): failed sign-ins per account, across every IP address, for one
- * hour. Only failures count (Illuminate\Auth\Events\Failed, App\Listeners\LimitFailedSignIns), so
- * the real person signing in never uses the budget up; a successful sign-in clears it. The per-IP
- * limits stay in front of it (FortifyServiceProvider `login`, Filament's 5/min).
+ * P09 (audit S5, Later P06 L3): failed sign-ins per account, for one hour, at two levels. Only
+ * failures count (Illuminate\Auth\Events\Failed, App\Listeners\LimitFailedSignIns), so the real
+ * person signing in never uses the budget up; a successful sign-in clears it. The per-IP request
+ * limits stay in front (FortifyServiceProvider `login`, Filament's 5/min).
  *
- * Lock-out trade-off: anyone who knows an email can spend its budget. So one address adds at most
- * PER_ADDRESS failures to an account (locking a customer takes 7 addresses, an admin 4), the cap
- * lasts at most an hour, and it is cleared by a successful sign-in, a password reset (customers)
- * and a password set by an owner or the server (admins).
+ * - per account and address: an address is refused for that account after PER_ADDRESS_MAX
+ *   failures (every failure counts, so one address can never keep guessing);
+ * - per account, all addresses: refused after MAX failures, where one address adds at most
+ *   PER_ADDRESS_COUNTED — anyone who knows an email can spend this budget, so locking a customer
+ *   out takes 7 addresses (an admin 4), for an hour at most, and a password reset (customers) or
+ *   a password set by an owner or the server command (admins) clears it.
  */
 final class AccountSignInLimit
 {
-    /** Failed sign-ins per account and hour: customers (web) and admins. */
+    /** Failed sign-ins per account and hour, all addresses: customers (web) and admins. */
     public const array MAX = ['web' => 20, 'admin' => 10];
 
-    /** Failures one address can add to one account's count per hour. */
-    public const int PER_ADDRESS = 3;
+    /** Failed sign-ins per account, address and hour before that address is refused. */
+    public const array PER_ADDRESS_MAX = ['web' => 10, 'admin' => 5];
 
-    public function tooMany(string $guard, string $email): bool
+    /** Failures one address adds to the account-wide count. */
+    public const int PER_ADDRESS_COUNTED = 3;
+
+    public function tooMany(string $guard, string $email, ?string $address = null): bool
     {
-        return RateLimiter::tooManyAttempts($this->key($guard, $email), self::MAX[$guard] ?? 10);
+        return RateLimiter::tooManyAttempts($this->key($guard, $email), self::MAX[$guard] ?? 10)
+            || ($address !== null && RateLimiter::tooManyAttempts($this->addressKey($guard, $email, $address), self::PER_ADDRESS_MAX[$guard] ?? 5));
     }
 
-    public function availableIn(string $guard, string $email): int
+    public function availableIn(string $guard, string $email, ?string $address = null): int
     {
-        return max(1, RateLimiter::availableIn($this->key($guard, $email)));
+        return max(1, RateLimiter::availableIn($this->key($guard, $email)), $address !== null ? RateLimiter::availableIn($this->addressKey($guard, $email, $address)) : 0);
     }
 
     public function hit(string $guard, string $email, ?string $address = null): void
     {
         if ($address !== null) {
-            $from = $this->key($guard, $email).':'.sha1($address);
+            $counted = RateLimiter::attempts($this->addressKey($guard, $email, $address)) < self::PER_ADDRESS_COUNTED;
+            RateLimiter::hit($this->addressKey($guard, $email, $address), 3600);
 
-            if (RateLimiter::tooManyAttempts($from, self::PER_ADDRESS)) {
+            if (! $counted) {
                 return;
             }
-
-            RateLimiter::hit($from, 3600);
         }
 
         RateLimiter::hit($this->key($guard, $email), 3600);
     }
 
-    public function clear(string $guard, string $email): void
+    /** Clears the account-wide count (the per-address ones expire within the hour). */
+    public function clear(string $guard, string $email, ?string $address = null): void
     {
         RateLimiter::clear($this->key($guard, $email));
+
+        if ($address !== null) {
+            RateLimiter::clear($this->addressKey($guard, $email, $address));
+        }
     }
 
     private function key(string $guard, string $email): string
     {
         return 'signin-account:'.$guard.':'.sha1(Str::transliterate(Str::lower(trim($email))));
+    }
+
+    private function addressKey(string $guard, string $email, string $address): string
+    {
+        return $this->key($guard, $email).':'.sha1($address);
     }
 }

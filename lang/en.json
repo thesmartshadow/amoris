@@ -474,5 +474,15 @@
     "store.done.follow": "Follow your order",
     "store.done.continue": "Continue shopping",
     "store.list_separator": ", ",
-    "store.checkout.already_placed": "This order was already placed. Anything you added to the cart since is still there."
+    "store.checkout.already_placed": "This order was already placed. Anything you added to the cart since is still there.",
+    "store.account.verify_for_orders": "Confirm your email to receive order emails. We sent the link to :email.",
+    "store.account.addresses.review_notice": "Some saved addresses were added before your email was confirmed. Check each one: keep it if it is yours, or delete it.",
+    "store.account.addresses.needs_review": "Needs review",
+    "store.account.addresses.keep_mine": "This address is mine",
+    "store.account.addresses.kept": "Address reviewed.",
+    "store.account.overview.review_addresses": "Some saved addresses need your review.",
+    "store.account.overview.review_action": "Review addresses",
+    "store.checkout.address.choose": "Choose the delivery address for this order.",
+    "store.checkout.fee_pick_address": "Choose an address",
+    "store.account.overview.no_default": "No default address chosen yet."
 }

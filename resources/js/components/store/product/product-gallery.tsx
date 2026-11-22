@@ -10,6 +10,7 @@ import { PlaceholderBottle } from '@/components/brand/placeholder-bottle';
 import type { BottleShape } from '@/components/brand/placeholder-bottle';
 import { stillSrc } from '@/components/store/bottle-still';
 import { bottleTransitionName } from '@/components/store/store-card';
+import { overlayMotion } from '@/components/store/ui/overlay';
 import { useT } from '@/lib/i18n';
 import { useMotionSafe } from '@/lib/motion/experience';
 import { cn } from '@/lib/utils';
@@ -196,6 +197,8 @@ export function ProductGallery({
                         <div className="relative aspect-square overflow-hidden border-t border-g-line bg-g-tint ombre-soft outline outline-1 -outline-offset-8 outline-g-line/50 sm:aspect-4/5 lg:aspect-auto lg:h-[min(72svh,46rem)]">
                             {/* the floor every bottle stands on, whatever the image source */}
                             <div
+                                // the add-to-cart flight leaves from here (lib/motion/cart-flight)
+                                data-flight-source=""
                                 className="absolute inset-x-0 bottom-[7%] mx-auto flex h-[82%] justify-center"
                                 style={
                                     i === 0
@@ -318,11 +321,19 @@ export function ProductGallery({
 
             <DialogPrimitive.Root open={zoom} onOpenChange={setZoom}>
                 <DialogPrimitive.Portal>
-                    <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-ink-900/80 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+                    <DialogPrimitive.Overlay
+                        className={cn(
+                            'fixed inset-0 z-50 bg-ink-900/80',
+                            overlayMotion.backdrop,
+                        )}
+                    />
                     <DialogPrimitive.Content
                         aria-describedby={undefined}
                         onKeyDown={onKey}
-                        className="fixed inset-4 z-50 grid place-items-center border-t border-foil-500 bg-ivory-50 outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 lg:inset-10"
+                        className={cn(
+                            'fixed inset-4 z-50 grid place-items-center border-t border-foil-500 bg-ivory-50 outline-none lg:inset-10',
+                            overlayMotion.dialog,
+                        )}
                     >
                         <DialogPrimitive.Title className="sr-only">
                             {alt}

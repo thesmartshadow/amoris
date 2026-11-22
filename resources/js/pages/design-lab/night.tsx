@@ -98,7 +98,11 @@ if (typeof window !== 'undefined') {
             },
             time: (name, ms) => {
                 if (monitor.startup.length < 300) {
-                    monitor.startup.push({ name, ms });
+                    monitor.startup.push({
+                        name,
+                        ms,
+                        at: Math.round(performance.now()),
+                    });
                 }
                 window.__nightStartup = monitor.startup;
             },

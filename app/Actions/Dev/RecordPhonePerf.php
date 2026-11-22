@@ -59,11 +59,13 @@ class RecordPhonePerf
             'quality.steps.*.to' => 'exclude_without:quality|required|integer|between:-1,20',
             'quality.steps.*.reason' => 'exclude_without:quality|required|in:slow,floor,context-lost',
             'quality.steps.*.ratio' => 'exclude_without:quality|required|numeric|min:0|max:1000',
-            // P04: the slowest timed startup steps
-            'startup' => 'sometimes|array|max:20',
-            'startup.*' => 'array:name,ms',
+            // P04: the timed startup steps (P08: up to 100, each with when it ended, so one
+            // phone run splits the time to ready into waiting and working)
+            'startup' => 'sometimes|array|max:100',
+            'startup.*' => 'array:name,ms,at',
             'startup.*.name' => 'required|string|max:60',
             'startup.*.ms' => 'required|integer|min:0|max:120000',
+            'startup.*.at' => 'sometimes|integer|min:0|max:3600000',
             'perf' => 'required|string|max:100|regex:/^[a-z,\-]*$/',
             'dpr' => 'required|numeric|between:0.25,6',
             'device_dpr' => 'required|numeric|between:0.25,6',

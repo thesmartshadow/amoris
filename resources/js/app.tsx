@@ -1,7 +1,12 @@
 import { createInertiaApp } from '@inertiajs/react';
+import { startTransition, StrictMode } from 'react';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
+import { pageTransitionDefaults } from '@/lib/motion/page-transition';
+import { cn } from '@/lib/utils';
+import { nextTask } from '@/lib/yield';
 
 const appName = import.meta.env.VITE_APP_NAME || 'AMORIS';
 
@@ -28,17 +33,46 @@ void createInertiaApp({
         return (await page()).default as never;
     },
     title: (title) => (title ? `${title} · ${appName}` : appName),
-    strictMode: true,
-    withApp(app) {
-        return (
+    // the same tree on the server and the client (the kit's strictMode + withApp, by hand)
+    setup({ el, App, props }) {
+        const app = (
             <TooltipProvider delayDuration={0}>
-                {app}
+                <StrictMode>
+                    <App {...props} />
+                </StrictMode>
                 <Toaster />
             </TooltipProvider>
         );
+        if (!el) {
+            return app;
+        }
+        // P08 (host trace): first-use costs left the hydration task — tailwind-merge builds its
+        // class map on the first `cn()` (12 % of the home's hydration): warmed in a task of its
+        // own, then React hydrates in the next one
+        void (async () => {
+            await nextTask();
+            cn('p-0', 'p-1');
+            await nextTask();
+            // P08 (host trace: the home's hydration was one 130–170 ms task at 4× CPU, the
+            // sections' Suspense boundaries included): as a transition React hydrates in
+            // time slices, yielding to the browser every few ms; input still wins (events on
+            // a part not hydrated yet are replayed once it is)
+            startTransition(() => {
+                if (el.hasAttribute('data-server-rendered')) {
+                    hydrateRoot(el, app);
+                } else {
+                    createRoot(el).render(app);
+                }
+            });
+        })();
+
+        return app;
     },
     progress: {
         color: '#4B5563',
+    },
+    defaults: {
+        visitOptions: pageTransitionDefaults,
     },
 });
 

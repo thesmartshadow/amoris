@@ -32,7 +32,7 @@ final class AccountView
     }
 
     /**
-     * @return array{id: int, label: string|null, recipientName: string, phone: string, governorateId: int, governorate: string, area: string, addressLine: string, notes: string|null, isDefault: bool}
+     * @return array{id: int, label: string|null, recipientName: string, phone: string, governorateId: int, governorate: string, area: string, addressLine: string, notes: string|null, isDefault: bool, needsReview: bool}
      */
     public function address(Address $address, string $locale): array
     {
@@ -47,6 +47,7 @@ final class AccountView
             'addressLine' => $address->address_line,
             'notes' => $address->notes,
             'isDefault' => $address->is_default,
+            'needsReview' => $address->needs_review,
         ];
     }
 

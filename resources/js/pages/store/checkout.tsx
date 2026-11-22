@@ -18,7 +18,12 @@ import { CartLines } from '@/components/store/cart/cart-lines';
 import { StoreHead } from '@/components/store/store-head';
 import { Button } from '@/components/store/ui/button';
 import { Checkbox } from '@/components/store/ui/checkbox';
-import { controlClass, Field, Input } from '@/components/store/ui/field';
+import {
+    controlClass,
+    Field,
+    Input,
+    Textarea,
+} from '@/components/store/ui/field';
 import { focusFirstInvalid } from '@/lib/focus-first-invalid';
 import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
@@ -57,6 +62,8 @@ type Props = {
     cart: CartView;
     governorates: Governorate[];
     addresses: Address[];
+    /** the server's preselection: none while an address still needs review (P08 step 0) */
+    selectedAddressId: number | null;
     addressBookFull: boolean;
     suggested: { recipientName: string; phone: string | null };
     feeMode: 'per_governorate' | 'flat' | 'on_call';
@@ -70,6 +77,7 @@ export default function Checkout({
     cart,
     governorates,
     addresses,
+    selectedAddressId,
     addressBookFull,
     suggested,
     deliveryNote,
@@ -82,7 +90,7 @@ export default function Checkout({
     const flash = page.flash as { quoteChanged?: QuoteChange } | undefined;
     const [useSaved, setUseSaved] = useState(addresses.length > 0);
     const form = useForm({
-        address_id: addresses[0]?.id ? String(addresses[0].id) : '',
+        address_id: selectedAddressId === null ? '' : String(selectedAddressId),
         recipient_name: suggested.recipientName,
         phone: suggested.phone ?? '',
         governorate_id: '',
@@ -177,7 +185,7 @@ export default function Checkout({
                             ref={alert}
                             tabIndex={-1}
                             role="alert"
-                            className="grid gap-3 border-s-2 border-wine-900 bg-ivory-100 px-4 py-3 outline-none lg:col-span-12"
+                            className="grid shop-in gap-3 border-s-2 border-wine-900 bg-ivory-100 px-4 py-3 outline-none lg:col-span-12"
                         >
                             <p className="font-medium">
                                 {quoteChanged
@@ -309,8 +317,16 @@ export default function Checkout({
                             </SectionTitle>
                             {addresses.length > 0 && (
                                 <fieldset className="grid gap-2">
-                                    <legend className="sr-only">
-                                        {t('store.checkout.address.saved')}
+                                    <legend
+                                        className={
+                                            selectedAddressId === null
+                                                ? 'mb-1 text-base'
+                                                : 'sr-only'
+                                        }
+                                    >
+                                        {selectedAddressId === null
+                                            ? t('store.checkout.address.choose')
+                                            : t('store.checkout.address.saved')}
                                     </legend>
                                     {addresses.map((address) => (
                                         <label
@@ -348,6 +364,13 @@ export default function Checkout({
                                                             {address.label}
                                                         </bdi>
                                                     </span>
+                                                )}
+                                                {address.needsReview && (
+                                                    <MiddotLabel className="text-sm text-wine-900">
+                                                        {t(
+                                                            'store.account.addresses.needs_review',
+                                                        )}
+                                                    </MiddotLabel>
                                                 )}
                                                 <AddressLines
                                                     address={address}
@@ -533,7 +556,7 @@ export default function Checkout({
                                         error={errors.notes}
                                     >
                                         {(a) => (
-                                            <textarea
+                                            <Textarea
                                                 {...a}
                                                 name="notes"
                                                 dir="auto"
@@ -545,10 +568,6 @@ export default function Checkout({
                                                         e.target.value,
                                                     )
                                                 }
-                                                className={cn(
-                                                    controlClass,
-                                                    'py-2',
-                                                )}
                                             />
                                         )}
                                     </Field>
@@ -581,7 +600,7 @@ export default function Checkout({
                             error={errors.customer_note}
                         >
                             {(a) => (
-                                <textarea
+                                <Textarea
                                     {...a}
                                     name="customer_note"
                                     dir="auto"
@@ -594,7 +613,6 @@ export default function Checkout({
                                             e.target.value,
                                         )
                                     }
-                                    className={cn(controlClass, 'py-2')}
                                 />
                             )}
                         </Field>
@@ -638,7 +656,11 @@ export default function Checkout({
                                 <dt>{t('store.checkout.delivery')}</dt>
                                 <dd className="price">
                                     {chosen === null
-                                        ? t('store.checkout.fee_pick')
+                                        ? useSaved
+                                            ? t(
+                                                  'store.checkout.fee_pick_address',
+                                              )
+                                            : t('store.checkout.fee_pick')
                                         : chosen.fee === null
                                           ? t('store.checkout.fee_pending')
                                           : format.price(chosen.fee)}

@@ -11,7 +11,12 @@ import {
     returnFocus,
     SectionTitle,
     StatusNote,
+    withNode,
 } from '@/components/store/account/account-shell';
+import {
+    LINK_SENT,
+    VerifyForOrders,
+} from '@/components/store/account/verify-for-orders';
 import { AddressLines } from '@/components/store/account/address-lines';
 import { StatusLabel } from '@/components/store/account/order-bits';
 import type {
@@ -108,6 +113,13 @@ export default function Order({ order, status }: Props) {
             title={t('store.account.orders.number', {
                 number: isolate(order.number),
             })}
+            heading={withNode(
+                t('store.account.orders.number'),
+                'number',
+                <bdi dir="ltr" className="whitespace-nowrap">
+                    {order.number}
+                </bdi>,
+            )}
         >
             <div className="grid gap-10 lg:grid-cols-12 lg:gap-x-6">
                 <div className="grid content-start gap-4 lg:col-span-12">
@@ -121,7 +133,7 @@ export default function Order({ order, status }: Props) {
                         />
                         {t('store.account.order.back')}
                     </Link>
-                    <StatusNote status={status} />
+                    <StatusNote status={status === LINK_SENT ? null : status} />
                     {errors.cancel && (
                         <p
                             role="alert"
@@ -141,6 +153,8 @@ export default function Order({ order, status }: Props) {
                             </time>
                         </span>
                     </div>
+                    {/* after the order's own status line, before the items (critic P08) */}
+                    <VerifyForOrders status={status} />
                 </div>
 
                 <section

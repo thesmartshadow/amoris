@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Account;
 
 use App\Actions\Account\DeleteAddress;
+use App\Actions\Account\KeepAddress;
 use App\Actions\Account\MakeDefaultAddress;
 use App\Actions\Account\SaveAddress;
 use App\Domain\Account\AccountView;
@@ -89,6 +90,14 @@ class AddressController extends Controller
         $makeDefault($user, $this->own($user, $address, 'update'));
 
         return back()->with('status', __('store.account.addresses.default_set'));
+    }
+
+    public function keep(Request $request, KeepAddress $keep, int $address): RedirectResponse
+    {
+        $user = $this->customer($request);
+        $keep($user, $this->own($user, $address, 'update'));
+
+        return back()->with('status', __('store.account.addresses.kept'));
     }
 
     private function own(User $user, int $id, string $ability): Address

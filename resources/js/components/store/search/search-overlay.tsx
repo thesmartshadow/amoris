@@ -8,6 +8,7 @@ import { MiddotLabel } from '@/components/brand/middot-label';
 import { PlaceholderBottle } from '@/components/brand/placeholder-bottle';
 import type { BottleShape } from '@/components/brand/placeholder-bottle';
 import { LATIN } from '@/components/store/store-card';
+import { overlayMotion } from '@/components/store/ui/overlay';
 import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/i18n';
@@ -95,7 +96,12 @@ export default function SearchOverlay({
     return (
         <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
             <DialogPrimitive.Portal>
-                <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-ink-900/45 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+                <DialogPrimitive.Overlay
+                    className={cn(
+                        'fixed inset-0 z-50 bg-ink-900/45',
+                        overlayMotion.backdrop,
+                    )}
+                />
                 <DialogPrimitive.Content
                     aria-describedby={undefined}
                     // the keyboard opens on the field (phones: not on the back button first)
@@ -103,7 +109,10 @@ export default function SearchOverlay({
                         e.preventDefault();
                         input.current?.focus();
                     }}
-                    className="fixed inset-0 z-50 flex flex-col bg-ivory-50 pt-[env(safe-area-inset-top)] text-ink-900 outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 lg:inset-x-0 lg:top-0 lg:bottom-auto lg:mx-auto lg:mt-[calc(5rem+1.5rem)] lg:max-h-[calc(100svh-9rem)] lg:max-w-2xl lg:border-t lg:border-t-foil-500 lg:shadow-overlay"
+                    className={cn(
+                        'fixed inset-0 z-50 flex flex-col bg-ivory-50 pt-[env(safe-area-inset-top)] text-ink-900 outline-none lg:inset-x-0 lg:top-0 lg:bottom-auto lg:mx-auto lg:mt-[calc(5rem+1.5rem)] lg:max-h-[calc(100svh-9rem)] lg:max-w-2xl lg:border-t lg:border-t-foil-500 lg:shadow-overlay',
+                        overlayMotion.dialog,
+                    )}
                 >
                     <DialogPrimitive.Title className="sr-only">
                         {t('store.search.label')}

@@ -60,6 +60,7 @@ final class CheckoutPages
         $priced = CartContents::priced($lines);
         $rules = RulesSnapshot::current();
         $addresses = $user->addresses()->with('governorate')->orderByDesc('is_default')->latest('id')->get();
+        $shown = $addresses->filter(fn (Address $a): bool => $a->governorate->is_active)->values();
 
         return [
             'idempotencyKey' => $key,
@@ -76,8 +77,10 @@ final class CheckoutPages
                         'quote' => $quote->sign(),
                     ];
                 })->values()->all(),
-            'addresses' => $addresses->filter(fn (Address $a): bool => $a->governorate->is_active)
-                ->map(fn (Address $a): array => $this->account->address($a, $locale))->values()->all(),
+            'addresses' => $shown->map(fn (Address $a): array => $this->account->address($a, $locale))->values()->all(),
+            // the default (else the newest) is preselected, unless an address still needs review
+            // after the owner's first reset: then the customer chooses one (P08 step 0)
+            'selectedAddressId' => $shown->contains('needs_review', true) ? null : $shown->first()?->id,
             'addressBookFull' => $addresses->count() >= SaveAddress::MAX_ADDRESSES,
             'suggested' => ['recipientName' => $user->name, 'phone' => $user->phone],
             'feeMode' => $rules->deliveryFeeMode->value,

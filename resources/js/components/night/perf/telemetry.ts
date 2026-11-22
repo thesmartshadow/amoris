@@ -44,11 +44,13 @@ function base(kind: 'summary' | 'bench' | 'final') {
         page: location.pathname.slice(0, 200),
         tier: monitor.tier,
         quality: monitor.quality,
-        // the slowest startup steps first (what the longest task was)
-        startup: [...monitor.startup]
-            .sort((a, b) => b.ms - a.ms)
-            .slice(0, 20)
-            .map((s) => ({ name: s.name.slice(0, 60), ms: Math.round(s.ms) })),
+        // P08: the whole start-up in order (up to 100 steps), each with when it ended — the
+        // slowest is found by sorting; the gaps between `at`s are the waiting
+        startup: monitor.startup.slice(0, 100).map((s) => ({
+            name: s.name.slice(0, 60),
+            ms: Math.round(s.ms),
+            ...(s.at === undefined ? {} : { at: s.at }),
+        })),
         perf: perfConfig().label.slice(0, 100),
         dpr: Math.round(monitor.dpr * 100) / 100 || window.devicePixelRatio,
         device_dpr: window.devicePixelRatio,

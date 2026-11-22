@@ -61,6 +61,8 @@ final class SaveAddress
                 'notes' => $data['notes'],
             ]);
             $address->user_id = $user->id;
+            // saving it from the form is a review (P08 step 0)
+            $address->needs_review = false;
 
             if ($wantsDefault) {
                 $address->is_default = true;

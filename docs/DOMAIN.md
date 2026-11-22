@@ -74,6 +74,8 @@ The moment of deduction is a store setting (`commerce.stock_deduction`, §9). Th
 - Success page shows order number, items, address, payment method (cash on delivery) and next steps.
 - Admin gets an in-panel database notification + queued email for every new order.
 - Customer receives a queued confirmation email (in the order's locale) when their email is verified — an unproven address may be someone else's (P07 F6, Ali).
+- An unverified customer sees "confirm your email to receive order emails" with a resend (1/min, 6/h per customer) on the success and order pages (P08 step 0).
+- Password reset through the emailed link (P08 step 0, owner, replaces the P07 F6 address deletion): on an account whose email was **ever** verified (`users.ever_verified_at`, set on the first proof — verification link or reset — and never cleared, so an email change keeps it) nothing changes; on a **never**-verified account the cart is cleared, the saved addresses stay but lose the default and are flagged `needs_review` (account notice). While any address is flagged, checkout preselects none: the customer chooses one. Keeping, editing or making an address the default reviews it.
 
 ## 5. Search
 - PostgreSQL `pg_trgm` + a normalized `search_text` column per product (brand + names in both languages + notes).

@@ -47,3 +47,7 @@ yarn-error.log
 /storage/playwright
 /playwright-report
 /test-results
+# P08 perf evidence: traces, raw Lighthouse reports and A/B captures stay local (summaries in PROGRESS.md)
+docs/design/perf/p08/traces/
+docs/design/perf/p08/lighthouse/
+docs/design/perf/p08/ab/

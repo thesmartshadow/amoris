@@ -5,6 +5,7 @@ import {
     AccountPage,
     isolate,
     EmptyState,
+    ReviewNotice,
     SectionTitle,
     StatusNote,
 } from '@/components/store/account/account-shell';
@@ -30,7 +31,12 @@ type Props = {
     };
     defaultAddress: Address | null;
     orders: OrderSummary[];
-    counts: { orders: number; addresses: number; wishlist: number };
+    counts: {
+        orders: number;
+        addresses: number;
+        wishlist: number;
+        addressesToReview: number;
+    };
     status?: string | null;
 };
 
@@ -84,6 +90,19 @@ export default function Overview({
                                 {t('store.account.unverified_action')}
                             </Button>
                         </form>
+                    )}
+                    {counts.addressesToReview > 0 && (
+                        <ReviewNotice>
+                            <p>
+                                {t('store.account.overview.review_addresses')}
+                            </p>
+                            <Link
+                                href={addresses.url({ locale })}
+                                className={textLink}
+                            >
+                                {t('store.account.overview.review_action')}
+                            </Link>
+                        </ReviewNotice>
                     )}
                 </div>
 
@@ -141,7 +160,10 @@ export default function Overview({
                             <AddressLines address={defaultAddress} />
                         ) : (
                             <p className="text-base text-ink-600">
-                                {t('store.account.overview.no_address')}
+                                {/* addresses kept through a reset have no default (P08) */}
+                                {counts.addresses > 0
+                                    ? t('store.account.overview.no_default')
+                                    : t('store.account.overview.no_address')}
                             </p>
                         )}
                         <Link

@@ -41,7 +41,7 @@ function Band({
     children,
 }: {
     eyebrow: string;
-    title: string;
+    title: ReactNode;
     children?: ReactNode;
 }) {
     return (
@@ -62,12 +62,42 @@ function Band({
     );
 }
 
+/** A notice that asks for the customer's attention (P08: addresses to review): wine start rule. */
+export function ReviewNotice({ children }: { children: ReactNode }) {
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-s-2 border-wine-900 bg-ivory-100 px-4 py-3 text-base">
+            {children}
+        </div>
+    );
+}
+
+/** Splits a translated sentence on `:name` so that a value can be its own node (P08: an email
+ *  kept whole on its line, an order number that never breaks at its hyphens). */
+export function withNode(
+    text: string,
+    name: string,
+    node: ReactNode,
+): ReactNode {
+    const [before, after = ''] = text.split(`:${name}`);
+
+    return (
+        <>
+            {before}
+            {node}
+            {after}
+        </>
+    );
+}
+
 /** A one-line confirmation from the server (saved, deleted, link sent), read out politely. */
 export function StatusNote({ status }: { status?: string | null }) {
     return (
         <div role="status" aria-live="polite" className="empty:hidden">
             {status ? (
-                <p className="border-s-2 border-foil-ink bg-ivory-100 px-4 py-3 text-base text-ink-900">
+                <p
+                    key={status}
+                    className="shop-in border-s-2 border-foil-ink bg-ivory-100 px-4 py-3 text-base text-ink-900"
+                >
                     {status}
                 </p>
             ) : null}
@@ -157,10 +187,13 @@ export type AccountSection =
 export function AccountPage({
     section,
     title,
+    heading,
     children,
 }: {
     section: AccountSection;
     title: string;
+    /** the band's h1 when it needs markup (default: the title) */
+    heading?: ReactNode;
     children: ReactNode;
 }) {
     const t = useT();
@@ -183,7 +216,10 @@ export function AccountPage({
                     CHROME_OFFSET,
                 )}
             >
-                <Band eyebrow={t('store.account.title')} title={title} />
+                <Band
+                    eyebrow={t('store.account.title')}
+                    title={heading ?? title}
+                />
                 <nav
                     aria-label={t('store.account.nav.label')}
                     className="border-b border-sand-300"

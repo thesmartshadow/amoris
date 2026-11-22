@@ -87,6 +87,7 @@ Route::prefix('{locale}')
                     Route::put('addresses/{address}', [AddressController::class, 'update'])->whereNumber('address')->name('.addresses.update');
                     Route::delete('addresses/{address}', [AddressController::class, 'destroy'])->whereNumber('address')->name('.addresses.destroy');
                     Route::post('addresses/{address}/default', [AddressController::class, 'makeDefault'])->whereNumber('address')->name('.addresses.default');
+                    Route::post('addresses/{address}/keep', [AddressController::class, 'keep'])->whereNumber('address')->name('.addresses.keep');
                     Route::post('orders/{number}/cancel', [OrderController::class, 'cancel'])->where('number', '[A-Za-z0-9-]+')->name('.orders.cancel');
                 });
             });

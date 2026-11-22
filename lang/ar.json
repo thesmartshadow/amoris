@@ -474,5 +474,15 @@
     "store.done.follow": "تابع طلبك",
     "store.done.continue": "تابع التسوّق",
     "store.list_separator": "، ",
-    "store.checkout.already_placed": "هذا الطلب أُرسل من قبل. ما أضفته إلى السلة بعده ما زال فيها."
+    "store.checkout.already_placed": "هذا الطلب أُرسل من قبل. ما أضفته إلى السلة بعده ما زال فيها.",
+    "store.account.verify_for_orders": "أكّد بريدك الإلكتروني لتصلك رسائل الطلبات. أرسلنا الرابط إلى :email.",
+    "store.account.addresses.review_notice": "أُضيفت بعض العناوين المحفوظة قبل تأكيد بريدك الإلكتروني. راجع كل عنوان: أبقِه إن كان لك، أو احذفه.",
+    "store.account.addresses.needs_review": "يحتاج مراجعة",
+    "store.account.addresses.keep_mine": "هذا عنواني",
+    "store.account.addresses.kept": "تمّت مراجعة العنوان.",
+    "store.account.overview.review_addresses": "بعض عناوينك المحفوظة تحتاج مراجعتك.",
+    "store.account.overview.review_action": "راجع العناوين",
+    "store.checkout.address.choose": "اختر عنوان التوصيل لهذا الطلب.",
+    "store.checkout.fee_pick_address": "اختر العنوان",
+    "store.account.overview.no_default": "لم تختر عنواناً افتراضياً بعد."
 }

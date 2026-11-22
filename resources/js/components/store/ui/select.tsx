@@ -4,6 +4,7 @@ import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 import { controlClass } from './field';
+import { overlayMotion } from './overlay';
 
 export const Select = SelectPrimitive.Root;
 export const SelectValue = SelectPrimitive.Value;
@@ -41,7 +42,8 @@ export function SelectContent({
                 position="popper"
                 sideOffset={4}
                 className={cn(
-                    'z-50 max-h-72 min-w-(--radix-select-trigger-width) overflow-hidden border border-ink-600 bg-ivory-50 text-ink-900 shadow-overlay data-[state=open]:animate-in data-[state=open]:fade-in-0',
+                    'z-50 max-h-72 min-w-(--radix-select-trigger-width) overflow-hidden border border-ink-600 bg-ivory-50 text-ink-900 shadow-overlay',
+                    overlayMotion.dialog,
                     className,
                 )}
                 {...props}

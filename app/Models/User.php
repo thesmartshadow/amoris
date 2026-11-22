@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\DB;
  * @property string|null $phone
  * @property string $locale
  * @property Carbon|null $email_verified_at
+ * @property Carbon|null $ever_verified_at
  * @property Carbon|null $first_signed_in_at
  * @property string $password
  * @property string|null $remember_token
@@ -43,6 +44,26 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
 
     /** Unused, unverified accounts are deleted after this many days (P07 §12.4, F1). */
     public const int UNVERIFIED_TTL_DAYS = 30;
+
+    /**
+     * The first proof of the email (verification link, or a reset through the emailed link) is
+     * recorded once and never cleared (P08 step 0): an email change un-verifies the account, a
+     * later reset still knows the account was its owner's.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (User $user): void {
+            if ($user->email_verified_at !== null && $user->ever_verified_at === null) {
+                $user->ever_verified_at = $user->email_verified_at;
+            }
+        });
+    }
+
+    /** The email was proven at least once, today's address or an earlier one. */
+    public function wasEverVerified(): bool
+    {
+        return $this->ever_verified_at !== null || $this->email_verified_at !== null;
+    }
 
     /**
      * Pre-account-takeover cleanup (P07 §12.4, F1): an account nobody confirmed within 30 days
@@ -153,6 +174,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     {
         return [
             'email_verified_at' => 'datetime',
+            'ever_verified_at' => 'datetime',
             'first_signed_in_at' => 'datetime',
             'password' => 'hashed',
         ];

@@ -8,8 +8,6 @@
 import { usePage } from '@inertiajs/react';
 import {
     createContext,
-    lazy,
-    Suspense,
     startTransition,
     useCallback,
     useContext,
@@ -28,6 +26,7 @@ import type { BottleGender } from '@/components/signature/three/materials';
 import { useIsClient, whenIdle } from '@/lib/client-only';
 import { useMotionSafe } from '@/lib/motion/experience';
 import { cn } from '@/lib/utils';
+import { nextTask } from '@/lib/yield';
 import type { HomeSection } from '@/types/store';
 
 type SceneProps = {
@@ -46,17 +45,46 @@ export const REPEAT_START = 1.2;
 export type NightView = BottleGender | 'night';
 
 const Nothing: ComponentType<SceneProps> = () => null;
-let scenePromise: Promise<{ default: ComponentType<SceneProps> }> | null = null;
-/** one import of the 3D chunk, shared by React.lazy and the S0 progress */
-export function loadScene() {
+type SceneModule = { default: ComponentType<SceneProps> };
+let scenePromise: Promise<SceneModule> | null = null;
+let sceneModule: SceneModule | null = null;
+/** one import of the 3D chunk, shared by the stage and the S0 progress */
+export function loadScene(): Promise<SceneModule> {
     if (import.meta.env.SSR) {
         return Promise.resolve({ default: Nothing });
     }
-    scenePromise ??= import('@/components/night/three/night-scene');
+    scenePromise ??= import('@/components/night/three/night-scene').then(
+        (m) => (sceneModule = m),
+    );
 
     return scenePromise;
 }
-const NightScene = lazy(loadScene);
+
+/**
+ * The 3D scene component once its chunk is loaded (null before). P08: not React.lazy — a lazy
+ * component suspends on its first render even when its chunk is already here, and React then
+ * holds the reveal for up to 300 ms (its Suspense throttle: a 255 ms timer before the canvas
+ * mounted in the host trace).
+ */
+function useNightScene(enabled: boolean): ComponentType<SceneProps> | null {
+    const [, loaded] = useState(0);
+    useEffect(() => {
+        if (enabled && !sceneModule) {
+            let alive = true;
+            // a transition: an urgent update here, while the page still hydrates in slices,
+            // made React hydrate the rest of the page synchronously (a 90 ms task, P08 trace)
+            void loadScene().then(
+                () => alive && startTransition(() => loaded((n) => n + 1)),
+            );
+
+            return () => {
+                alive = false;
+            };
+        }
+    }, [enabled]);
+
+    return enabled ? (sceneModule?.default ?? null) : null;
+}
 
 /** the home's first section is the night hero (it owns the poster, the film and S2) */
 export function heroIsNight(sections: HomeSection[] | undefined): boolean {
@@ -150,19 +178,12 @@ function useNightQuality(forced: string | null, enabled: boolean) {
                 startTransition(() => setState(next));
             });
         };
-        // the S0 preloader needs the tier at once; otherwise wait for idle
-        if (document.documentElement.dataset.night === 'preload') {
-            detect();
-
-            return () => {
-                alive = false;
-            };
-        }
-        const cancel = whenIdle(detect);
+        // the tier in a task of its own (P08: the WebGL probe ran inside the hydration task),
+        // right away: "3D first" — a repeat visit no longer waits for an idle period either
+        void nextTask().then(() => alive && detect());
 
         return () => {
             alive = false;
-            cancel();
         };
     }, [forced, enabled]);
 
@@ -293,6 +314,9 @@ export function NightStage({
     });
     const live =
         isClient && allow3d && view !== null && typeof level === 'number';
+    // P08: the 3D chunk downloads and compiles while the tier is detected, not after it
+    const wants3d = isClient && allow3d && view !== null;
+    const NightScene = useNightScene(wants3d);
     const layoutLive = allow3d && view !== null && level !== 'low';
     // P04 (phone telemetry): Android drops the GL context of a page in the background (screen
     // locked). That loss is not the device failing the scene: build a fresh canvas when the
@@ -363,7 +387,7 @@ export function NightStage({
                         className="pointer-events-none fixed inset-x-0 top-0 h-lvh"
                         data-night-canvas=""
                     >
-                        <Suspense fallback={null}>
+                        {NightScene && (
                             <NightScene
                                 key={canvasKey}
                                 store={store}
@@ -372,7 +396,7 @@ export function NightStage({
                                 onSlow={stepDown}
                                 onContextLost={onContextLost}
                             />
-                        </Suspense>
+                        )}
                     </div>
                 )}
                 {children}

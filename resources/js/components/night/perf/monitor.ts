@@ -25,8 +25,9 @@ export type SceneStats = Stats & {
     top: string;
 };
 
-/** P04: one timed startup step (scene mount stages, env captures, program compiles) */
-export type StartupStep = { name: string; ms: number };
+/** P04: one timed startup step (scene mount stages, env captures, program compiles); P08: `at`
+ *  = when it ended (ms since navigation start) */
+export type StartupStep = { name: string; ms: number; at?: number };
 
 export type Loaf = {
     dur: number;

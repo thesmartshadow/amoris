@@ -5,6 +5,7 @@ import { MotionConfig } from 'motion/react';
 import type { ReactNode } from 'react';
 import {
     createContext,
+    startTransition,
     useCallback,
     useContext,
     useEffect,
@@ -92,11 +93,15 @@ export function ExperienceProvider({
     useEffect(() => {
         const stored = storage?.read() ?? {};
         // only touch the settings when something was stored: a no-op update would still
-        // re-render every consumer right after hydration (a long task on mobile)
-        if (Object.keys(stored).length > 0) {
-            setSettings((current) => ({ ...current, ...stored }));
-        }
-        setHydrated(true);
+        // re-render every consumer right after hydration (a long task on mobile). P08: as a
+        // transition — an urgent update while the page still hydrates in slices makes React
+        // hydrate the rest of it synchronously
+        startTransition(() => {
+            if (Object.keys(stored).length > 0) {
+                setSettings((current) => ({ ...current, ...stored }));
+            }
+            setHydrated(true);
+        });
     }, [storage]);
 
     const update = useCallback(

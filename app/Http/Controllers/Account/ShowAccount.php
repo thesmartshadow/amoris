@@ -28,6 +28,8 @@ class ShowAccount extends Controller
                 'orders' => $user->orders()->count(),
                 'addresses' => $user->addresses()->count(),
                 'wishlist' => $user->wishlistItems()->count(),
+                // kept through the first reset of a never-proven email (P08 step 0)
+                'addressesToReview' => $user->addresses()->where('needs_review', true)->count(),
             ],
             'status' => $request->session()->get('status'),
         ]);

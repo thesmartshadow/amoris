@@ -1,0 +1,766 @@
+{
+  "label": "baseline",
+  "cpu": 4,
+  "runs": 3,
+  "at": "2026-11-18T13:59:51.195Z",
+  "summary": {
+    "/ar": {
+      "ready": 2007,
+      "readyAll": [
+        2531,
+        1998,
+        2007
+      ],
+      "lcp": 236,
+      "tbt": 246,
+      "longest": 142,
+      "tasksOver150": 0,
+      "tasks": [
+        [
+          155,
+          138,
+          107,
+          60
+        ],
+        [
+          137,
+          134,
+          110,
+          59
+        ],
+        [
+          142,
+          137,
+          102,
+          65
+        ]
+      ],
+      "loafTop": [
+        {
+          "start": 934,
+          "dur": 163,
+          "blocking": 106,
+          "script": "dist-CJJB3MJU.js MessagePort.onmessage 155"
+        },
+        {
+          "start": 384,
+          "dur": 156,
+          "blocking": 100,
+          "script": "dist-CJJB3MJU.js MessagePort.onmessage 142"
+        },
+        {
+          "start": 341,
+          "dur": 150,
+          "blocking": 93,
+          "script": "dist-CJJB3MJU.js MessagePort.onmessage 137"
+        },
+        {
+          "start": 393,
+          "dur": 145,
+          "blocking": 95,
+          "script": "dist-CJJB3MJU.js MessagePort.onmessage 138"
+        },
+        {
+          "start": 938,
+          "dur": 145,
+          "blocking": 88,
+          "script": "dist-CJJB3MJU.js MessagePort.onmessage 137"
+        },
+        {
+          "start": 890,
+          "dur": 141,
+          "blocking": 85,
+          "script": "dist-CJJB3MJU.js MessagePort.onmessage 135"
+        }
+      ]
+    },
+    "/ar/collections/men": {
+      "ready": 1999,
+      "readyAll": [
+        1997,
+        1999,
+        2020
+      ],
+      "lcp": 216,
+      "tbt": 268,
+      "longest": 148,
+      "tasksOver150": 0,
+      "tasks": [
+        [
+          148,
+          140,
+          108,
+          76,
+          63
+        ],
+        [
+          145,
+          139,
+          104,
+          67,
+          63
+        ],
+        [
+          148,
+          145,
+          103,
+          61,
+          58
+        ]
+      ],
+      "loafTop": [
+        {
+          "start": 366,
+          "dur": 155,
+          "blocking": 100,
+          "script": "dist-CJJB3MJU.js MessagePort.onmessage 146"
+        },
+        {
+          "start": 937,
+          "dur": 154,
+          "blocking": 99,
+          "script": "dist-CJJB3MJU.js MessagePort.onmessage 149"
+        },
+        {
+          "start": 924,
+          "dur": 154,
+          "blocking": 99,
+          "script": "dist-CJJB3MJU.js MessagePort.onmessage 148"
+        },
+        {
+          "start": 362,
+          "dur": 149,
+          "blocking": 99,
+          "script": "dist-CJJB3MJU.js MessagePort.onmessage 146"
+        },
+        {
+          "start": 376,
+          "dur": 148,
+          "blocking": 93,
+          "script": "dist-CJJB3MJU.js MessagePort.onmessage 141"
+        },
+        {
+          "start": 936,
+          "dur": 145,
+          "blocking": 90,
+          "script": "dist-CJJB3MJU.js MessagePort.onmessage 139"
+        }
+      ]
+    },
+    "/ar/collections/women": {
+      "ready": 2030,
+      "readyAll": [
+        2030,
+        2973,
+        1973
+      ],
+      "lcp": 228,
+      "tbt": 263,
+      "longest": 146,
+      "tasksOver150": 0,
+      "tasks": [
+        [
+          159,
+          145,
+          98,
+          61,
+          50
+        ],
+        [
+          146,
+          144,
+          100,
+          63,
+          61
+        ],
+        [
+          145,
+          144,
+          103,
+          63,
+          58
+        ]
+      ],
+      "loafTop": [
+        {
+          "start": 368,
+          "dur": 164,
+          "blocking": 114,
+          "script": "dist-CJJB3MJU.js MessagePort.onmessage 159"
+        },
+        {
+          "start": 924,
+          "dur": 151,
+          "blocking": 96,
+          "script": "dist-CJJB3MJU.js MessagePort.onmessage 146"
+        },
+        {
+          "start": 944,
+          "dur": 150,
+          "blocking": 96,
+          "script": "dist-CJJB3MJU.js MessagePort.onmessage 145"
+        },
+        {
+          "start": 927,
+          "dur": 150,
+          "blocking": 95,
+          "script": "dist-CJJB3MJU.js MessagePort.onmessage 145"
+        },
+        {
+          "start": 365,
+          "dur": 149,
+          "blocking": 99,
+          "script": "dist-CJJB3MJU.js MessagePort.onmessage 146"
+        },
+        {
+          "start": 365,
+          "dur": 147,
+          "blocking": 97,
+          "script": "dist-CJJB3MJU.js MessagePort.onmessage 144"
+        }
+      ]
+    }
+  },
+  "results": {
+    "/ar": [
+      {
+        "tasks": [
+          {
+            "start": 303,
+            "dur": 60
+          },
+          {
+            "start": 393,
+            "dur": 138
+          },
+          {
+            "start": 643,
+            "dur": 107
+          },
+          {
+            "start": 938,
+            "dur": 155
+          }
+        ],
+        "loaf": [
+          {
+            "start": 116,
+            "dur": 55,
+            "blocking": 0,
+            "script": ""
+          },
+          {
+            "start": 172,
+            "dur": 60,
+            "blocking": 2,
+            "script": ""
+          },
+          {
+            "start": 300,
+            "dur": 77,
+            "blocking": 24,
+            "script": "app-DvUHLUgi.js http://localhost:8080/build/assets/app-DvUHLUgi.js 60"
+          },
+          {
+            "start": 393,
+            "dur": 145,
+            "blocking": 95,
+            "script": "dist-CJJB3MJU.js MessagePort.onmessage 138"
+          },
+          {
+            "start": 642,
+            "dur": 110,
+            "blocking": 58,
+            "script": "night-scene-B_l4jlu1.js http://localhost:8080/build/assets/night-scene-B_l4jlu1.js 106"
+          },
+          {
+            "start": 934,
+            "dur": 163,
+            "blocking": 106,
+            "script": "dist-CJJB3MJU.js MessagePort.onmessage 155"
+          }
+        ],
+        "lcp": 268,
+        "ready": 2531,
+        "tbt": 260,
+        "longest": 155
+      },
+      {
+        "tasks": [
+          {
+            "start": 258,
+            "dur": 59
+          },
+          {
+            "start": 347,
+            "dur": 137
+          },
+          {
+            "start": 602,
+            "dur": 110
+          },
+          {
+            "start": 892,
+            "dur": 134
+          }
+        ],
+        "loaf": [
+          {
+            "start": 118,
+            "dur": 77,
+            "blocking": 0,
+            "script": ""
+          },
+          {
+            "start": 258,
+            "dur": 79,
+            "blocking": 24,
+            "script": "app-DvUHLUgi.js http://localhost:8080/build/assets/app-DvUHLUgi.js 59"
+          },
+          {
+            "start": 341,
+            "dur": 150,
+            "blocking": 93,
+            "script": "dist-CJJB3MJU.js MessagePort.onmessage 137"
+          },
+          {
+            "start": 600,
+            "dur": 112,
+            "blocking": 61,
+            "script": "night-scene-B_l4jlu1.js http://localhost:8080/build/assets/night-scene-B_l4jlu1.js 108"
+          },
+          {
+            "start": 890,
+            "dur": 141,
+            "blocking": 85,
+            "script": "dist-CJJB3MJU.js MessagePort.onmessage 135"
+          }
+        ],
+        "lcp": 224,
+        "ready": 1998,
+        "tbt": 240,
+        "longest": 137
+      },
+      {
+        "tasks": [
+          {
+            "start": 291,
+            "dur": 65
+          },
+          {
+            "start": 390,
+            "dur": 142
+          },
+          {
+            "start": 647,
+            "dur": 102
+          },
+          {
+            "start": 942,
+            "dur": 137
+          }
+        ],
+        "loaf": [
+          {
+            "start": 142,
+            "dur": 60,
+            "blocking": 4,
+            "script": ""
+          },
+          {
+            "start": 291,
+            "dur": 81,
+            "blocking": 31,
+            "script": "app-DvUHLUgi.js http://localhost:8080/build/assets/app-DvUHLUgi.js 65"
+          },
+          {
+            "start": 384,
+            "dur": 156,
+            "blocking": 100,
+            "script": "dist-CJJB3MJU.js MessagePort.onmessage 142"
+          },
+          {
+            "start": 646,
+            "dur": 104,
+            "blocking": 53,
+            "script": "night-scene-B_l4jlu1.js http://localhost:8080/build/assets/night-scene-B_l4jlu1.js 100"
+          },
+          {
+            "start": 938,
+            "dur": 145,
+            "blocking": 88,
+            "script": "dist-CJJB3MJU.js MessagePort.onmessage 137"
+          }
+        ],
+        "lcp": 236,
+        "ready": 2007,
+        "tbt": 246,
+        "longest": 142
+      }
+    ],
+    "/ar/collections/men": [
+      {
+        "tasks": [
+          {
+            "start": 104,
+            "dur": 76
+          },
+          {
+            "start": 288,
+            "dur": 63
+          },
+          {
+            "start": 381,
+            "dur": 140
+          },
+          {
+            "start": 626,
+            "dur": 108
+          },
+          {
+            "start": 938,
+            "dur": 148
+          }
+        ],
+        "loaf": [
+          {
+            "start": 89,
+            "dur": 86,
+            "blocking": 20,
+            "script": ""
+          },
+          {
+            "start": 284,
+            "dur": 81,
+            "blocking": 26,
+            "script": "app-DvUHLUgi.js http://localhost:8080/build/assets/app-DvUHLUgi.js 64"
+          },
+          {
+            "start": 376,
+            "dur": 148,
+            "blocking": 93,
+            "script": "dist-CJJB3MJU.js MessagePort.onmessage 141"
+          },
+          {
+            "start": 626,
+            "dur": 109,
+            "blocking": 59,
+            "script": "night-scene-B_l4jlu1.js http://localhost:8080/build/assets/night-scene-B_l4jlu1.js 106"
+          },
+          {
+            "start": 937,
+            "dur": 154,
+            "blocking": 99,
+            "script": "dist-CJJB3MJU.js MessagePort.onmessage 149"
+          }
+        ],
+        "lcp": 216,
+        "ready": 1997,
+        "tbt": 285,
+        "longest": 148
+      },
+      {
+        "tasks": [
+          {
+            "start": 107,
+            "dur": 67
+          },
+          {
+            "start": 279,
+            "dur": 63
+          },
+          {
+            "start": 371,
+            "dur": 145
+          },
+          {
+            "start": 618,
+            "dur": 104
+          },
+          {
+            "start": 936,
+            "dur": 139
+          }
+        ],
+        "loaf": [
+          {
+            "start": 91,
+            "dur": 77,
+            "blocking": 11,
+            "script": ""
+          },
+          {
+            "start": 276,
+            "dur": 80,
+            "blocking": 25,
+            "script": "app-DvUHLUgi.js http://localhost:8080/build/assets/app-DvUHLUgi.js 63"
+          },
+          {
+            "start": 366,
+            "dur": 155,
+            "blocking": 100,
+            "script": "dist-CJJB3MJU.js MessagePort.onmessage 146"
+          },
+          {
+            "start": 618,
+            "dur": 105,
+            "blocking": 54,
+            "script": "night-scene-B_l4jlu1.js http://localhost:8080/build/assets/night-scene-B_l4jlu1.js 102"
+          },
+          {
+            "start": 936,
+            "dur": 145,
+            "blocking": 90,
+            "script": "dist-CJJB3MJU.js MessagePort.onmessage 139"
+          }
+        ],
+        "lcp": 200,
+        "ready": 1999,
+        "tbt": 268,
+        "longest": 145
+      },
+      {
+        "tasks": [
+          {
+            "start": 106,
+            "dur": 58
+          },
+          {
+            "start": 273,
+            "dur": 61
+          },
+          {
+            "start": 362,
+            "dur": 145
+          },
+          {
+            "start": 612,
+            "dur": 103
+          },
+          {
+            "start": 925,
+            "dur": 148
+          }
+        ],
+        "loaf": [
+          {
+            "start": 90,
+            "dur": 112,
+            "blocking": 8,
+            "script": ""
+          },
+          {
+            "start": 273,
+            "dur": 73,
+            "blocking": 23,
+            "script": "app-DvUHLUgi.js http://localhost:8080/build/assets/app-DvUHLUgi.js 60"
+          },
+          {
+            "start": 362,
+            "dur": 149,
+            "blocking": 99,
+            "script": "dist-CJJB3MJU.js MessagePort.onmessage 146"
+          },
+          {
+            "start": 612,
+            "dur": 104,
+            "blocking": 54,
+            "script": "night-scene-B_l4jlu1.js http://localhost:8080/build/assets/night-scene-B_l4jlu1.js 101"
+          },
+          {
+            "start": 924,
+            "dur": 154,
+            "blocking": 99,
+            "script": "dist-CJJB3MJU.js MessagePort.onmessage 148"
+          }
+        ],
+        "lcp": 232,
+        "ready": 2020,
+        "tbt": 265,
+        "longest": 148
+      }
+    ],
+    "/ar/collections/women": [
+      {
+        "tasks": [
+          {
+            "start": 109,
+            "dur": 50
+          },
+          {
+            "start": 275,
+            "dur": 61
+          },
+          {
+            "start": 368,
+            "dur": 159
+          },
+          {
+            "start": 628,
+            "dur": 98
+          },
+          {
+            "start": 945,
+            "dur": 145
+          }
+        ],
+        "loaf": [
+          {
+            "start": 93,
+            "dur": 61,
+            "blocking": 0,
+            "script": ""
+          },
+          {
+            "start": 275,
+            "dur": 75,
+            "blocking": 24,
+            "script": "app-DvUHLUgi.js http://localhost:8080/build/assets/app-DvUHLUgi.js 61"
+          },
+          {
+            "start": 368,
+            "dur": 164,
+            "blocking": 114,
+            "script": "dist-CJJB3MJU.js MessagePort.onmessage 159"
+          },
+          {
+            "start": 627,
+            "dur": 99,
+            "blocking": 48,
+            "script": "night-scene-B_l4jlu1.js http://localhost:8080/build/assets/night-scene-B_l4jlu1.js 97"
+          },
+          {
+            "start": 944,
+            "dur": 150,
+            "blocking": 96,
+            "script": "dist-CJJB3MJU.js MessagePort.onmessage 145"
+          }
+        ],
+        "lcp": 180,
+        "ready": 2030,
+        "tbt": 263,
+        "longest": 159
+      },
+      {
+        "tasks": [
+          {
+            "start": 102,
+            "dur": 61
+          },
+          {
+            "start": 265,
+            "dur": 63
+          },
+          {
+            "start": 365,
+            "dur": 146
+          },
+          {
+            "start": 611,
+            "dur": 100
+          },
+          {
+            "start": 928,
+            "dur": 144
+          }
+        ],
+        "loaf": [
+          {
+            "start": 89,
+            "dur": 109,
+            "blocking": 12,
+            "script": ""
+          },
+          {
+            "start": 264,
+            "dur": 80,
+            "blocking": 27,
+            "script": "app-DvUHLUgi.js http://localhost:8080/build/assets/app-DvUHLUgi.js 63"
+          },
+          {
+            "start": 365,
+            "dur": 149,
+            "blocking": 99,
+            "script": "dist-CJJB3MJU.js MessagePort.onmessage 146"
+          },
+          {
+            "start": 611,
+            "dur": 101,
+            "blocking": 51,
+            "script": "night-scene-B_l4jlu1.js http://localhost:8080/build/assets/night-scene-B_l4jlu1.js 99"
+          },
+          {
+            "start": 927,
+            "dur": 150,
+            "blocking": 95,
+            "script": "dist-CJJB3MJU.js MessagePort.onmessage 145"
+          }
+        ],
+        "lcp": 228,
+        "ready": 2973,
+        "tbt": 264,
+        "longest": 146
+      },
+      {
+        "tasks": [
+          {
+            "start": 103,
+            "dur": 58
+          },
+          {
+            "start": 270,
+            "dur": 63
+          },
+          {
+            "start": 365,
+            "dur": 144
+          },
+          {
+            "start": 611,
+            "dur": 103
+          },
+          {
+            "start": 925,
+            "dur": 145
+          }
+        ],
+        "loaf": [
+          {
+            "start": 89,
+            "dur": 106,
+            "blocking": 8,
+            "script": ""
+          },
+          {
+            "start": 270,
+            "dur": 77,
+            "blocking": 26,
+            "script": "app-DvUHLUgi.js http://localhost:8080/build/assets/app-DvUHLUgi.js 63"
+          },
+          {
+            "start": 365,
+            "dur": 147,
+            "blocking": 97,
+            "script": "dist-CJJB3MJU.js MessagePort.onmessage 144"
+          },
+          {
+            "start": 611,
+            "dur": 104,
+            "blocking": 54,
+            "script": "night-scene-B_l4jlu1.js http://localhost:8080/build/assets/night-scene-B_l4jlu1.js 102"
+          },
+          {
+            "start": 924,
+            "dur": 151,
+            "blocking": 96,
+            "script": "dist-CJJB3MJU.js MessagePort.onmessage 146"
+          }
+        ],
+        "lcp": 228,
+        "ready": 1973,
+        "tbt": 263,
+        "longest": 145
+      }
+    ]
+  }
+}

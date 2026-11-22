@@ -2,6 +2,7 @@
 
 namespace App\Actions\Admins;
 
+use App\Domain\Auth\AccountSignInLimit;
 use App\Domain\Auth\ActiveOwnerGuard;
 use App\Domain\Auth\AdminAuditLog;
 use App\Domain\Auth\AdminPermission;
@@ -48,6 +49,11 @@ final class UpdateAdmin
             $admin->fill($attributes);
             $fields = array_keys($admin->getDirty());
             $admin->save();
+
+            // a password set by the owner unlocks an account capped by failed sign-ins (P09)
+            if (in_array('password', $fields, true)) {
+                app(AccountSignInLimit::class)->clear('admin', $admin->email);
+            }
 
             if ($fields !== []) {
                 // field names, and the new values of the non-secret ones

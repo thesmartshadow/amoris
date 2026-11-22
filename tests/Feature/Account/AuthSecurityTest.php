@@ -9,6 +9,7 @@ use App\Notifications\NewOrderEmail;
 use App\Notifications\OrderConfirmationEmail;
 use App\Notifications\ResetCustomerPassword;
 use App\Notifications\VerifyCustomerEmail;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Support\Facades\Notification;
@@ -205,4 +206,25 @@ test('P09: failed jobs and expired reset tokens are pruned on schedule', functio
     $commands = collect(app(Schedule::class)->events())->map(fn ($e) => (string) $e->command)->join("\n");
 
     expect($commands)->toContain('queue:prune-failed', 'auth:clear-resets');
+});
+
+test('P09: one address cannot lock an account by itself, and a password reset unlocks it', function () {
+    $user = User::factory()->create(['email' => 'victim@example.com']);
+    $limit = app(AccountSignInLimit::class);
+
+    // one address keeps failing: only 3 of its failures count toward the account
+    foreach (range(1, 30) as $i) {
+        $limit->hit('web', 'victim@example.com', '198.51.100.1');
+    }
+    expect($limit->tooMany('web', 'victim@example.com'))->toBeFalse();
+
+    foreach (range(2, 8) as $i) {
+        foreach (range(1, 3) as $n) {
+            $limit->hit('web', 'victim@example.com', "198.51.100.{$i}");
+        }
+    }
+    expect($limit->tooMany('web', 'victim@example.com'))->toBeTrue();
+
+    event(new PasswordReset($user));
+    expect($limit->tooMany('web', 'victim@example.com'))->toBeFalse();
 });

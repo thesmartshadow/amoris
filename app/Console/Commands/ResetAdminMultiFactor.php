@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Auth\AccountSignInLimit;
 use App\Domain\Auth\AdminAuditLog;
 use App\Enums\AdminAuditAction;
 use App\Models\Admin;
@@ -65,6 +66,7 @@ class ResetAdminMultiFactor extends Command
                 ...($password !== null ? ['password' => $password] : []),
             ])->save();
             $audit->record(null, $admin, AdminAuditAction::MfaReset, ['by' => 'console', 'new_password' => $password !== null]);
+            app(AccountSignInLimit::class)->clear('admin', $admin->email);
         });
 
         $this->info("Done. {$admin->email} must set up a new authenticator app at the next sign-in.");

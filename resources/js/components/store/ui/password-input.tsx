@@ -6,22 +6,25 @@ import { useState } from 'react';
 import type { ComponentProps } from 'react';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { controlClass } from './field';
+import { controlClass, useKeepTypedValue } from './field';
 
 /** the customer password rule (server: PasswordValidationRules::customerPassword) */
 export const PASSWORD_MIN = 8;
 
 export function PasswordInput({
     className,
+    ref,
     ...props
 }: Omit<ComponentProps<'input'>, 'type'>) {
     const t = useT();
     const [shown, setShown] = useState(false);
+    const keep = useKeepTypedValue(props.value, props.onChange, ref);
 
     return (
         <div dir="ltr" className="relative">
             <input
                 {...props}
+                ref={keep}
                 type={shown ? 'text' : 'password'}
                 autoCapitalize="none"
                 autoCorrect="off"

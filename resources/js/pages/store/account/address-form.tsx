@@ -7,7 +7,12 @@ import { AccountPage } from '@/components/store/account/account-shell';
 import type { Address } from '@/components/store/account/address-lines';
 import { Button } from '@/components/store/ui/button';
 import { Checkbox } from '@/components/store/ui/checkbox';
-import { controlClass, Field, Input } from '@/components/store/ui/field';
+import {
+    controlClass,
+    Field,
+    Input,
+    Textarea,
+} from '@/components/store/ui/field';
 import { useT } from '@/lib/i18n';
 import { focusFirstInvalid } from '@/lib/focus-first-invalid';
 import { cn } from '@/lib/utils';
@@ -191,7 +196,7 @@ export default function AddressForm({
                     error={form.errors.notes}
                 >
                     {(a) => (
-                        <textarea
+                        <Textarea
                             {...a}
                             name="notes"
                             dir="auto"
@@ -201,7 +206,6 @@ export default function AddressForm({
                             onChange={(e) =>
                                 form.setData('notes', e.target.value)
                             }
-                            className={cn(controlClass, 'py-2')}
                         />
                     )}
                 </Field>

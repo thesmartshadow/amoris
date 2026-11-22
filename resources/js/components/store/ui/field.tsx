@@ -1,6 +1,6 @@
 // Form field: label above, 1px boxed input (2px radius), hint or plain-language error.
-import type { ComponentProps, ReactNode } from 'react';
-import { useId } from 'react';
+import type { ChangeEvent, ComponentProps, ReactNode, Ref } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 
 export const controlClass =
@@ -51,6 +51,70 @@ export function Field({
     );
 }
 
-export function Input({ className, ...props }: ComponentProps<'input'>) {
-    return <input className={cn(controlClass, className)} {...props} />;
+/**
+ * P08: what was typed before the page hydrated is kept. React hydrates a controlled field
+ * without touching its DOM text, but the form state stays empty — the next render then wiped
+ * the field and the form posted nothing (seen in e2e: «البريد الإلكتروني مطلوب» after typing
+ * right after load). On mount, a DOM value that differs from the state is handed to onChange
+ * once. Browser autofill before hydration is kept the same way.
+ */
+export function useKeepTypedValue<
+    T extends HTMLInputElement | HTMLTextAreaElement,
+>(
+    value: unknown,
+    onChange: ((event: ChangeEvent<T>) => void) | undefined,
+    ref?: Ref<T>,
+): (element: T | null) => void {
+    const local = useRef<T | null>(null);
+    useLayoutEffect(() => {
+        const element = local.current;
+        if (
+            element &&
+            onChange &&
+            typeof value === 'string' &&
+            element.value !== '' &&
+            element.value !== value
+        ) {
+            onChange({
+                target: element,
+                currentTarget: element,
+            } as ChangeEvent<T>);
+        }
+        // mount only: the hydrating render
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    return (element) => {
+        local.current = element;
+        if (typeof ref === 'function') {
+            ref(element);
+        } else if (ref) {
+            ref.current = element;
+        }
+    };
+}
+
+export function Input({ className, ref, ...props }: ComponentProps<'input'>) {
+    const keep = useKeepTypedValue(props.value, props.onChange, ref);
+
+    return (
+        <input ref={keep} className={cn(controlClass, className)} {...props} />
+    );
+}
+
+/** A multi-line field (notes); keeps text typed before hydration like Input. */
+export function Textarea({
+    className,
+    ref,
+    ...props
+}: ComponentProps<'textarea'>) {
+    const keep = useKeepTypedValue(props.value, props.onChange, ref);
+
+    return (
+        <textarea
+            ref={keep}
+            className={cn(controlClass, 'py-2', className)}
+            {...props}
+        />
+    );
 }

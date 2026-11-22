@@ -18,7 +18,12 @@ import { CartLines } from '@/components/store/cart/cart-lines';
 import { StoreHead } from '@/components/store/store-head';
 import { Button } from '@/components/store/ui/button';
 import { Checkbox } from '@/components/store/ui/checkbox';
-import { controlClass, Field, Input } from '@/components/store/ui/field';
+import {
+    controlClass,
+    Field,
+    Input,
+    Textarea,
+} from '@/components/store/ui/field';
 import { focusFirstInvalid } from '@/lib/focus-first-invalid';
 import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
@@ -551,7 +556,7 @@ export default function Checkout({
                                         error={errors.notes}
                                     >
                                         {(a) => (
-                                            <textarea
+                                            <Textarea
                                                 {...a}
                                                 name="notes"
                                                 dir="auto"
@@ -563,10 +568,6 @@ export default function Checkout({
                                                         e.target.value,
                                                     )
                                                 }
-                                                className={cn(
-                                                    controlClass,
-                                                    'py-2',
-                                                )}
                                             />
                                         )}
                                     </Field>
@@ -599,7 +600,7 @@ export default function Checkout({
                             error={errors.customer_note}
                         >
                             {(a) => (
-                                <textarea
+                                <Textarea
                                     {...a}
                                     name="customer_note"
                                     dir="auto"
@@ -612,7 +613,6 @@ export default function Checkout({
                                             e.target.value,
                                         )
                                     }
-                                    className={cn(controlClass, 'py-2')}
                                 />
                             )}
                         </Field>

@@ -9,6 +9,7 @@ use App\Filament\Support\AmorisPalette;
 use App\Filament\Support\InitialsAvatarProvider;
 use App\Http\Controllers\Admin\PrintOrder;
 use App\Http\Controllers\Admin\SwitchAdminLocale;
+use App\Http\Middleware\NoIndex;
 use App\Http\Middleware\RequireAdminMultiFactor;
 use App\Http\Middleware\SetAdminLocale;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
@@ -106,6 +107,8 @@ class AdminPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+                // P09 SEO: the panel never appears in search results
+                NoIndex::class.':noindex,nofollow',
             ])
             // Persistent: also applies to Livewire update requests (form errors).
             ->middleware([

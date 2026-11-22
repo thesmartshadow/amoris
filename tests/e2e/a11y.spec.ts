@@ -5,7 +5,7 @@ import { waitForInteractive } from './support/interactive';
 
 // P09 accessibility gate: axe (WCAG 2.x A/AA + best practices) on every store page, Arabic and
 // English, phone (390) and desktop (1440). Serious and critical violations fail the test; the
-// moderate/minor ones are printed for the findings list. Signed-in pages use a customer
+// moderate/minor ones are printed for the findings list. Signed-in pages use one customer
 // registered by the test itself (the same flow as accounts.spec.ts).
 //
 // Data: the local demo catalog (`tuberose-satin` in stock, `desert-dusk` sold out, brand
@@ -135,51 +135,55 @@ for (const locale of LOCALES) {
 
                 report(`${locale} ${vp.name}`, findings);
             });
-
-            test('signed-in pages: no serious or critical axe violations', async ({
-                page,
-            }) => {
-                const email = `p09-a11y-${locale}-${vp.name}-${Date.now()}@demo.amoris.test`;
-                const password = 'p09-a11y-Pass-2026';
-
-                await visit(page, '/ar/register');
-                await page.getByLabel('الاسم').fill('زبون الفحص');
-                await page.getByLabel('البريد الإلكتروني').fill(email);
-                await page
-                    .getByLabel('كلمة المرور', { exact: true })
-                    .fill(password);
-                await page.getByRole('button', { name: 'أنشئ الحساب' }).click();
-                await page.waitForURL('**/ar/register/check-email');
-                await visit(page, '/ar/login');
-                await page.getByLabel('البريد الإلكتروني').fill(email);
-                await page
-                    .getByLabel('كلمة المرور', { exact: true })
-                    .fill(password);
-                await page.getByRole('button', { name: 'دخول' }).click();
-                await page.waitForURL('**/ar/account');
-
-                // one line in the cart, so the cart and checkout pages show their full layout
-                await visit(page, '/ar/products/tuberose-satin');
-                await page.locator('label', { hasText: /50/ }).first().click();
-                await page
-                    .getByRole('button', { name: 'أضف إلى السلة', exact: true })
-                    .first()
-                    .click();
-                await expect(page.getByTestId('cart-count')).toHaveText('1');
-
-                const findings: Finding[] = [];
-
-                for (const path of ACCOUNT_PAGES) {
-                    const url = `/${locale}${path}`;
-                    await visit(page, url);
-                    findings.push(...(await scan(page, url)));
-                }
-
-                report(`${locale} ${vp.name} signed-in`, findings);
-            });
         });
     }
 }
+
+// Signed-in pages: one customer (registration is limited to 3 a minute per address, and the other
+// specs register too), every locale × viewport in turn.
+test('signed-in pages: no serious or critical axe violations', async ({
+    page,
+}) => {
+    test.setTimeout(300_000);
+    const email = `p09-a11y-${Date.now()}@demo.amoris.test`;
+    const password = 'p09-a11y-Pass-2026';
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await visit(page, '/ar/register');
+    await page.getByLabel('الاسم').fill('زبون الفحص');
+    await page.getByLabel('البريد الإلكتروني').fill(email);
+    await page.getByLabel('كلمة المرور', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'أنشئ الحساب' }).click();
+    await page.waitForURL('**/ar/register/check-email');
+    await visit(page, '/ar/login');
+    await page.getByLabel('البريد الإلكتروني').fill(email);
+    await page.getByLabel('كلمة المرور', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'دخول' }).click();
+    await page.waitForURL('**/ar/account');
+
+    // one line in the cart, so the cart and checkout pages show their full layout
+    await visit(page, '/ar/products/tuberose-satin');
+    await page.locator('label', { hasText: /50/ }).first().click();
+    await page
+        .getByRole('button', { name: 'أضف إلى السلة', exact: true })
+        .first()
+        .click();
+    await expect(page.getByTestId('cart-count')).toHaveText('1');
+
+    const findings: Finding[] = [];
+    for (const locale of LOCALES) {
+        for (const vp of VIEWPORTS) {
+            await page.setViewportSize({ width: vp.width, height: vp.height });
+            for (const path of ACCOUNT_PAGES) {
+                const url = `/${locale}${path}`;
+                await visit(page, url);
+                findings.push(...(await scan(page, `${url} (${vp.name})`)));
+            }
+        }
+    }
+
+    report('signed-in', findings);
+});
 
 test('ar phone home with the film (full motion): no serious or critical axe violations', async ({
     page,

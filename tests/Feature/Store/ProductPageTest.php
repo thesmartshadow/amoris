@@ -43,14 +43,16 @@ test('notes and family only when present; inactive sizes are not offered', funct
         ->where('product.notes.top', ['برغموت']));
 });
 
-test('drafts, products of inactive brands and products without an active size answer 404', function () {
-    perfume(['slug' => 'draft', 'is_active' => false]);
+test('products taken off sale, of inactive brands or without an active size are Gone (410); never-published and unknown slugs 404', function () {
+    perfume(['slug' => 'withdrawn', 'is_active' => false, 'published_at' => now()->subWeek()]);
     perfume(['slug' => 'orphan'], brand: Brand::factory()->inactive()->create());
     perfume(['slug' => 'no-size'])->variants()->update(['is_active' => false]);
+    perfume(['slug' => 'draft', 'is_active' => false, 'published_at' => null]);
 
+    $this->get('/en/products/withdrawn')->assertStatus(410)->assertInertia(fn (Assert $page) => $page->component('store/error')->where('status', 410));
+    $this->get('/en/products/orphan')->assertStatus(410);
+    $this->get('/en/products/no-size')->assertStatus(410);
     $this->get('/en/products/draft')->assertNotFound();
-    $this->get('/en/products/orphan')->assertNotFound();
-    $this->get('/en/products/no-size')->assertNotFound();
     $this->get('/en/products/does-not-exist')->assertNotFound();
 });
 

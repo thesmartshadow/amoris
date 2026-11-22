@@ -44,5 +44,14 @@ trait HasStorefrontImages
                 ->format($format)
                 ->fit(Fit::Max, 1440, 4320);
         }
+
+        // P09 SEO: link previews (WhatsApp, Facebook, X) — a 1200×630 JPEG on the ivory paper
+        // (crawlers handle AVIF/WebP poorly; a transparent bottle would turn black in JPEG).
+        // Product photos only.
+        $this->addMediaConversion('og')
+            ->performOnCollections('gallery')
+            ->format('jpg')
+            ->quality(85)
+            ->fit(Fit::Fill, 1200, 630, false, '#f4efe6');
     }
 }

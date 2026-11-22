@@ -22,7 +22,7 @@ final class ListingPage
     ) {}
 
     /**
-     * @param  array{kind: string, title: string, gender?: string|null, house?: bool, countIn: string}  $heading
+     * @param  array{kind: string, title: string, description?: string, gender?: string|null, house?: bool, countIn: string}  $heading
      * @return array<string, mixed>
      */
     public function props(Request $request, ListingScope $scope, ListingFilters $filters, ListingSort $default, array $heading): array

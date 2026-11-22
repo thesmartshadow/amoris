@@ -11,7 +11,7 @@
     "store.header.account": "Account",
     "store.header.wishlist": "Wishlist",
     "store.header.cart": "Cart",
-    "store.header.cart_count": "Cart (:count)",
+    "store.header.cart_count": "Cart: :count",
     "store.header.menu": "Menu",
     "store.header.switch_language": "العربية",
     "store.header.switch_language_label": "Switch to Arabic",
@@ -484,5 +484,7 @@
     "store.account.overview.review_action": "Review addresses",
     "store.checkout.address.choose": "Choose the delivery address for this order.",
     "store.checkout.fee_pick_address": "Choose an address",
-    "store.account.overview.no_default": "No default address chosen yet."
+    "store.account.overview.no_default": "No default address chosen yet.",
+    "store.seo.brand_description": "Original :name perfumes at AMORIS: every size and price, cash on delivery across Iraq.",
+    "store.seo.category_description": ":name perfumes at AMORIS: original fragrances, cash on delivery across Iraq."
 }

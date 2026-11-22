@@ -3,6 +3,7 @@
 use App\Http\Controllers\Account\ShowVerifyEmail;
 use App\Http\Controllers\Auth\RegisterCustomerController;
 use App\Http\Controllers\Store\RedirectToLocalized;
+use App\Http\Middleware\NoIndex;
 use App\Http\Middleware\RefuseLockedSignIn;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
@@ -20,7 +21,7 @@ use Laravel\Fortify\Http\Controllers\VerifyEmailController;
  */
 Route::prefix('{locale}')
     ->where(['locale' => implode('|', config('app.supported_locales'))])
-    ->middleware(SetLocale::class)
+    ->middleware([SetLocale::class, NoIndex::class])
     ->group(function () {
         Route::middleware('guest:web')->group(function () {
             Route::get('login', [AuthenticatedSessionController::class, 'create'])->name('login');

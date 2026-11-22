@@ -6,6 +6,8 @@ use App\Http\Controllers\Account\OrderController;
 use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Account\ShowAccount;
 use App\Http\Controllers\Account\ShowWishlist;
+use App\Http\Controllers\Seo\ShowRobots;
+use App\Http\Controllers\Seo\ShowSitemap;
 use App\Http\Controllers\Store\AddCartItem;
 use App\Http\Controllers\Store\CartController;
 use App\Http\Controllers\Store\CheckoutController;
@@ -21,12 +23,17 @@ use App\Http\Controllers\Store\ShowProduct;
 use App\Http\Controllers\Store\ShowSearch;
 use App\Http\Controllers\Store\WishlistSignIn;
 use App\Http\Controllers\Store\WishlistToggle;
+use App\Http\Middleware\NoIndex;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Inertia\Middleware\EncryptHistory;
 
 Route::get('/', RedirectToDefaultLocale::class)->name('home');
+
+// P09 SEO
+Route::get('sitemap.xml', ShowSitemap::class)->name('seo.sitemap');
+Route::get('robots.txt', ShowRobots::class)->name('seo.robots');
 
 // P09 (audit S8): Filament registers download routes for exports/imports, which this store does not
 // use (no tables): they answered 500 to anyone. Registered after Filament's, these win.
@@ -57,7 +64,7 @@ Route::prefix('{locale}')
         });
         // blocks on the session: a guest's parallel first adds see one cart token (P05 Later, P07 §9.18)
         Route::post('cart/items', AddCartItem::class)->middleware('throttle:store-write')->block(10, 10)->name('cart.add');
-        Route::get('cart', [CartController::class, 'show'])->name('cart');
+        Route::get('cart', [CartController::class, 'show'])->middleware(NoIndex::class)->name('cart');
         Route::middleware('throttle:store-write')->group(function () {
             Route::patch('cart/items/{variant}', [CartController::class, 'update'])->whereNumber('variant')->name('cart.update');
             Route::delete('cart/items/{variant}', [CartController::class, 'destroy'])->whereNumber('variant')->name('cart.remove');
@@ -67,17 +74,17 @@ Route::prefix('{locale}')
         // Checkout (P07): signed-in customers only; placement is rate limited per customer.
         // P09 (audit S10): signed-in pages keep their history entries encrypted, so Back after
         // signing out on a shared phone shows nothing (the key is dropped at logout)
-        Route::middleware(['auth:web', EncryptHistory::class])->group(function () {
+        Route::middleware(['auth:web', EncryptHistory::class, NoIndex::class])->group(function () {
             Route::get('checkout', [CheckoutController::class, 'show'])->name('checkout');
             Route::post('checkout', [CheckoutController::class, 'store'])->middleware('throttle:place-order')->name('checkout.store');
             Route::get('checkout/done/{number}', [CheckoutController::class, 'done'])->where('number', '[A-Za-z0-9-]+')->name('checkout.done');
         });
         Route::post('wishlist/{product}', WishlistToggle::class)->where('product', '[a-z0-9-]+')
             ->middleware(['auth:web', 'throttle:store-write'])->name('wishlist.toggle');
-        Route::get('wishlist/sign-in', WishlistSignIn::class)->name('wishlist.sign-in');
+        Route::get('wishlist/sign-in', WishlistSignIn::class)->middleware(NoIndex::class)->name('wishlist.sign-in');
 
         // Customer account (P06): own records only (every lookup is scoped to the signed-in user).
-        Route::middleware(['auth:web', EncryptHistory::class])->group(function () {
+        Route::middleware(['auth:web', EncryptHistory::class, NoIndex::class])->group(function () {
             Route::get('wishlist', ShowWishlist::class)->name('wishlist');
             Route::prefix('account')->name('account')->group(function () {
                 Route::get('/', ShowAccount::class)->name('');

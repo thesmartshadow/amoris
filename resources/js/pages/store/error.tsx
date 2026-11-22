@@ -12,17 +12,20 @@ import { collection, home } from '@/routes/store';
 type Props = { status: number };
 
 const KNOWN = [403, 404, 419, 429, 500, 503];
+/** 410 Gone (a product or brand no longer on sale, P09) reads like "not found" */
+const COPY: Record<number, number> = { 410: 404 };
 
 export default function StoreError({ status }: Props) {
     const t = useT();
     const format = useFormat();
     const { locale } = usePage().props;
-    const code = KNOWN.includes(status) ? status : 500;
-    const title = t(`store.error.${code}.title` as MessageKey);
+    const code = KNOWN.includes(status) || status in COPY ? status : 500;
+    const copy = COPY[code] ?? code;
+    const title = t(`store.error.${copy}.title` as MessageKey);
 
     return (
         <>
-            <StoreHead title={title} />
+            <StoreHead title={title} robots="noindex" alternates={false} />
             <main
                 id="main"
                 className={`grid min-h-[80svh] place-items-center field-navy px-4 ${CHROME_OFFSET}`}
@@ -37,7 +40,7 @@ export default function StoreError({ status }: Props) {
                         {title}
                     </h1>
                     <p className="text-base leading-[1.8] text-ivory-50/85">
-                        {t(`store.error.${code}.body` as MessageKey)}
+                        {t(`store.error.${copy}.body` as MessageKey)}
                     </p>
                     <div className="flex flex-wrap gap-3">
                         <Link
@@ -46,7 +49,7 @@ export default function StoreError({ status }: Props) {
                         >
                             {t('store.error.home')}
                         </Link>
-                        {code === 404 &&
+                        {copy === 404 &&
                             (['men', 'women'] as const).map((g) => (
                                 <Link
                                     key={g}

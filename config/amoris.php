@@ -40,4 +40,13 @@ return [
         'trusted_proxies' => env('TRUSTED_PROXIES', ''),
     ],
 
+    /*
+    | P09 SEO: false on a copy that must stay out of search engines (staging): /robots.txt then
+    | disallows everything.
+    */
+
+    'seo' => [
+        'indexable' => (bool) env('SEO_INDEXABLE', true),
+    ],
+
 ];

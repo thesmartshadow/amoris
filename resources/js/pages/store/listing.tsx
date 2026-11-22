@@ -22,6 +22,7 @@ export default function Listing(props: ListingProps) {
         <>
             <StoreHead
                 title={listing.title}
+                description={listing.description}
                 canonical={seo.canonical}
                 robots={seo.robots}
                 prev={seo.prev}

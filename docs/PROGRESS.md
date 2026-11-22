@@ -37,7 +37,7 @@
 | P05 Catalog | ✅ done 2026-11-17 | phase/05-catalog → main (--no-ff), tag p05-done | Opus 5.5 | Pest 555 ✓ (3 skipped, pre-existing), PHPStan/Pint/lint/types/build+SSR ✓, Playwright 22 ✓ (serial; 2 load-sensitive P04 tests flake under full local parallel load); rtl-a11y-auditor 10 major/13 minor → all majors + 9 minors fixed; design-critic 2 blockers/9 major → blockers + 6 majors fixed, rest = approved P01d/P04 design → needs Ali; /code-review (high) 7/9 fixed; Lighthouse mobile listing 94–96, product 92–95, search perf 95 / SEO 66 (noindex by design), men collection 87 (3D mount TBT) → needs Ali; phone ×3 telemetry run → needs Ali's phone |
 | P06 Accounts | ✅ done 2026-11-18 | phase/06-accounts → main (--no-ff), tag p06-done | Opus 5.5 | Pest 629 ✓, PHPStan/Pint/lint/types/build+SSR ✓, Playwright 25 ✓ (serial; the 2 known P04 3D-home tests flake only under 16 local workers); security-auditor 1 high/2 medium/3 low → high + both mediums + L2 fixed, L1/L3 → needs Ali / Later; rtl-a11y-auditor 3 major/10 minor → all majors + 9 minors fixed; /code-review (high) 7/7 fixed |
 | P07 Checkout ★ | ✅ done 2026-11-18 | phase/07-checkout → main (--no-ff), tag p07-done | Opus 5.5 | Pest 698 ✓ + race suite 5 ✓ (real parallel, own CI step), PHPStan/Pint/lint/types/build+SSR ✓, Playwright 26 ✓ (serial); security-auditor 0 critical/high, F2–F5 fixed, F1/F6 → Ali: as recommended, done; /code-review (high) 6/6 fixed; keyboard-open layout on a real phone → needs Ali's phone |
-| P08 Polish (reduced scope) | 🔄 in progress | phase/08-polish | Opus 5.5 | step 0 done (owner F1/F6 decisions) |
+| P08 Polish (reduced scope) | ✅ done 2026-11-22 | phase/08-polish → main (--no-ff), tag p08-done | Opus 5.5 | step 0 (owner F1/F6), motion consistency, phone perf, e2e flake fixed; Pest 707 ✓, PHPStan/Pint/lint/types/build+SSR ✓, Playwright 31 ✓ (full suite at 16 workers 4/4 runs); design-critic 1 major/5 minor → all fixed; Lighthouse mobile /ar 92, men 96, women 95; phone targets verified by owner hands-on (telemetry not received this run) → final real-network measurement in P10 |
 | P09 Hardening | ⬜ | | | |
 | P10 Launch | ⬜ | | | |
 | ◆ Photo gate | ⬜ open | | | waiting for real product photos (≥12 photos, ≥4 brands): re-run card/hero screenshots, check backdrop/floor shadow, featured-frame crop (object-contain) |
@@ -330,6 +330,20 @@ Owner (`admins.role = owner`) holds every permission, inside the policies: struc
 
 - **AMORIS notes per scent (P01d, new):** the night lab shows top / heart / base notes for the two house bottles — the values are **lab placeholders** (no data sheet). Which notes does each AMORIS scent have?
 
+## P08 — gate summary
+Owner decision (2026-11-22): P08 closed without a phone rerun. Phone targets (interaction ≥ 56 fps in all 3 runs, 0 long tasks during interaction, no thermal drift, 3D ready ≤ 2.5 s) **verified by owner hands-on; telemetry not received this run** (0 phone samples; the route accepts a valid sample — checked; nginx keeps no access log, so the cause is unknown). The phone was measured at p04-live-tiers; P08 only made the scene lighter (picture unchanged: L3 pixel-identical). Checkout on the owner's phone: no keyboard jump, submit always visible.
+
+| Measure (host GPU, phone profile 390×844 DPR 3, 4× CPU; Lighthouse 12.8.2 mobile ×3) | Before (P07 build) | After (P08) |
+|---|---|---|
+| 3D ready, median of 5 cold loads (/ar · men · women) | 2007 · 1999 · 2030 ms | 1280 · 1325 · 1295 ms |
+| TBT-like Σ(task − 50) to ready | 246 · 268 · 263 ms | 59 · 75 · 82 ms |
+| Longest load task | 142 · 148 · 146 ms | 93 · 92 · 92 ms |
+| Lighthouse perf /ar · men · women | 84 · 91 · 90 | **92 · 96 · 95** |
+| Lighthouse TBT /ar · men · women | 315 · 247 · 248 ms | 35 · 54 · 59 ms |
+| 3D + post chunks | 402 KB gz (P04) | 418 KB gz (budget 450) |
+
+Evidence: docs/design/perf/p08/{baseline,batch8}.json, ab-diff.txt; tools scripts/design/{night_perf,night_trace,night_ab}.mjs, night_ab_diff.py, lighthouse_runs.sh. Screens: docs/design/screens/p08/ (`node scripts/design/p08_screens.mjs`, Mailpit + queue worker running). Tests: tests/Feature/Account/AddressReviewTest.php, tests/Feature/Auth/{AccountTakeoverTest,VerificationNotificationTest}.php, tests/e2e/{motion,typed-before-hydration}.spec.ts.
+
 ## P07 — gate summary
 STOP 2 passed (Ali, 2026-11-18): diff summary docs/design/P07-DIFF-SUMMARY.md; F1/F6 built as recommended (AccountTakeoverTest, OrderNotificationsTest; shown failing without the change). CI green on the branch before the merge.
 Design: docs/design/P07-ORDER-DESIGN.md (approved). Screens (dev stack, demo customer with saved addresses): docs/design/screens/p07/ — drawer, cart, checkout (+ full, + new address), done (+ full) at 390 (DPR 2) and 1440, AR + EN; `P07_EMAIL=… P07_PASSWORD=… node scripts/design/p07_screens.mjs`. Tests: tests/Feature/Checkout/{PlaceOrderTest,QuoteAndIdempotencyTest,DeliveryFeeAndRulesTest,OrderNotificationsTest,CartTest}.php, tests/Feature/Admin/InsufficientStockBadgeTest.php, tests/Feature/Auth/{RegistrationTest,AccountTakeoverTest}.php, tests/Concurrency/ParallelOrdersTest.php, tests/e2e/checkout.spec.ts (AR phone: 2 sizes → drawer → login → register → check email → sign in → checkout → success → account → /admin confirm/prepare/complete/paid → customer sees it).
@@ -447,12 +461,14 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 - P10 (from P04): production nginx keeps the gzip + immutable /build/ caching from docker/nginx/default.conf.
 - P09 (from P08 stress run): `storefront.spec` ×10 at 16 local workers with software WebGL fails 1–4/80 on timing (a saturated machine stalls the main thread for seconds; the S0 cover's CSS failsafe runs on frames), vs 0/80 on the pre-P08 build — the full suite at 16 workers passes (4/4 runs). Not seen with hardware GL.
 - Local data (P08): the screen script registers `p08-*@demo.amoris.test` customers with orders; demo stock of `tuberose-satin` 50/100 ml was reset to 40 through the ledger (AdminAdjust, note "local e2e restock (P08)") — delete/reset before any real data import (P10 checklist).
+- P10 (owner, P08): final real-network phone measurement on the production server over HTTPS (×3 telemetry: fps per scene, long tasks, 3D ready, start-up steps) — replaces the P08 run whose telemetry was not received.
+- P10 (owner, P08): nginx has no access log locally — production needs access + error logs with rotation, and no PII in query strings.
 
 ## Deviations from spec (must be approved)
 - ~~P06 — security audit L1 (registration says an email is taken)~~ — **Ali 2026-11-18:** one generic answer; done in P07 step 0 (see Decisions log).
 - P06 step 4: no two_factor migration (the columns never existed) — **accepted by Ali 2026-11-18**.
-- **P05 — needs Ali:** Lighthouse mobile ≥ 90 met on listing, brand, search (perf), product pages (92–96); **not met on the men/women collections: 87–89** — the live 3D mount's TBT (owner rule "3D first"; fix = P09 canvas-mount split). **Search page SEO 66** because search results are `noindex` (deliberate: internal search pages should not be indexed); Option B: index them.
-- **P04 — needs Ali:** PLAN P04 DoD "Lighthouse mobile ≥ 90 performance" not met: **81 (AR) / 84 (EN)** with a11y/best practices/SEO 100. Measured LCP is 208 ms (phone 4×), within ~+20 % of the P01d night lab; the simulated score is held down by the frozen type system (5 woff2, 194 KB) and the LOW stills in the SSR HTML. Proposed: accept for P04, close in P09 (Options in Later).
+- ~~P05 Lighthouse men/women 87–89~~ — met in P08 (96/95). Was: **P05 — needs Ali:** Lighthouse mobile ≥ 90 met on listing, brand, search (perf), product pages (92–96); **not met on the men/women collections: 87–89** — the live 3D mount's TBT (owner rule "3D first"; fix = P09 canvas-mount split). **Search page SEO 66** because search results are `noindex` (deliberate: internal search pages should not be indexed); Option B: index them.
+- ~~P04 Lighthouse /ar 81~~ — met in P08 (92). Was: **P04 — needs Ali:** PLAN P04 DoD "Lighthouse mobile ≥ 90 performance" not met: **81 (AR) / 84 (EN)** with a11y/best practices/SEO 100. Measured LCP is 208 ms (phone 4×), within ~+20 % of the P01d night lab; the simulated score is held down by the frozen type system (5 woff2, 194 KB) and the LOW stills in the SSR HTML. Proposed: accept for P04, close in P09 (Options in Later).
 - **P04 — needs Ali:** the approved P01d budget "LCP no worse than P01c" (176 ms phone / 184 ms desktop, P01D-GATE §R4.4) is **missed by the store home**: phone AR 208 ms (+18 %), desktop AR 224 ms (+22 %), desktop EN 272 ms (+48 %; its runs split into two groups ≈ 196 vs ≈ 272–296 ms — not diagnosed; a late swap of the Latin display font re-recording LCP would fit). Cause measured so far: TTFB +33 ms (real DB data + bigger SSR) and the larger first-paint DOM (already cut from 324 ms with content-visibility). Phone INP max 200 ms = at the < 200 limit (median 120). CLS and the 3D chunk (402 KB ≤ 450) pass.
 - P04 (Ali's instruction): screenshots compared to the P01d close stills, not P01b; the hero is the live night scene, not a static P01b hero.
 - P01b / Two Boxes — **approved by Ali 2026-11-03** (recorded in DESIGN.md §4/§9):

@@ -480,8 +480,9 @@
     "store.account.addresses.needs_review": "Needs review",
     "store.account.addresses.keep_mine": "This address is mine",
     "store.account.addresses.kept": "Address reviewed.",
-    "store.account.overview.review_addresses": "Some saved addresses need your review before your next order.",
+    "store.account.overview.review_addresses": "Some saved addresses need your review.",
     "store.account.overview.review_action": "Review addresses",
     "store.checkout.address.choose": "Choose the delivery address for this order.",
-    "store.checkout.fee_pick_address": "Choose an address"
+    "store.checkout.fee_pick_address": "Choose an address",
+    "store.account.overview.no_default": "No default address chosen yet."
 }

@@ -3,8 +3,7 @@
 // order pages and can ask for the link again. The server limits it (one a minute, six an hour) and
 // answers a refused tap with `errors.throttle`, said here instead of the 429 page.
 import { useForm, usePage } from '@inertiajs/react';
-import { isolate } from '@/components/store/account/account-shell';
-import { Button } from '@/components/store/ui/button';
+import { withNode } from '@/components/store/account/account-shell';
 import { useT } from '@/lib/i18n';
 import { send } from '@/routes/verification';
 
@@ -27,7 +26,7 @@ export function VerifyForOrders({ status }: { status?: string | null }) {
 
     return (
         <form
-            className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border border-sand-300 px-4 py-2"
+            className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border border-sand-300 px-4 py-3"
             onSubmit={(e) => {
                 e.preventDefault();
                 form.post(send.url({ locale }), { preserveScroll: true });
@@ -35,9 +34,17 @@ export function VerifyForOrders({ status }: { status?: string | null }) {
         >
             <div className="grid gap-1">
                 <p className="text-base">
-                    {t('store.account.verify_for_orders', {
-                        email: isolate(auth.user.email),
-                    })}
+                    {/* the address whole on its line when it fits; broken only when it cannot */}
+                    {withNode(
+                        t('store.account.verify_for_orders'),
+                        'email',
+                        <bdi
+                            dir="ltr"
+                            className="inline-block max-w-full [overflow-wrap:anywhere]"
+                        >
+                            {auth.user.email}
+                        </bdi>,
+                    )}
                 </p>
                 <p
                     role="status"
@@ -47,9 +54,14 @@ export function VerifyForOrders({ status }: { status?: string | null }) {
                     {answer}
                 </p>
             </div>
-            <Button type="submit" variant="text" disabled={form.processing}>
+            {/* reads as an action on touch (no hover): the account pages' underlined link look */}
+            <button
+                type="submit"
+                disabled={form.processing}
+                className="inline-flex min-h-11 items-center text-base underline decoration-sand-300 underline-offset-4 outline-none hover:decoration-foil-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-foil-ink disabled:opacity-50"
+            >
                 {t('store.auth.verify.resend')}
-            </Button>
+            </button>
         </form>
     );
 }

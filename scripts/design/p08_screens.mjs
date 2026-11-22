@@ -43,7 +43,7 @@ async function go(page, path) {
     await page.waitForTimeout(700);
 }
 
-async function shots(state, name, paths, fullPage = false) {
+async function shots(state, name, paths, fullPage = false, prepare = null) {
     for (const [width, size] of Object.entries(sizes)) {
         const context = await browser.newContext({
             ...size,
@@ -52,6 +52,10 @@ async function shots(state, name, paths, fullPage = false) {
         const page = await context.newPage();
         for (const [locale, path] of Object.entries(paths)) {
             await go(page, path);
+            if (prepare) {
+                await prepare(page, locale);
+                await page.waitForTimeout(300);
+            }
             await page.screenshot({
                 path: join(OUT, `${name}-${locale}-${width}.png`),
                 fullPage,
@@ -156,7 +160,9 @@ await page.locator('html[data-motion]').waitFor({ state: 'attached' });
 await page.getByLabel('كلمة المرور الجديدة', { exact: true }).fill(newPassword);
 await page.getByRole('button', { name: 'احفظ كلمة المرور' }).click();
 await page
-    .waitForURL((u) => !u.pathname.includes('reset-password'), { timeout: 15_000 })
+    .waitForURL((u) => !u.pathname.includes('reset-password'), {
+        timeout: 15_000,
+    })
     .catch(async (e) => {
         await page.screenshot({ path: join(OUT, '_reset-failed.png') });
         throw e;
@@ -177,7 +183,20 @@ await shots(state, 'checkout-choose', {
     ar: '/ar/checkout',
     en: '/en/checkout',
 });
-await shots(state, 'checkout-choose-full', { ar: '/ar/checkout' }, true);
+// the end of the address choice in the viewport: the sticky submit bar in its real place
+// (a full-page capture leaves the bar at its viewport position, over the content)
+await shots(
+    state,
+    'checkout-choose-end',
+    { ar: '/ar/checkout', en: '/en/checkout' },
+    false,
+    async (page, locale) =>
+        page
+            .getByText(locale === 'ar' ? 'عنوان جديد' : 'A new address', {
+                exact: true,
+            })
+            .scrollIntoViewIfNeeded(),
+);
 
 // 3. motion: the cart drawer (sheet from its edge, end state)
 for (const [width, size] of Object.entries(sizes)) {

@@ -7,6 +7,7 @@ import { MiddotLabel } from '@/components/brand/middot-label';
 import {
     AccountPage,
     EmptyState,
+    ReviewNotice,
     SectionTitle,
     StatusNote,
     isolate,
@@ -53,9 +54,9 @@ export default function Addresses({ addresses, max, status }: Props) {
             <div className="grid max-w-4xl gap-6">
                 <StatusNote status={status} />
                 {addresses.some((a) => a.needsReview) && (
-                    <p className="border-s-2 border-wine-900 bg-ivory-100 px-4 py-3 text-base">
-                        {t('store.account.addresses.review_notice')}
-                    </p>
+                    <ReviewNotice>
+                        <p>{t('store.account.addresses.review_notice')}</p>
+                    </ReviewNotice>
                 )}
                 <SectionTitle
                     action={

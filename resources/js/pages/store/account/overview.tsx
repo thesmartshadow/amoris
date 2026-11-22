@@ -5,6 +5,7 @@ import {
     AccountPage,
     isolate,
     EmptyState,
+    ReviewNotice,
     SectionTitle,
     StatusNote,
 } from '@/components/store/account/account-shell';
@@ -91,8 +92,8 @@ export default function Overview({
                         </form>
                     )}
                     {counts.addressesToReview > 0 && (
-                        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-s-2 border-wine-900 bg-ivory-100 px-4 py-2">
-                            <p className="text-base">
+                        <ReviewNotice>
+                            <p>
                                 {t('store.account.overview.review_addresses')}
                             </p>
                             <Link
@@ -101,7 +102,7 @@ export default function Overview({
                             >
                                 {t('store.account.overview.review_action')}
                             </Link>
-                        </div>
+                        </ReviewNotice>
                     )}
                 </div>
 
@@ -159,7 +160,10 @@ export default function Overview({
                             <AddressLines address={defaultAddress} />
                         ) : (
                             <p className="text-base text-ink-600">
-                                {t('store.account.overview.no_address')}
+                                {/* addresses kept through a reset have no default (P08) */}
+                                {counts.addresses > 0
+                                    ? t('store.account.overview.no_default')
+                                    : t('store.account.overview.no_address')}
                             </p>
                         )}
                         <Link

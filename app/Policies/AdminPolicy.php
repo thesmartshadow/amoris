@@ -54,6 +54,12 @@ class AdminPolicy
         return $this->isOwner($actor) && $this->update($actor, $admin);
     }
 
+    /** P09: requiring MFA for a staff account is the owner's call (owners always need it). */
+    public function requireMfa(User|Admin $actor, Admin $admin): bool
+    {
+        return $this->isOwner($actor) && $actor->isNot($admin) && $admin->role === AdminRole::Staff;
+    }
+
     public function changeRole(User|Admin $actor, Admin $admin): bool
     {
         return $this->isOwner($actor) && $actor->isNot($admin);

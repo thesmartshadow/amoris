@@ -2,9 +2,16 @@
 
 namespace App\Models;
 
+use App\Domain\Auth\AdminAuditLog;
 use App\Domain\Auth\AdminPermission;
+use App\Enums\AdminAuditAction;
 use App\Enums\AdminRole;
 use Database\Factories\AdminFactory;
+use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
+use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
+use Filament\Facades\Filament;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -13,6 +20,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use SensitiveParameter;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
@@ -25,16 +33,22 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string $password
  * @property AdminRole $role
  * @property bool $is_active
+ * @property bool $mfa_required set by an owner on a staff account (owners always need MFA)
+ * @property string|null $app_authentication_secret
+ * @property array<string>|null $app_authentication_recovery_codes
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
 #[Fillable(['name', 'email', 'password', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
-class Admin extends Authenticatable implements FilamentUser
+class Admin extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery
 {
     /** @use HasFactory<AdminFactory> */
-    use HasFactory, HasRoles, Notifiable;
+    use HasFactory, HasRoles, InteractsWithAppAuthentication, InteractsWithAppAuthenticationRecovery, Notifiable {
+        InteractsWithAppAuthentication::saveAppAuthenticationSecret as private storeAppAuthenticationSecret;
+        InteractsWithAppAuthenticationRecovery::saveAppAuthenticationRecoveryCodes as private storeAppAuthenticationRecoveryCodes;
+    }
 
     /** Spatie permissions live on the `admin` guard. */
     protected string $guard_name = 'admin';
@@ -53,6 +67,64 @@ class Admin extends Authenticatable implements FilamentUser
             || $this->checkPermissionTo($permission->value, AdminPermission::GUARD);
     }
 
+    /**
+     * P09: owners must use an authenticator app; staff only when an owner requires it for them.
+     */
+    public function mustUseMultiFactor(): bool
+    {
+        return $this->role === AdminRole::Owner || $this->mfa_required;
+    }
+
+    public function hasMultiFactor(): bool
+    {
+        return filled($this->app_authentication_secret);
+    }
+
+    /** Filament's set-up / disable actions land here: the change is written to the audit trail. */
+    public function saveAppAuthenticationSecret(#[SensitiveParameter] ?string $secret): void
+    {
+        $had = $this->hasMultiFactor();
+        $this->storeAppAuthenticationSecret($secret);
+
+        if ($had !== filled($secret)) {
+            $this->audit($had ? AdminAuditAction::MfaDisabled : AdminAuditAction::MfaEnabled);
+        }
+    }
+
+    /**
+     * New codes (set-up, regenerate) or one code fewer (a recovery code was used to sign in).
+     *
+     * @param  ?array<string>  $codes
+     */
+    public function saveAppAuthenticationRecoveryCodes(#[SensitiveParameter] ?array $codes): void
+    {
+        $before = $this->app_authentication_recovery_codes ?? [];
+        $this->storeAppAuthenticationRecoveryCodes($codes);
+
+        if ($codes === null || $codes === []) {
+            return;
+        }
+
+        $used = count($codes) === count($before) - 1 && array_diff($codes, $before) === [];
+
+        // the first codes come with set-up (audited there); later ones are a regeneration
+        if ($used) {
+            $this->audit(AdminAuditAction::MfaRecoveryCodeUsed, ['left' => count($codes)]);
+        } elseif ($before !== []) {
+            $this->audit(AdminAuditAction::MfaRecoveryCodesRegenerated);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $details
+     */
+    private function audit(AdminAuditAction $action, array $details = []): void
+    {
+        $actor = Filament::auth()->user();
+
+        app(AdminAuditLog::class)->record($actor instanceof self ? $actor : $this, $this, $action, $details);
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
         return $panel->getId() === 'admin' && $this->is_active;
@@ -69,6 +141,7 @@ class Admin extends Authenticatable implements FilamentUser
             'password' => 'hashed',
             'role' => AdminRole::class,
             'is_active' => 'boolean',
+            'mfa_required' => 'boolean',
         ];
     }
 }

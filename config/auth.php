@@ -47,6 +47,9 @@ return [
         'admin' => [
             'driver' => 'session',
             'provider' => 'admins',
+            // P09 (audit S12): "remember me" in the panel skips the authenticator code, so it lasts
+            // 7 days (minutes), not Laravel's 400
+            'remember' => 10080,
         ],
     ],
 

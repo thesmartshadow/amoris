@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Domain\Auth\AdminAuditLog;
+use App\Enums\AdminAuditAction;
+use App\Models\Admin;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules\Password;
+
+/**
+ * P09, last resort: an owner who lost both the authenticator phone and every recovery code. Run on
+ * the server only (shell access is the proof of identity); removes the account's app and codes,
+ * drops its "remember me" token and writes `mfa_reset` to the audit trail. The
+ * account must enrol a new app at its next sign-in (owners, staff with the requirement on).
+ */
+#[Signature('amoris:admin-mfa-reset {email : The admin account\'s email} {--new-password : Also set a new password (asked here, hidden); signs the account out everywhere} {--force : Do not ask for confirmation}')]
+#[Description('Remove the authenticator app and recovery codes of one admin account (lost phone and codes)')]
+class ResetAdminMultiFactor extends Command
+{
+    public function handle(AdminAuditLog $audit): int
+    {
+        $email = mb_strtolower(trim((string) $this->argument('email')));
+        $admin = Admin::query()->whereRaw('lower(email) = ?', [$email])->first();
+
+        if ($admin === null) {
+            $this->error('No admin account with this email.');
+
+            return self::FAILURE;
+        }
+
+        if (! $admin->hasMultiFactor()) {
+            $this->info('This account has no authenticator app; nothing to reset.');
+
+            return self::SUCCESS;
+        }
+
+        if (! $this->option('force') && ! $this->confirm("Remove the authenticator app and recovery codes of {$admin->email}?")) {
+            return self::FAILURE;
+        }
+
+        $password = null;
+
+        if ($this->option('new-password')) {
+            $password = (string) $this->secret('New password for this account');
+            $validator = Validator::make(['password' => $password], ['password' => ['required', Password::defaults()]]);
+
+            if ($validator->fails()) {
+                $this->error((string) $validator->errors()->first('password'));
+
+                return self::FAILURE;
+            }
+        }
+
+        DB::transaction(function () use ($admin, $audit, $password): void {
+            $admin->forceFill([
+                'app_authentication_secret' => null,
+                'app_authentication_recovery_codes' => null,
+                'remember_token' => null,
+                // a new password hash ends the account's other sessions (AuthenticateSession)
+                ...($password !== null ? ['password' => $password] : []),
+            ])->save();
+            $audit->record(null, $admin, AdminAuditAction::MfaReset, ['by' => 'console', 'new_password' => $password !== null]);
+        });
+
+        $this->info("Done. {$admin->email} must set up a new authenticator app at the next sign-in.");
+
+        return self::SUCCESS;
+    }
+}

@@ -23,6 +23,10 @@ class AdminsTable
                 TextColumn::make('role')->label(__('admin.admins.role'))->badge()
                     ->color(fn (AdminRole $state): string => $state === AdminRole::Owner ? 'primary' : 'gray'),
                 IconColumn::make('is_active')->label(__('admin.common.active'))->boolean(),
+                // P09: authenticator app enrolled (owners must; staff when required)
+                IconColumn::make('mfa')->label(__('admin.admins.mfa'))->boolean()
+                    ->state(fn (Admin $record): bool => $record->hasMultiFactor())
+                    ->tooltip(fn (Admin $record): ?string => $record->mustUseMultiFactor() && ! $record->hasMultiFactor() ? (string) __('admin.admins.mfa_pending') : null),
                 TextColumn::make('permissions_count')
                     ->label(__('admin.admins.permissions_count'))
                     ->state(fn (Admin $record): string => $record->role === AdminRole::Owner ? '—' : (string) $record->getAllPermissions()->count()),

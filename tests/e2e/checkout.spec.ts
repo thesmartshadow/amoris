@@ -23,7 +23,9 @@ async function addSize(page: Page, size: RegExp, expected: number) {
     await expect(page.getByTestId('cart-count')).toHaveText(String(expected));
 }
 
-test.setTimeout(120_000);
+// P09: the admin sign-in (MFA) may wait out the panel's 5-a-minute login limit when other specs
+// sign in at the same time
+test.setTimeout(240_000);
 
 test('ar phone: two sizes → register → checkout → success → staff confirm, complete, mark paid → the customer sees it', async ({
     browser,

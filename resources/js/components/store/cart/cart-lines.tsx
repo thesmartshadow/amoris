@@ -1,6 +1,7 @@
 // Cart lines (P07): drawer and cart page. Each line: brand, name, size, the qty stepper bounded by
 // min(stock, per-line limit), remove, the line total, and a plain note when the size changed
 // since it was added. Every change goes to the server; the totals shown are the server's.
+import { BrandName } from '@/components/store/brand-name';
 import { Link, router, usePage } from '@inertiajs/react';
 import { MinusIcon, PlusIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -65,19 +66,32 @@ export function CartLines({
         onFinish: () => setBusy(null),
     });
 
-    /** after a removal: say it, and put the focus on the next line's Remove (or the cart's heading) */
-    const removed = (index: number, name: string) => {
+    /**
+     * After a removal: say it, and put the focus on the next line's Remove (or the cart's heading).
+     * onSuccess runs before React commits the new lines, so wait (≤ 30 frames) until the removed
+     * line's button is gone (P09 re-audit B1).
+     */
+    const removed = (variant: number, index: number, name: string) => {
         setSaid(t('store.cart.removed', { name }));
-        requestAnimationFrame(() => {
+        let frames = 30;
+        const move = () => {
+            if (
+                document.querySelector(`[data-remove-line="${variant}"]`) &&
+                --frames > 0
+            ) {
+                requestAnimationFrame(move);
+
+                return;
+            }
+            const scope = list.current?.isConnected ? list.current : document;
             const buttons =
-                list.current?.querySelectorAll<HTMLElement>(
-                    '[data-remove-line]',
-                ) ?? [];
+                scope.querySelectorAll<HTMLElement>('[data-remove-line]');
             const next =
                 buttons[Math.min(index, buttons.length - 1)] ??
                 document.querySelector<HTMLElement>('[data-cart-heading]');
             next?.focus();
-        });
+        };
+        requestAnimationFrame(move);
     };
 
     return (
@@ -104,9 +118,7 @@ export function CartLines({
                         >
                             <div className="grid gap-1">
                                 <span className="label-caps text-xs text-ink-600">
-                                    <bdi dir="ltr" lang="en">
-                                        {line.brand}
-                                    </bdi>
+                                    <BrandName name={line.brand} />
                                 </span>
                                 {line.href ? (
                                     <Link
@@ -207,7 +219,7 @@ export function CartLines({
                                 </div>
                                 <button
                                     type="button"
-                                    data-remove-line
+                                    data-remove-line={line.variant}
                                     aria-label={t('store.cart.remove_named', {
                                         name: line.name,
                                     })}
@@ -222,7 +234,11 @@ export function CartLines({
                                             {
                                                 ...options(line.variant),
                                                 onSuccess: () =>
-                                                    removed(index, line.name),
+                                                    removed(
+                                                        line.variant,
+                                                        index,
+                                                        line.name,
+                                                    ),
                                             },
                                         )
                                     }

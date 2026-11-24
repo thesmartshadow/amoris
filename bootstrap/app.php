@@ -49,39 +49,37 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // the field a storefront form shows a refusal on: the email on auth forms, the cart line's
+        // own error on add-to-cart, the checkout's own key, else the first submitted field
+        $formField = fn (Request $request, string $fallback): string => match (true) {
+            $request->has('email') => 'email',
+            $request->routeIs('store.cart.add', 'store.cart.update') => 'cart',
+            $request->routeIs('store.checkout.store') => 'checkout',
+            default => (string) (array_key_first($request->except(['_token', '_method'])) ?? $fallback),
+        };
+
         // A rate-limited storefront form (sign in, register, reset, account edits) stays on the
         // page: the limit is said next to the field, in the page's language, instead of the
         // 429 page replacing what was typed. Page loads and the admin keep the 429 response.
-        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) use ($formField) {
             if (! $request->header('X-Inertia') || $request->isMethodSafe() || $request->is('admin', 'admin/*', 'livewire*')) {
                 return null;
             }
 
-            // the field the form shows its message on: the email on auth forms, the cart line's own
-            // error on add-to-cart, else the first submitted field
-            $field = match (true) {
-                $request->has('email') => 'email',
-                $request->routeIs('store.cart.add', 'store.cart.update') => 'cart',
-                $request->routeIs('store.checkout.store') => 'checkout',
-                default => array_key_first($request->except(['_token', '_method'])) ?? 'throttle',
-            };
-
-            return back()->withErrors([$field => __('auth.throttle', ['seconds' => (int) ($e->getHeaders()['Retry-After'] ?? 60)])]);
+            return back()->withErrors([$formField($request, 'throttle') => __('auth.throttle', ['seconds' => (int) ($e->getHeaders()['Retry-After'] ?? 60)])]);
         });
 
         // P09 (a11y A7): an expired storefront form (CSRF token too old, e.g. a phone left open
         // overnight) stays on its page with "refresh and try again" next to the first field,
         // instead of Laravel's English "Page Expired" in a modal. Nothing is processed.
         // (Laravel turns TokenMismatchException into a 419 HttpException before the callbacks)
-        $exceptions->render(function (HttpException $e, Request $request) {
+        $exceptions->render(function (HttpException $e, Request $request) use ($formField) {
             if ($e->getStatusCode() !== 419 || ! $e->getPrevious() instanceof TokenMismatchException
                 || ! $request->header('X-Inertia') || $request->isMethodSafe() || $request->is('admin', 'admin/*', 'livewire*')) {
                 return null;
             }
 
-            $field = array_key_first($request->except(['_token', '_method', 'password', 'password_confirmation', 'current_password'])) ?? 'session';
-
-            return back()->withErrors([$field => __('store.error.419.body', [], $request->segment(1) === 'en' ? 'en' : 'ar')]);
+            return back()->withErrors([$formField($request, 'session') => __('store.error.419.body', [], $request->segment(1) === 'en' ? 'en' : 'ar')]);
         });
 
         $exceptions->shouldRenderJsonWhen(

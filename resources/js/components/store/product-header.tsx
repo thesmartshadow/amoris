@@ -1,5 +1,6 @@
 // Product page header in the spine grid (DESIGN §4): gallery | spine | info.
 // On mobile the spine folds into a 48px band between gallery and info.
+import { BrandName } from '@/components/store/brand-name';
 import { usePage } from '@inertiajs/react';
 import { HeartIcon, MinusIcon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
@@ -99,9 +100,7 @@ export function ProductHeader({
             <div className="grid content-start gap-5 p-4 lg:p-10">
                 <div className="grid gap-2">
                     <p className="label-caps text-sm text-ink-600">
-                        <bdi dir="ltr" lang="en">
-                            {product.brand}
-                        </bdi>
+                        <BrandName name={product.brand} />
                     </p>
                     <h1 className="font-display text-3xl leading-tight text-ink-900 lg:text-4xl">
                         {name}

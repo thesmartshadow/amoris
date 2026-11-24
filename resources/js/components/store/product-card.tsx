@@ -1,6 +1,7 @@
 // Product card (DESIGN §8): framed bottle on the gender tint, brand in Latin caps,
 // name, ·EDP·, size range, price, availability, gender chip, wishlist toggle.
 // The whole card is one link; the wishlist toggle is a separate focus target.
+import { BrandName } from '@/components/store/brand-name';
 import { Link, usePage } from '@inertiajs/react';
 import { HeartIcon } from 'lucide-react';
 import { useState } from 'react';
@@ -80,9 +81,7 @@ export function ProductCard({
                 {/* the block keeps the page direction (start-aligned in Arabic); only the
                     Latin brand inside is isolated as LTR */}
                 <p className="line-clamp-2 label-caps text-xs text-ink-600">
-                    <bdi dir="ltr" lang="en">
-                        {product.brand}
-                    </bdi>
+                    <BrandName name={product.brand} />
                 </p>
                 <h3
                     className={cn(

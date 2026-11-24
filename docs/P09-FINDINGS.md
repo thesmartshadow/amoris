@@ -11,6 +11,31 @@ Severity: Critical / High / Medium / Low. Status column filled during the fix st
 | K1 | High | AdminPanelProvider | no multi-factor authentication; owners can run the shop on a password alone (P03 audit I2: required before launch) | Filament app MFA (TOTP + 8 recovery codes), enforced for owners, per-staff flag set by an owner; last-resort reset command; Arabic owner guide | M |
 | K2 | High | bootstrap/app.php, nginx | no CSP, HSTS, frame-ancestors, Permissions-Policy (DOMAIN §6.8, P02 audit) | nonce CSP (store: `'nonce' 'strict-dynamic'`; admin: nonce + `'unsafe-eval'` for Alpine/Livewire), HSTS in production, `frame-ancestors 'none'`, Referrer-Policy, Permissions-Policy, COOP | M |
 
+## Security — `security-auditor` (whole app at c35cb91 + the MFA working tree)
+
+DoD gate: High/Critical = **S1 only** (no admin MFA) → closed by K1. `composer audit`: no advisories. `npm audit --omit=dev`: 0. Full `npm audit`: 4 moderate, all `minimatch` (GHSA-g3hv-75wg-m249, ReDoS) under the `shadcn` 4.23.0 devDependency CLI (build-time only; the only fix offered is `--force` to shadcn@1.0.0).
+DOMAIN §6 at audit time: 1–6 PASS (tests named in the report), **7 FAIL** (SEO image = raw original, S11), **8 FAIL** (headers, S2), **9 FAIL** (Secure flag, S3), **10 FAIL** (log bindings / queue payloads, S7/S9).
+
+| ID | Sev | Location | Evidence | Fix | Effort |
+|---|---|---|---|---|---|
+| S1 | High | AdminPanelProvider | no MFA (= K1) | K1 | M |
+| S2 | Medium | nginx default.conf, bootstrap/app.php | only nosniff + Referrer-Policy; no CSP / XFO / HSTS / Permissions-Policy; clickjacking of admin actions possible | = K2 | M |
+| S3 | Medium | config/session.php:172 | `secure` defaults to null → no Secure flag in production | Secure by default in production + test | S |
+| S4 | Medium | bootstrap/app.php | no trustProxies / trustHosts: Host header poisons canonical/hreflang/redirects; behind a proxy every client shares one IP for the login limits | trusted proxies from env, trustHosts (APP_URL) in production | S |
+| S5 | Medium | WithRateLimiting (admin login), FortifyServiceProvider:84 | admin login limited per IP only; customer login per email+IP; no per-account cap across IPs (= Later L1) | per-account limiter on both logins, same generic message | S |
+| S6 | Medium | AppAuthentication:52 | `codeWindow = 8` (±4 min, 17 codes valid) + 5 tries/min per account | `codeWindow(1)`; per-account login cap (S5) | S |
+| S7 | Low | config/database.php, logging | QueryException messages carry raw bindings (names, phones); log level debug, single file | mask bindings; redact emails/phones in log records; daily channel with retention | S |
+| S8 | Low | filament/actions routes | unauthenticated `GET /filament/exports/1/download` → 500 (no exports table) | answer 404 | S |
+| S9 | Low | EmailChangedNotice, console schedule | old/new emails in plaintext queue payloads; failed_jobs / reset tokens never pruned | ShouldBeEncrypted; schedule queue:prune-failed + auth:clear-resets | S |
+| S10 | Low | LogoutResponse | no history encryption: Back after sign-out on a shared phone restores account pages | encryptHistory on signed-in pages, clearHistory at logout | S |
+| S11 | Low | SeoSettingsPage:39-50 | share image stored as the raw original on the public disk (EXIF/GPS kept) | re-encode on save (1200×630 JPEG, metadata dropped) + test | M |
+| S12 | Low | Login remember, reset command | remember cookie skips the code for 400 days; whoever has the password enrols first; reset leaves the password | admin remember 7 days; reset command can set a new password and ends sessions; owners e-mailed on MFA disable/reset/recovery use; launch checklist: owner enrols first | S |
+| S13 | Low | EditProfile, admin login | self-service email/password change and admin sign-in success/failure not audited | audit both | S |
+| S14 | Low | routes/web.php:41,47 | `/search` and listings have no throttle; cookieless clients get a new session key each request | per-IP throttle on search + listings | S |
+| S15 | Low (local) | config/inertia.php, compose.yaml | Inertia devtools on whenever APP_ENV=local; LAN serving exposes recorded props (PII) | devtools off unless explicitly enabled | S |
+| S16 | Low | HandleAppearance, app.blade.php:13 | unencrypted `appearance` cookie echoed into inline JS (escaped; `dark\` breaks the script) | accept only light/dark/system | S |
+| S17 | Low (P10) | nginx, php.ini, backup, OwnerSeeder | `Server: nginx/1.30.6`; display_errors from php.ini-development; backups include .env, unencrypted, local disk; OWNER_PASSWORD not checked | server_tokens off; backups without .env + encryption; owner password rules; production php.ini → P10 | M |
+
 ## Accessibility — axe baseline (`storage/playwright/p09/axe-baseline.txt`)
 
 21 public pages + 8 signed-in pages × AR/EN × 390/1440 (+ AR phone home with the film): **public pages 0 serious/critical**.
@@ -95,3 +120,89 @@ Severity: Critical / High / Medium / Low. Status column filled during the fix st
 |---|---|---|---|---|---|
 | LH1 | Low | /en (film) | `color-contrast` on a `[data-night-word]` span in 2/3 runs: Lighthouse samples the headline mid-reveal (variable weight/opacity in flight); at rest it passes (axe full-motion home: 0) | justify (transient animation frame) | — |
 | LH2 | Low | /ar/collections/men | 1/3 runs produced no performance score (Lighthouse run error, not a page error) | re-run in the final pass | — |
+
+## Found while fixing
+
+| ID | Sev | Location | Evidence | Fix | Effort |
+|---|---|---|---|---|---|
+| N1 | Medium (privacy) | Filament default avatar provider | every admin page loaded `https://ui-avatars.com/api/?name=<admin name>` (third party learns staff names; also blocked by the CSP) | local initials avatar (inline SVG) | S |
+| N2 | Moderate (a11y) | lib/focus-first-invalid.ts | after a refused sign-in the focus stayed on `<body>`: the helper looked one frame after onError, before React committed the error (accounts e2e) | look again each frame (≤ 30) | S |
+| N3 | Low (SEO) | StoreHead | hreflang `x-default` pointed every page at the home root | x-default = the same page in the owner's default language | S |
+| N4 | Low (SEO) | SeoSettings | the owner's default title and share image were stored but never used | share image on every page; default title = share-title fallback | S |
+
+## Resolution (finding → fix / evidence)
+
+Commits on `phase/09-hardening`: fafd66a (audit tooling) · 80f217d (MFA + audit trail) · 8bfaabc (CSP/headers/cookies/proxies) · df78abe, e23ed77, 6e15e11 (rate limits, logs, queues, history, vendor routes) · c56039d (SEO) · 056c60d (a11y, error pages, Later items).
+
+| ID | Status | Fix | Evidence |
+|---|---|---|---|
+| K1 / S1 | ✅ | Filament app MFA (TOTP + 8 recovery codes), required for owners, per-staff switch (owner only), persistent + print route, reset command, owner e-mails, audit trail | tests/Feature/Admin/AdminMultiFactorTest.php (15), AdminAccountsResourceTest; e2e `signInAdmin` (checkout, csp, settings specs) |
+| K2 / S2 | ✅ | SecurityHeaders: nonce CSP (store strict-dynamic, admin + unsafe-eval), XFO DENY, nosniff, Referrer-Policy, Permissions-Policy, COOP, HSTS (prod+HTTPS) | SecurityHeadersTest (9); tests/e2e/csp.spec.ts: 0 violations, 3D ready on /ar + men, View Transition, search, admin with Livewire |
+| S3 | ✅ | session Secure by default when APP_ENV=production | ProductionConfigTest |
+| S4 | ✅ | TrustProxies from TRUSTED_PROXIES, trustHosts in production | ProductionConfigTest |
+| S5 / L1 | ✅ | per-account cap across addresses (customers 20/h, admins 10/h; ≤3 per address count; an address refused after 10/5) | AuthSecurityTest, AdminLoginThrottleTest |
+| S6 | ✅ | codeWindow(1) | AdminMultiFactorTest |
+| S7 | ✅ | RedactPersonalData log tap, masked query bindings | RedactPersonalDataTest, ProductionConfigTest |
+| S8 | ✅ | unused Filament download routes → 404 | SecurityHeadersTest |
+| S9 | ✅ | ShouldBeEncrypted notifications; prune failed jobs (7 d) + reset tokens | AuthSecurityTest |
+| S10 | ✅ | Inertia history encryption on signed-in pages, cleared at logout | AuthSecurityTest |
+| S11 | ✅ | share image re-encoded to a 1200×630 JPEG on upload | SettingsAdminTest |
+| S12 | ✅ (+P10 step) | admin remember-me 7 d; reset `--new-password`; owners e-mailed on MFA removal/reset/recovery use; **launch: the owner enrols first** | AdminMultiFactorTest; docs/owner/mfa-ar.md §8 |
+| S13 | ✅ | own-profile changes, sign-ins and wrong passwords audited | AdminMultiFactorTest |
+| S14 | ✅ | `store-search` / `store-browse` throttles, cookieless clients keyed by address | AuthSecurityTest |
+| S15 | ✅ | Inertia devtools off unless enabled | SecurityHeadersTest |
+| S16 | ✅ | appearance cookie whitelisted | SecurityHeadersTest |
+| S17 | ✅ part / ⏭ P10 | server_tokens off; backups without .env/logs; owner password rules — **P10:** production php.ini, off-host encrypted backups (BACKUP_ARCHIVE_PASSWORD), access log without query strings | ProductionConfigTest, OwnerSeederTest |
+| npm audit | 📝 | 4 moderate, all `minimatch` (GHSA-g3hv-75wg-m249) under the `shadcn` devDependency CLI — build-time only, `--omit=dev` = 0; the only offered fix is `--force` to shadcn 1.0.0 (breaking) | security-auditor run |
+| N1 | ✅ | InitialsAvatarProvider | SecurityHeadersTest |
+| N2 | ✅ | focusFirstInvalid retries | accounts.spec.ts |
+| N3, N4 | ✅ | StoreHead / StoreShell seo | SeoTest |
+| X1 | ✅ | «السلة: N» / "Cart: N" | a11y.spec.ts |
+| X2 | ✅ | empty-cart heading h2 | a11y.spec.ts |
+| A1 | ✅ | format.text on hints; server message digit-aware | PhoneDigitsTest |
+| A2–A6, A8–A14 | ✅ | see 056c60d | a11y.spec.ts (0 serious/critical), code review |
+| A7 | ✅ | resources/views/errors/* bilingual, no DB; 419 → back with message | StaticErrorPagesTest |
+| SEO1 | ✅ | /sitemap.xml | SeoTest |
+| SEO2 | ✅ | /robots.txt (SEO_INDEXABLE) | SeoTest |
+| SEO3 | ✅ | home canonical + Store/WebSite JSON-LD from settings (E.164 phones, sameAs) | SeoTest |
+| SEO4 | ✅ | full OG + Twitter, owner's share image | SeoTest, curl of SSR head |
+| SEO5 | ✅ (photo gate) | `og` JPEG conversion; the demo catalog has no photos, so it is verified in code only until real photos arrive | — |
+| SEO6 | ✅ | sku, itemCondition, seller | SeoTest |
+| SEO7 | ✅ | error pages noindex, no alternates | curl |
+| SEO8 | ✅ | 410 for withdrawn products/brands/categories | ProductPageTest, CatalogListingTest, SeoTest |
+| SEO9 | ✅ | X-Robots-Tag | SeoTest |
+| SEO10 | ✅ | brand/category descriptions | SeoTest |
+| LH1 | 📝 | transient frame of the film headline (at rest: axe 0) | — |
+| L2 | 📝 | an e-mail change to a stranger's address sends one store-branded notice (account-write 20/min); kept — one mail per change, no link that acts | — |
+| L5 | 📝 | kit appearance residue kept: with a dark OS the body colour changes but store surfaces paint their own; axe colour-contrast in dark mode = 0 on 8 pages. Option B: remove HandleAppearance + use-appearance | dark-axe probe |
+| L8 | 📝 | Orders nav badge = one indexed count per panel render; fine at this scale | — |
+| L12, L13 | 📝 | phone INP of the menu/filter sheet taps (200/256 ms) — owner verified the phone hands-on at P08 close; Lighthouse listing 95; real-network check in P10 | P08 gate summary |
+| L14 | 📝 | the software-GL stress flake appears only at 16 local workers; the full suite at 6 workers passes 39/39 | e2e runs |
+| L15, L16 | ✅ | translatable fields write in their language's direction; bell notices in the viewer's language | DashboardAndNotificationsTest |
+| L17 | ✅ | `amoris:search-reindex` / reindexAll (the P10 importer ends with it) | ProductSearchIndexTest |
+| L11 | ✅ | SafeLink refuses paths decoding to //… or /\… | SettingsAdminTest |
+| L18, L19, L20, L21 | ✅ / 📝 | auth pages are under /{locale} (P06); two_factor columns never existed (accepted P06); only ui/sonner + ui/tooltip remain (used by the app shell); the lab is local-only, not in production | routes/auth.php, routes/web.php |
+
+## Re-audit (clean pass, HEAD 056c60d → fixes below)
+
+**rtl-a11y-auditor:** no serious/critical; A1–A14, X1, X2 fixed; axe re-run 6/6 specs, **0 findings at any level** (21 public URLs + 8 signed-in pages × ar/en × 390/1440 + the full-motion home). New minors:
+
+| ID | Sev | Issue | Status |
+|---|---|---|---|
+| B1 | Minor | focus after Remove could land on the removed button before React committed | ✅ waits (≤ 30 frames) until the removed line's button is gone, then focuses the next Remove or the empty-cart heading |
+| B2 | Minor | `lang="en"` hard-coded on brand names | ✅ shared `<BrandName>` (lang/dir only for Latin names) |
+| B3 | Minor | stacked polite announcements (removal + header count, toast + header count) | 📝 kept: both are short and polite; the header count is the cart's state, the other says what happened |
+| B4 | Minor | 419 message on the first submitted key may not be rendered | ✅ same field mapping as the throttle message (email / cart / checkout / first field) |
+
+**Lighthouse 12.8.2 mobile ×3 — final** (production build + SSR; `docs/design/perf/p09/lighthouse/final/`, all 18 runs scored):
+
+| Page | Perf (runs) | LCP | TBT | CLS | A11y / BP / SEO |
+|---|---|---|---|---|---|
+| /ar | 92 (91 92 92) | 2.55 s | 53 ms | 0.005 | 100 / 100 / 100 |
+| /en | 93 (93 93 93) | 2.40 s | 50 ms | 0.008 | 100 / 100 / 100 |
+| /ar/products | 95 (95 95 95) | 2.55 s | 9 ms | 0.001 | 100 / 100 / 100 |
+| /ar/collections/men | 95 (95 95 95) | 2.48 s | 70 ms | 0.000 | 100 / 100 / 100 |
+| /ar/products/tuberose-satin | 95 (95 95 95) | 2.40 s | 0 ms | 0.002 | 100 / 100 / 100 |
+| /en/products/tuberose-satin | 97 (97 97 97) | 2.25 s | 0 ms | 0.002 | 100 / 100 / 100 |
+
+LH1 (transient film-frame contrast on /en) did not recur in the final runs; LH2 (one unscored run) did not recur.

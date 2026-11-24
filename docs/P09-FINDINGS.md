@@ -221,3 +221,11 @@ LH1 (transient film-frame contrast on /en) did not recur in the final runs; LH2 
 | R8 | Low | redaction only on single/daily; production log defaults | tap on stderr/syslog/errorlog too; P10 env: LOG_STACK=daily, LOG_LEVEL=warning, LOG_DAILY_DAYS | ProductionConfigTest |
 | R9 | Low | 410 for draft (never public) brands/categories lets drafts be probed | 410 only when it had a published product; else 404 | SeoTest, CatalogListingTest |
 | R10 | Info | (a) back() trusted the Referer; (b) tempnam file left per upload; (c) upgrade-insecure-requests without HTTPS; (d) admin needs unsafe-eval (no raw-HTML sinks); (e) IPv6/proxy keying | (a) refused forms go back only to this site; (b) removed; (c) only over HTTPS; (d) noted; (e) /64 + TRUSTED_PROXIES (P10) | AuthSecurityTest "re-audit R10" |
+
+**Follow-ups to the re-audit fixes** (automated commit review of 6c76064 + advisor):
+
+| ID | Sev | Issue | Fix | Evidence |
+|---|---|---|---|---|
+| R2b | Medium | IPv4 inside IPv6 (`::ffff:a.b.c.d`, NAT64) would share one /64 budget | such addresses count as their IPv4 | AdminMultiFactorTest "re-audit R2" |
+| R2c | Medium | with a code step pending, the password limits were skipped for a different submitted email | the password limits always apply to the submitted email | AdminMultiFactorTest "re-audit follow-up" |
+| R2d | trade-off | admins with an app have no account-wide cap at the password step (anti-lock-out), so reaching the code step confirms a guessed password | made visible: at 10 wrong passwords in an hour (several addresses) the account log records it and the owners are e-mailed; the code (±30 s, 10 wrong/h, owners told at 5) stays the barrier | AdminMultiFactorTest "re-audit R2 trade-off" |

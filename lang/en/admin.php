@@ -105,6 +105,7 @@ return [
             'mfa_recovery_code_used' => 'Signed in with a recovery code',
             'mfa_reset' => 'Authenticator reset on the server',
             'mfa_challenge_failed' => 'Wrong authenticator code',
+            'sign_in_failures_capped' => 'Many wrong passwords (from several addresses)',
             'profile_updated' => 'Own profile edited',
             'signed_in' => 'Signed in',
             'sign_in_failed' => 'Wrong password',

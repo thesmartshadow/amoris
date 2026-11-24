@@ -27,20 +27,20 @@ class Login extends BaseLogin
         $address = (string) request()->ip();
         $challenged = $this->getUserUndertakingMultiFactorAuthentication();
 
-        if ($challenged instanceof Admin) {
-            if ($limit->tooManyCodes($challenged->id)) {
-                return $this->refuse($limit->codesAvailableIn($challenged->id), $address);
-            }
-        } else {
-            $email = $this->data['email'] ?? null;
+        // the password limits always apply to the submitted email, also while a code is pending
+        // (the form may carry another account's email than the pending challenge)
+        $email = $this->data['email'] ?? null;
 
-            if (is_string($email) && $email !== '') {
-                $enrolled = Admin::query()->where('email', $email)->first()?->hasMultiFactor() ?? false;
+        if (is_string($email) && $email !== '') {
+            $enrolled = Admin::query()->where('email', $email)->first()?->hasMultiFactor() ?? false;
 
-                if ($limit->tooMany('admin', $email, $address, accountWide: ! $enrolled)) {
-                    return $this->refuse($limit->availableIn('admin', $email, $address), $address);
-                }
+            if ($limit->tooMany('admin', $email, $address, accountWide: ! $enrolled)) {
+                return $this->refuse($limit->availableIn('admin', $email, $address), $address);
             }
+        }
+
+        if ($challenged instanceof Admin && $limit->tooManyCodes($challenged->id)) {
+            return $this->refuse($limit->codesAvailableIn($challenged->id), $address);
         }
 
         try {

@@ -90,6 +90,12 @@ final class AccountSignInLimit
         RateLimiter::hit($this->key($guard, $email), 3600);
     }
 
+    /** Failed sign-ins counted for the account this hour (all addresses). */
+    public function attempts(string $guard, string $email): int
+    {
+        return RateLimiter::attempts($this->key($guard, $email));
+    }
+
     /** Clears the account-wide count (the per-address ones expire within the hour). */
     public function clear(string $guard, string $email, ?string $address = null): void
     {
@@ -115,7 +121,11 @@ final class AccountSignInLimit
         return 'signin-code:admin:'.$adminId;
     }
 
-    /** IPv6 clients usually hold a whole /64: one budget per /64, not per address (re-audit R2). */
+    /**
+     * IPv6 clients usually hold a whole /64: one budget per /64, not per address (re-audit R2).
+     * IPv4 carried in IPv6 (::ffff:a.b.c.d, ::a.b.c.d, NAT64 64:ff9b::/96) counts as its IPv4
+     * address — those would otherwise all share one /64.
+     */
     public static function network(string $address): string
     {
         if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) === false) {
@@ -124,6 +134,19 @@ final class AccountSignInLimit
 
         $packed = inet_pton($address);
 
-        return $packed === false ? $address : bin2hex(substr($packed, 0, 8)).'::/64';
+        if ($packed === false || strlen($packed) !== 16) {
+            return $address;
+        }
+
+        $prefix = substr($packed, 0, 12);
+        $carriesIpv4 = $prefix === str_repeat("\0", 10)."\xff\xff"
+            || $prefix === str_repeat("\0", 12)
+            || $prefix === "\x00\x64\xff\x9b".str_repeat("\0", 8);
+
+        if ($carriesIpv4) {
+            return (string) inet_ntop(substr($packed, 12));
+        }
+
+        return bin2hex(substr($packed, 0, 8)).'::/64';
     }
 }

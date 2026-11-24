@@ -15,6 +15,7 @@ use Database\Seeders\PermissionSeeder;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Auth\Events\Failed;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
@@ -292,4 +293,40 @@ test('re-audit R6: using the last recovery code is audited too', function () {
     $owner->saveAppAuthenticationRecoveryCodes([]);
 
     expect(AdminAudit::query()->where('admin_id', $owner->id)->value('action'))->toBe(AdminAuditAction::MfaRecoveryCodeUsed);
+});
+
+test('re-audit R2 trade-off: the owners are told when an admin account collects 10 wrong passwords', function () {
+    Notification::fake();
+    $owner = Admin::factory()->owner()->create();
+    $target = Admin::factory()->owner()->create();
+
+    // wrong passwords from many addresses (each address counts at most 3 toward the account)
+    foreach (range(1, 4) as $n) {
+        foreach (range(1, 3) as $i) {
+            request()->server->set('REMOTE_ADDR', "198.51.100.{$n}");
+            event(new Failed('admin', $target, ['email' => $target->email, 'password' => 'x']));
+        }
+    }
+
+    expect(AdminAudit::query()->where('admin_id', $target->id)->where('action', AdminAuditAction::SignInFailuresCapped)->count())->toBe(1);
+    Notification::assertSentTo($owner, AdminSecurityNotice::class, fn (AdminSecurityNotice $n): bool => $n->action === AdminAuditAction::SignInFailuresCapped && $n->accountEmail === $target->email);
+});
+
+test('re-audit follow-up: a pending code step does not lift the password limits for another email', function () {
+    $staff = Admin::factory()->withMultiFactor()->create();
+    $victim = Admin::factory()->create();
+    $limit = app(AccountSignInLimit::class);
+
+    $login = Livewire::test(Login::class)
+        ->fillForm(['email' => $staff->email, 'password' => 'password'])
+        ->call('authenticate');
+    expect($login->get('userUndertakingMultiFactorAuthentication'))->not->toBeNull();
+
+    // the victim's per-address budget is spent from this address
+    foreach (range(1, 5) as $i) {
+        $limit->hit('admin', $victim->email, '127.0.0.1');
+    }
+
+    $login->fillForm(['email' => $victim->email, 'password' => 'password'])->call('authenticate')->assertNotified();
+    $this->assertGuest('admin');
 });

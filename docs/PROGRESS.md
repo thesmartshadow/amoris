@@ -38,7 +38,7 @@
 | P06 Accounts | ✅ done 2026-11-18 | phase/06-accounts → main (--no-ff), tag p06-done | Opus 5.5 | Pest 629 ✓, PHPStan/Pint/lint/types/build+SSR ✓, Playwright 25 ✓ (serial; the 2 known P04 3D-home tests flake only under 16 local workers); security-auditor 1 high/2 medium/3 low → high + both mediums + L2 fixed, L1/L3 → needs Ali / Later; rtl-a11y-auditor 3 major/10 minor → all majors + 9 minors fixed; /code-review (high) 7/7 fixed |
 | P07 Checkout ★ | ✅ done 2026-11-18 | phase/07-checkout → main (--no-ff), tag p07-done | Opus 5.5 | Pest 698 ✓ + race suite 5 ✓ (real parallel, own CI step), PHPStan/Pint/lint/types/build+SSR ✓, Playwright 26 ✓ (serial); security-auditor 0 critical/high, F2–F5 fixed, F1/F6 → Ali: as recommended, done; /code-review (high) 6/6 fixed; keyboard-open layout on a real phone → needs Ali's phone |
 | P08 Polish (reduced scope) | ✅ done 2026-11-22 | phase/08-polish → main (--no-ff), tag p08-done | Opus 5.5 | step 0 (owner F1/F6), motion consistency, phone perf, e2e flake fixed; Pest 707 ✓, PHPStan/Pint/lint/types/build+SSR ✓, Playwright 31 ✓ (full suite at 16 workers 4/4 runs); design-critic 1 major/5 minor → all fixed; Lighthouse mobile /ar 92, men 96, women 95; phone targets verified by owner hands-on (telemetry not received this run) → final real-network measurement in P10 |
-| P09 Hardening | ⬜ | | | |
+| P09 Hardening | ✅ done 2026-11-24 | phase/09-hardening → main (--no-ff), tag p09-done | Opus 5.5 | audit first (P09-FINDINGS), then fixes; Pest 790 ✓, PHPStan/Pint/lint/types/build+SSR ✓, Playwright 39 ✓ (6 workers); Lighthouse mobile 92–97 / 100 / 100 (perf/a11y/SEO, BP 100); axe 0 findings; security-auditor first pass 1 High (no MFA) → fixed, re-audit 0 High/Critical, its Mediums fixed, scoped re-check 0 High/Critical/Medium; owner MFA live (docs/owner/mfa-ar.md) |
 | P10 Launch | ⬜ | | | |
 | ◆ Photo gate | ⬜ open | | | waiting for real product photos (≥12 photos, ≥4 brands): re-run card/hero screenshots, check backdrop/floor shadow, featured-frame crop (object-contain) |
 
@@ -352,12 +352,12 @@ Audit first (docs/P09-FINDINGS.md: security-auditor, rtl-a11y-auditor, axe, Ligh
 |---|---|
 | Lighthouse mobile ≥ 90 / 100 / 100 (perf / a11y / SEO) on home, listing, product | **92–97 / 100 / 100** on /ar, /en, /ar/products, /ar/collections/men, product AR + EN (×3, all runs; best practices 100) |
 | axe zero serious | **0 findings at any level**: 21 public + 8 signed-in pages × ar/en × 390/1440 + full-motion home (tests/e2e/a11y.spec.ts) |
-| security-auditor zero High/Critical | first pass: 1 High (S1 no MFA) → fixed; **re-audit: 0 High/Critical**; its 3 Medium + 6 Low (R1–R9) fixed after it |
+| security-auditor zero High/Critical | first pass: 1 High (S1 no MFA) → fixed; **re-audit: 0 High/Critical**; its 3 Medium + 6 Low (R1–R9) fixed after it; **scoped re-check of the fixes: 0 High/Critical/Medium** (N1 fixed, N2/N3 + R2/R10(e) residuals accepted, P09-FINDINGS) |
 | CSP works in the production build | tests/e2e/csp.spec.ts: 0 violations, 3D ready on /ar + men, View Transition, search suggestions, admin (MFA, Livewire round trip) |
 | composer audit / npm audit | no advisories / 0 runtime (`--omit=dev`); 4 moderate in the shadcn dev CLI (justified) |
-| Pest / PHPStan / Pint / lint / types / build+SSR | 787 ✓ / ok / ok / ok / ok / ok (one run of the full suite showed 3 failures that did not reproduce in the next 3 runs) |
+| Pest / PHPStan / Pint / lint / types / build+SSR | 790 ✓ / ok / ok / ok / ok / ok (one run of the full suite showed 3 failures that did not reproduce in the next 3 runs) |
 | Playwright | 39 ✓ (6 workers; chromium + settings projects) |
-| CI | phase branch green (056c60d, 14 m 27 s); CI_LATEST |
+| CI | phase branch green on 6123ce7 (8 m 15 s, Playwright 39 ✓ in CI); main after the merge: see the merge commit's run |
 
 ## P08 — gate summary
 Owner decision (2026-11-22): P08 closed without a phone rerun. Phone targets (interaction ≥ 56 fps in all 3 runs, 0 long tasks during interaction, no thermal drift, 3D ready ≤ 2.5 s) **verified by owner hands-on; telemetry not received this run** (0 phone samples; the route accepts a valid sample — checked; nginx keeps no access log, so the cause is unknown). The phone was measured at p04-live-tiers; P08 only made the scene lighter (picture unchanged: L3 pixel-identical). Checkout on the owner's phone: no keyboard jump, submit always visible.

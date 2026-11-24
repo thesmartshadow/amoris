@@ -310,6 +310,26 @@ test('re-audit R2 trade-off: the owners are told when an admin account collects 
 
     expect(AdminAudit::query()->where('admin_id', $target->id)->where('action', AdminAuditAction::SignInFailuresCapped)->count())->toBe(1);
     Notification::assertSentTo($owner, AdminSecurityNotice::class, fn (AdminSecurityNotice $n): bool => $n->action === AdminAuditAction::SignInFailuresCapped && $n->accountEmail === $target->email);
+
+    // more failures in the same hour: no second e-mail
+    request()->server->set('REMOTE_ADDR', '198.51.100.9');
+    event(new Failed('admin', $target, ['email' => $target->email, 'password' => 'x']));
+    expect(AdminAudit::query()->where('admin_id', $target->id)->where('action', AdminAuditAction::SignInFailuresCapped)->count())->toBe(1);
+});
+
+test('re-audit N1: case variants of the email (no user found) still reach the owners\' alert', function () {
+    Notification::fake();
+    $owner = Admin::factory()->owner()->create();
+    $target = Admin::factory()->owner()->create(['email' => 'boss3@amoris.test']);
+
+    foreach (range(1, 4) as $n) {
+        foreach (range(1, 3) as $i) {
+            request()->server->set('REMOTE_ADDR', "198.51.100.{$n}");
+            event(new Failed('admin', null, ['email' => 'BOSS3@amoris.test', 'password' => 'x']));
+        }
+    }
+
+    Notification::assertSentTo($owner, AdminSecurityNotice::class, fn (AdminSecurityNotice $n): bool => $n->action === AdminAuditAction::SignInFailuresCapped && $n->accountEmail === $target->email);
 });
 
 test('re-audit follow-up: a pending code step does not lift the password limits for another email', function () {

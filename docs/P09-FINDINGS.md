@@ -229,3 +229,13 @@ LH1 (transient film-frame contrast on /en) did not recur in the final runs; LH2 
 | R2b | Medium | IPv4 inside IPv6 (`::ffff:a.b.c.d`, NAT64) would share one /64 budget | such addresses count as their IPv4 | AdminMultiFactorTest "re-audit R2" |
 | R2c | Medium | with a code step pending, the password limits were skipped for a different submitted email | the password limits always apply to the submitted email | AdminMultiFactorTest "re-audit follow-up" |
 | R2d | trade-off | admins with an app have no account-wide cap at the password step (anti-lock-out), so reaching the code step confirms a guessed password | made visible: at 10 wrong passwords in an hour (several addresses) the account log records it and the owners are e-mailed; the code (±30 s, 10 wrong/h, owners told at 5) stays the barrier | AdminMultiFactorTest "re-audit R2 trade-off" |
+
+**Scoped re-check of `056c60d..e3f2921` (security-auditor): no High, Critical or Medium remains; R1–R10 fixed.** Residuals and new points:
+
+| ID | Sev | Issue | Status |
+|---|---|---|---|
+| N1 | Low (Medium in the automated review) | the "10 wrong passwords" alert used `=== 10` and the exact email: concurrent hits or case variants could skip it | ✅ `>=` with an atomic once-an-hour flag, admin found case-insensitively (AdminMultiFactorTest "re-audit N1") |
+| N2 | Low | once an email's account-wide count is spent, an enrolled admin's email is answered "wrong credentials" while others get "too many attempts" → MFA enrolment can be inferred after ~40 counted failures from 4+ addresses | 📝 accepted: it reveals enrolment, not the password, costs a visible attack (the owners are alerted at 10) and is the price of not locking owners out (R2) |
+| N3 | Info | `parse_url` reads `https://evil.com\@host/` as host | 📝 not exploitable (browsers normalise the Referer; X-Inertia needs the same origin) |
+| R2 residual | Low | customers (7 addresses) and staff without an app (4) can still be capped for an hour | 📝 accepted: a password reset (customers) or an owner-set password (staff) clears it; owners enrol staff who need it |
+| R10(e) | Low | other per-IP limits key the full IPv6 address | 📝 accepted for P09; behind the production proxy TRUSTED_PROXIES decides the address (P10) |

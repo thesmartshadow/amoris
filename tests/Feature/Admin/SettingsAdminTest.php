@@ -4,6 +4,7 @@ use App\Actions\Settings\SaveSettings;
 use App\Domain\Auth\AdminPermission;
 use App\Domain\Orders\NewOrderRecipients;
 use App\Domain\Orders\RulesSnapshot;
+use App\Domain\Storefront\StoreShell;
 use App\Enums\DeliveryFeeMode;
 use App\Enums\StockDeductionMode;
 use App\Filament\Pages\Settings\AccountSettingsPage;
@@ -28,6 +29,7 @@ use App\Settings\SeoSettings;
 use App\Settings\StoreSettings;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
@@ -182,6 +184,10 @@ test('the safe link rule', function (mixed $value, bool $httpsOnly, bool $ok) {
     ['https://user:pass@example.com', false, false],
     ["/ar/\noffers", false, false],
     ['/\\evil.example', false, false],
+    // P09: percent-encoded protocol-relative paths
+    ['/%2F%2Fevil.example', false, false],
+    ['/%2f%5Cevil.example', false, false],
+    ['/ar/search?q=%2F', false, true],
     [null, false, false],
 ]);
 
@@ -194,4 +200,21 @@ test('the SEO share image keeps only files uploaded through the field', function
         ->call('save');
 
     expect(app(SeoSettings::class)->og_image_path)->not->toBe('media/some-private-uuid/original.jpg');
+});
+
+test('P09: the SEO share image is stored re-encoded as a 1200×630 JPEG, never the uploaded original', function () {
+    Storage::fake('public');
+    $this->actingAs(owner(), 'admin');
+
+    Livewire::test(SeoSettingsPage::class)
+        ->set('data.og_image_path', UploadedFile::fake()->image('photo.png', 2400, 1800))
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $path = app(SeoSettings::class)->og_image_path;
+    $stored = Storage::disk('public')->path((string) $path);
+
+    expect($path)->toStartWith('seo/')->toEndWith('.jpg')
+        ->and(getimagesize($stored))->toMatchArray([0 => 1200, 1 => 630, 'mime' => 'image/jpeg'])
+        ->and(app(StoreShell::class)->shareImage())->toEndWith($path);
 });

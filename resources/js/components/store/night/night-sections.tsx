@@ -2,6 +2,7 @@
 // worlds), S3 story and S4 Collection on the fixed canvas, and the collection page the pour
 // lands on. On LOW / reduced (or when S3/S4 are not in lab order) the scenes render their
 // stills + DOM. Shop surfaces (cards) stay calm.
+import { BrandName } from '@/components/store/brand-name';
 import { router, usePage } from '@inertiajs/react';
 import { ArrowLeftIcon } from 'lucide-react';
 import type { PointerEvent, Ref } from 'react';
@@ -234,9 +235,7 @@ function NightCard({ product }: { product: Card }) {
             </p>
             {/* the Latin brand keeps its direction but aligns with the card's (RTL) start */}
             <p className={BRAND_LABEL}>
-                <bdi lang="en" dir="ltr">
-                    {product.brand}
-                </bdi>
+                <BrandName name={product.brand} />
             </p>
             <h3 className="font-display text-lg leading-[1.4]">
                 <a

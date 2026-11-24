@@ -21,6 +21,7 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use PragmaRX\Google2FA\Google2FA;
 use RuntimeException;
 
 /**
@@ -42,10 +43,13 @@ class AdminDemoSeeder extends Seeder
         $password = Str::password(24, symbols: false);
         $owner = Admin::query()->firstOrNew(['email' => self::EMAIL]);
         $owner->fill(['name' => 'Demo Owner', 'password' => $password, 'is_active' => true]);
-        $owner->forceFill(['role' => AdminRole::Owner])->save();
+        // P09: owners must use an authenticator app; the demo owner's random TOTP secret sits next
+        // to the password so the e2e specs can compute the sign-in code (tests/e2e/support/admin.ts)
+        $secret = app(Google2FA::class)->generateSecretKey(32);
+        $owner->forceFill(['role' => AdminRole::Owner, 'app_authentication_secret' => $secret])->save();
 
         @mkdir(storage_path('playwright'), 0775, true);
-        file_put_contents(storage_path('playwright/admin-demo.json'), json_encode(['email' => self::EMAIL, 'password' => $password]));
+        file_put_contents(storage_path('playwright/admin-demo.json'), json_encode(['email' => self::EMAIL, 'password' => $password, 'totp' => $secret]));
 
         if (Order::query()->where('customer_email', 'like', '%@demo.amoris.test')->exists()) {
             return;

@@ -12,3 +12,8 @@ Artisan::command('inspire', function () {
 
 // Abandoned guest carts (30 days) and empty user carts; unverified accounts without orders (30 days).
 Schedule::command('model:prune', ['--model' => [Cart::class, User::class]])->daily()->onOneServer()->withoutOverlapping();
+
+// P09 (audit S9): failed jobs (their payloads may name a customer) kept a week; expired password
+// reset tokens removed
+Schedule::command('queue:prune-failed', ['--hours' => 168])->daily()->onOneServer();
+Schedule::command('auth:clear-resets')->hourly()->onOneServer();

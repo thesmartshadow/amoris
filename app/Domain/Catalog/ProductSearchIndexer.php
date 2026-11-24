@@ -76,4 +76,24 @@ final class ProductSearchIndexer
         Product::query()->where('brand_id', $brandId)->pluck('id')
             ->each(fn (int $productId) => $this->reindex($productId));
     }
+
+    /**
+     * P09 (Later P02 review, P10 importer): rebuilds every product's search columns. The observers
+     * keep them current for model saves; anything written through the query builder or SQL (bulk
+     * updates, the product importer) must end with this — `php artisan amoris:search-reindex`.
+     *
+     * @return int products reindexed
+     */
+    public function reindexAll(): int
+    {
+        $count = 0;
+        Product::query()->select('id')->chunkById(200, function ($products) use (&$count): void {
+            foreach ($products as $product) {
+                $this->reindex((int) $product->getKey());
+                $count++;
+            }
+        });
+
+        return $count;
+    }
 }

@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs';
 import { devices, expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { signInAdmin } from './support/admin';
 
 // P07 on an Arabic phone, end to end: add two sizes as a guest → the cart drawer → checkout asks
 // for an account → register → check email → sign in → back at checkout with the cart merged →
@@ -11,15 +11,6 @@ import type { Page } from '@playwright/test';
 
 const phone = devices['Pixel 7'];
 const shots = 'storage/playwright/screens/p07';
-
-function demoOwner(): { email: string; password: string } {
-    return JSON.parse(
-        readFileSync('storage/playwright/admin-demo.json', 'utf8'),
-    ) as {
-        email: string;
-        password: string;
-    };
-}
 
 async function addSize(page: Page, size: RegExp, expected: number) {
     // the size control is a styled radio: its label takes the tap (as in catalog.spec.ts)
@@ -32,7 +23,9 @@ async function addSize(page: Page, size: RegExp, expected: number) {
     await expect(page.getByTestId('cart-count')).toHaveText(String(expected));
 }
 
-test.setTimeout(120_000);
+// P09: the admin sign-in (MFA) may wait out the panel's 5-a-minute login limit when other specs
+// sign in at the same time
+test.setTimeout(240_000);
 
 test('ar phone: two sizes → register → checkout → success → staff confirm, complete, mark paid → the customer sees it', async ({
     browser,
@@ -126,11 +119,7 @@ test('ar phone: two sizes → register → checkout → success → staff confir
     // 6. staff: confirm → prepare → complete → mark paid
     const admin = await browser.newContext();
     const panel = await admin.newPage();
-    await panel.goto('/admin/login');
-    await panel.locator('input[type="email"]').fill(demoOwner().email);
-    await panel.locator('input[type="password"]').fill(demoOwner().password);
-    await panel.locator('button[type="submit"]').click();
-    await panel.waitForURL('**/admin');
+    await signInAdmin(panel);
     await panel.goto('/admin/orders');
     await panel.getByRole('link', { name: number }).first().click();
     for (const action of [

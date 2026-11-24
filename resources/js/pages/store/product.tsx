@@ -46,6 +46,7 @@ export default function Product({ product, similar, breadcrumbs, seo }: Props) {
                 canonical={seo.canonical}
                 image={seo.image}
                 jsonLd={seo.jsonLd}
+                type="product"
             />
             <main
                 id="main"

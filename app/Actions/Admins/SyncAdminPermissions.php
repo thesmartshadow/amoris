@@ -2,7 +2,9 @@
 
 namespace App\Actions\Admins;
 
+use App\Domain\Auth\AdminAuditLog;
 use App\Domain\Auth\AdminPermission;
+use App\Enums\AdminAuditAction;
 use App\Models\Admin;
 use Illuminate\Support\Facades\Gate;
 
@@ -12,6 +14,8 @@ use Illuminate\Support\Facades\Gate;
  */
 final class SyncAdminPermissions
 {
+    public function __construct(private AdminAuditLog $audit) {}
+
     /**
      * @param  list<AdminPermission>  $permissions
      */
@@ -31,6 +35,10 @@ final class SyncAdminPermissions
 
         if ($changed !== []) {
             $admin->syncPermissions($wanted);
+            $this->audit->record($actor, $admin, AdminAuditAction::PermissionsChanged, [
+                'granted' => array_values(array_diff($wanted, $current)),
+                'revoked' => array_values(array_diff($current, $wanted)),
+            ]);
         }
     }
 }

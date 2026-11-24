@@ -38,7 +38,7 @@
 | P06 Accounts | ✅ done 2026-11-18 | phase/06-accounts → main (--no-ff), tag p06-done | Opus 5.5 | Pest 629 ✓, PHPStan/Pint/lint/types/build+SSR ✓, Playwright 25 ✓ (serial; the 2 known P04 3D-home tests flake only under 16 local workers); security-auditor 1 high/2 medium/3 low → high + both mediums + L2 fixed, L1/L3 → needs Ali / Later; rtl-a11y-auditor 3 major/10 minor → all majors + 9 minors fixed; /code-review (high) 7/7 fixed |
 | P07 Checkout ★ | ✅ done 2026-11-18 | phase/07-checkout → main (--no-ff), tag p07-done | Opus 5.5 | Pest 698 ✓ + race suite 5 ✓ (real parallel, own CI step), PHPStan/Pint/lint/types/build+SSR ✓, Playwright 26 ✓ (serial); security-auditor 0 critical/high, F2–F5 fixed, F1/F6 → Ali: as recommended, done; /code-review (high) 6/6 fixed; keyboard-open layout on a real phone → needs Ali's phone |
 | P08 Polish (reduced scope) | ✅ done 2026-11-22 | phase/08-polish → main (--no-ff), tag p08-done | Opus 5.5 | step 0 (owner F1/F6), motion consistency, phone perf, e2e flake fixed; Pest 707 ✓, PHPStan/Pint/lint/types/build+SSR ✓, Playwright 31 ✓ (full suite at 16 workers 4/4 runs); design-critic 1 major/5 minor → all fixed; Lighthouse mobile /ar 92, men 96, women 95; phone targets verified by owner hands-on (telemetry not received this run) → final real-network measurement in P10 |
-| P09 Hardening | ⬜ | | | |
+| P09 Hardening | ✅ done 2026-11-24 | phase/09-hardening → main (--no-ff), tag p09-done | Opus 5.5 | audit first (P09-FINDINGS), then fixes; Pest 790 ✓, PHPStan/Pint/lint/types/build+SSR ✓, Playwright 39 ✓ (6 workers); Lighthouse mobile 92–97 / 100 / 100 (perf/a11y/SEO, BP 100); axe 0 findings; security-auditor first pass 1 High (no MFA) → fixed, re-audit 0 High/Critical, its Mediums fixed, scoped re-check 0 High/Critical/Medium; owner MFA live (docs/owner/mfa-ar.md) |
 | P10 Launch | ⬜ | | | |
 | ◆ Photo gate | ⬜ open | | | waiting for real product photos (≥12 photos, ≥4 brands): re-run card/hero screenshots, check backdrop/floor shadow, featured-frame crop (object-contain) |
 
@@ -235,6 +235,21 @@
 - 2026-11-18 — P08 perf method: host GPU, phone profile (390×844 DPR 3, 4× CPU, cache off), traces with JS sampling attributed per long task through a sourcemap build (`scripts/design/night_trace.mjs`), cold-load timing (`night_perf.mjs`), Lighthouse 12.8.2 mobile ×3 on the host's headed Chrome (`lighthouse_runs.sh`), picture A/B of the lab film frozen at 0.8/1.8/3.2 s + rest (`night_ab.mjs` + `night_ab_diff.py`). Host ≠ the Mali phone: the phone run confirms — Claude
 - 2026-11-18 — P08 perf changes (each from a measured cause): hydration as a transition (time-sliced; the sections' boundaries were hydrated in the same 130–170 ms task), tailwind-merge warmed in its own task, no Intl on the hydration task (exact fast path for whole IQD numbers, 16 168 comparisons against Intl, Intl kept for anything else), early post-hydration updates as transitions (an urgent update made React hydrate the rest synchronously); tier detection in its own task, detect-gpu reuses the probe context (released after); 3D + post chunks load during detection and render without `React.lazy` (React's 300 ms Suspense reveal throttle); start-up jobs in frame slots (10 ms budget per frame, 50 ms fallback when frames are far apart) instead of idle callbacks (most of mount → ready was waiting); programs submitted together where KHR_parallel_shader_compile exists; textures one per slot; bottle geometry built once, piece by piece, shared by both bottles; studio environment, PMREM programs and area-light tables in slots of their own; the scene mounts the task after the renderer. Tried and reverted: an async renderer factory (R3F suspends the canvas behind a gate → the 300 ms throttle → the scene mounted 365 ms late). MID drops the invisible grain (Noise opacity 0 below HIGH) — no pixel change. Picture: L3 phone pixel-identical before/after, HIGH within run-to-run grain (docs/design/perf/p08/ab-diff.txt). Option B for the pour/intro fps if the phone still misses 58: DPR 1.25 while the film/pour runs (changes sharpness in motion — owner's call) — Claude
 - 2026-11-22 — P08: text typed before the page hydrated was lost on submit (React hydrates a controlled field without touching its DOM text, the form state stays empty, the next render wipes it) — surfaced by the final e2e gate (accounts spec: «البريد الإلكتروني مطلوب»), made more likely by P08's time-sliced hydration. Fixed for every store field: `useKeepTypedValue` in `Input`, `PasswordInput` and the new `Textarea` hands a differing DOM value to onChange on mount (browser autofill too). `typed-before-hydration.spec.ts` holds the app script until the email is typed: 3/3 pass, 3/3 fail without the fix — Claude
+- 2026-11-22 — P09 autonomy (Ali's P09 message): audit first (security-auditor whole app, rtl-a11y-auditor all store pages AR/EN phone+desktop, axe via Playwright, Lighthouse mobile ×3, own SEO review) → docs/P09-FINDINGS.md, then all Critical/High/Medium + quick Lows fixed without waiting; remaining Lows justified there — Ali
+- 2026-11-22 — P09: `@axe-core/playwright` 4.14.0 + `axe-core` 4.14.0 (exact, devDependencies, ≥ 5 weeks old) for the PLAN "axe zero serious" gate (tests/e2e/a11y.spec.ts) — Claude (dependency added under Ali's P09 scope)
+- 2026-11-22 — P09 MFA: Filament app MFA (TOTP, 8 regenerable recovery codes, code window ±30 s). `isRequired` is true for the whole panel (Filament reads it while routes load, before anyone signs in) and RequireAdminMultiFactor narrows it to owners + staff whose owner set `mfa_required`; also persistent (Livewire) and on the print route. "Optional per staff (owner setting)" = a per-account switch on the staff form, owner only (AdminPolicy::requireMfa). Option B (unbuilt): one store-wide "require MFA for all staff" setting — Claude
+- 2026-11-22 — P09 MFA recovery: last resort `php artisan amoris:admin-mfa-reset {email} [--new-password]` on the server (shell access = identity), audited; owners e-mailed when an account's MFA is removed/reset or a recovery code is used; admin "remember me" 7 days (it skips the code); owner guide in Arabic docs/owner/mfa-ar.md — Claude
+- 2026-11-22 — P09 admin audit trail (Later I1): `admin_audits` + AdminAuditLog for create/update/role/permissions/staff role/delete, own profile, sign-in/wrong password, MFA events; owner-only page "سجل تغييرات الحسابات"; never secrets — Claude
+- 2026-11-22 — P09 CSP: store `script-src 'self' 'nonce' 'strict-dynamic'`, admin `'self' 'nonce' 'unsafe-eval'` (Alpine evaluates expressions, Livewire runs @script with new Function; Livewire's CSP-safe build cannot parse Filament's views); `style-src 'self' 'unsafe-inline'` everywhere (SSR style="" attributes, toasts insert <style>; styles cannot run code); `worker-src 'self' blob:`; off while the Vite dev server runs; CSP_REPORT_ONLY switch. Option B: style nonces + `style-src-attr 'unsafe-inline'` — Claude
+- 2026-11-22 — P09 headers live in Laravel (SecurityHeaders, tested), nginx only repeats the basic ones on static files; HSTS + upgrade-insecure-requests only in production over HTTPS — Claude
+- 2026-11-22 — P09 admin avatars drawn locally (InitialsAvatarProvider): Filament's default sent every admin's name to ui-avatars.com — Claude
+- 2026-11-22 — P09 sign-in cap per account across addresses (Later L1): failures only; customers 20/h, admins 10/h; one address adds ≤ 3 to the account count and is refused for that account after 10 (customers) / 5 (admins); cleared by success, a password reset (customers) or a password set by an owner/the server (admins). Two automated-review rounds on lock-out vs. brute force — Claude
+- 2026-11-22 — P09 throttles: `/search` 60/min per visitor + 600/min per address; listings 600/min per address; a client without a session cookie is keyed by address (a fresh session id each request evaded the per-visitor key) — Claude
+- 2026-11-22 — P09 PII: log files pass through RedactPersonalData (emails, Iraqi phones incl. Arabic-Indic, Postgres DETAIL keys); pgsql masks query bindings in exceptions; customer/order mails ShouldBeEncrypted on the queue; failed jobs pruned after 7 days; signed-in pages use Inertia history encryption (cleared at logout; on plain-http LAN tests Inertia only warns) — Claude
+- 2026-11-22 — P09 SEO: /sitemap.xml + /robots.txt from Laravel (public/robots.txt removed; nginx forwards robots.txt; SEO_INDEXABLE=false on staging); hreflang x-default = the same page in the owner's default language (was the home root); OG/Twitter on every indexable page with the owner's share image (re-encoded 1200×630 JPEG on upload) else /og-default.png; Store + WebSite JSON-LD on the home from the store settings; product `og` JPEG conversion; X-Robots-Tag on private pages; 410 Gone for published items taken off sale (unknown or never-published = 404). The owner's "default title" is the share-title fallback (its help text: for pages without their own title), not the home title — Claude
+- 2026-11-22 — P09 a11y: header cart label «السلة: N» (axe drops a parenthesised count); cart controls aria-disabled while busy; focus after removal; static bilingual error views; 419 on an Inertia form → back with the message; Arabic system font fallbacks (fallback only, DESIGN fonts unchanged) — Claude
+- 2026-11-24 — P09 re-audit fixes: wrong authenticator codes counted per account (refused after 10/h, audited, owners e-mailed at 5); admins with an app are not capped account-wide at the password step (the code is the barrier) — IPv6 per /64; owners e-mailed on MFA set-up and new codes too; `amoris:admin-mfa-reset` sets a new password by default (`--keep-password`); sitemap from APP_URL (one cache key); 410 only for brands/categories that were public once — Claude
+- 2026-11-22 — P09 kept on purpose (justified in P09-FINDINGS): starter-kit appearance residue (dark OS: axe contrast 0 on 8 pages; Option B remove), Orders nav badge count, the 4 moderate npm advisories under the shadcn devDependency CLI — Claude
 
 ## P01c budget results (2026-11-04, prod build + SSR, Chrome 4× CPU, no network throttle)
 | Budget | Result | Status |
@@ -330,6 +345,20 @@ Owner (`admins.role = owner`) holds every permission, inside the policies: struc
 
 - **AMORIS notes per scent (P01d, new):** the night lab shows top / heart / base notes for the two house bottles — the values are **lab placeholders** (no data sheet). Which notes does each AMORIS scent have?
 
+## P09 — gate summary
+Audit first (docs/P09-FINDINGS.md: security-auditor, rtl-a11y-auditor, axe, Lighthouse, SEO review, PROGRESS Later items), then fixes without a stop (Ali's P09 message). Owner MFA guide (Arabic): docs/owner/mfa-ar.md.
+
+| Gate (PLAN P09 DoD) | Result |
+|---|---|
+| Lighthouse mobile ≥ 90 / 100 / 100 (perf / a11y / SEO) on home, listing, product | **92–97 / 100 / 100** on /ar, /en, /ar/products, /ar/collections/men, product AR + EN (×3, all runs; best practices 100) |
+| axe zero serious | **0 findings at any level**: 21 public + 8 signed-in pages × ar/en × 390/1440 + full-motion home (tests/e2e/a11y.spec.ts) |
+| security-auditor zero High/Critical | first pass: 1 High (S1 no MFA) → fixed; **re-audit: 0 High/Critical**; its 3 Medium + 6 Low (R1–R9) fixed after it; **scoped re-check of the fixes: 0 High/Critical/Medium** (N1 fixed, N2/N3 + R2/R10(e) residuals accepted, P09-FINDINGS) |
+| CSP works in the production build | tests/e2e/csp.spec.ts: 0 violations, 3D ready on /ar + men, View Transition, search suggestions, admin (MFA, Livewire round trip) |
+| composer audit / npm audit | no advisories / 0 runtime (`--omit=dev`); 4 moderate in the shadcn dev CLI (justified) |
+| Pest / PHPStan / Pint / lint / types / build+SSR | 790 ✓ / ok / ok / ok / ok / ok (one run of the full suite showed 3 failures that did not reproduce in the next 3 runs) |
+| Playwright | 39 ✓ (6 workers; chromium + settings projects) |
+| CI | phase branch green on 6123ce7 (8 m 15 s, Playwright 39 ✓ in CI); main after the merge: see the merge commit's run |
+
 ## P08 — gate summary
 Owner decision (2026-11-22): P08 closed without a phone rerun. Phone targets (interaction ≥ 56 fps in all 3 runs, 0 long tasks during interaction, no thermal drift, 3D ready ≤ 2.5 s) **verified by owner hands-on; telemetry not received this run** (0 phone samples; the route accepts a valid sample — checked; nginx keeps no access log, so the cause is unknown). The phone was measured at p04-live-tiers; P08 only made the scene lighter (picture unchanged: L3 pixel-identical). Checkout on the owner's phone: no keyboard jump, submit always visible.
 
@@ -378,25 +407,25 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 
 ## Later (noticed, belongs to a future phase)
 - P07 (from P06): `CancelOrder` is complete (shared `OrderStock` with TransitionOrder); P07's PlaceOrder should write the first `new` history row (the order page shows placement from `placed_at` until then) and gate checkout on `accounts.require_verified_email`.
-- P09 (from P06 security audit, L3): per-account login cap across many IPs (today: 5/min per email+IP, 30/min per IP); an email change to a stranger's address sends them one store-branded mail (20/min per account); configure `trustHosts` when the production host is known.
-- P09 (from P06 a11y audit, minor 12): the phone example in «رقم عراقي يبدأ بـ 07…» prints Latin digits whatever `display.arabic_digits` says (hint copy, not a price).
-- P09: starter-kit residue left on purpose — `HandleAppearance` + `use-appearance` (the app root still initialises the theme) and the kit's `components/ui/{sonner,tooltip}`.
+- ~~P09 (from P06 security audit, L3): per-account login cap; email change mail; trustHosts~~ — done in P09 (AccountSignInLimit, TrustProxies/trustHosts); the e-mail-change notice is kept, justified (P09-FINDINGS L2).
+- ~~P09 (from P06 a11y audit, minor 12): phone hint digits~~ — format.text + digit-aware server message (P09 A1).
+- ~~P09: starter-kit residue~~ — kept, justified in P09-FINDINGS L5 (dark OS: axe contrast 0); Option B: remove HandleAppearance + use-appearance.
 - Ali: install the TOOLING.md §2 plugins from inside Claude Code (`/plugin install ...`); run `claude-code-setup` once after P00 for suggestions.
 - Ali: approve the project MCP servers (laravel-boost, shadcn, chrome-devtools) the first time `claude` starts in this folder.
 - ~~CI: add a GitHub remote~~ — private repo + first CI runs (P05 step 0).
 - ~~P03: re-verify outerweb/filament-translatable-fields~~ — works for resources, relation-manager forms and settings pages via `App\Filament\Support\Translatable` (P03).
 - ~~P02: `/` redirect should read `display.default_locale`~~ — done in P02 (x-default still to wire in P05 SEO).
-- P6: kit auth/settings pages (/login, /register, /settings/*) are English-only and unprefixed; with APP_LOCALE=ar they render dir="rtl" with English text. Localize and move under /{locale}.
+- ~~P6: kit auth/settings pages English-only and unprefixed~~ — localized under /{locale} (P06; verified P09).
 - ~~P4: welcome.tsx~~ — removed (P04).
-- P6: users table still has two_factor_* columns from the kit migration (2FA disabled); drop in P6 if unused.
+- ~~P6: two_factor_* columns~~ — never existed (accepted P06).
 - ~~P04: language switch keeps the path~~ — path + query (server alternates), header links are named routes (P04).
 - ~~P04/P08: intro once + settings~~ — pre-paint script from the server's settings; returning visitors get the short film (P04).
-- P06: the kit's own components/ui (dashboard/settings) keep the shadcn look until the account pages are rebuilt on components/store/ui.
+- ~~P06: kit components/ui~~ — only ui/sonner and ui/tooltip remain, used by the app shell (verified P09).
 - ◆ Photo gate: the featured home card frame is ≈0.67 (not 4:5) at 1440 — real 4:5 photos need `object-contain` on the tint backdrop; re-check with real photos (critic round 3, W2).
 - ~~P05: Arabic-Indic size separator~~ — «،» in that mode (StoreCard, P04).
 - P02/P07: owner setting `accounts.require_verified_email` (DOMAIN §9, default off) defined in P02, enforced at checkout in P07.
-- P09: the inline pre-paint scripts in app.blade.php (store home film + lab) and the after-paint JS loader (P05) need the CSP nonce (Vite::useCspNonce) when the CSP lands.
-- P08: rtl-a11y-auditor on the signature lab: confirm `content-visibility:auto` sections stay in the accessibility tree (the DevTools snapshot omits them until rendered) and the intro cover's skip affordance.
+- ~~P09: CSP nonce for the inline scripts and the after-paint loader~~ — done (P09 SecurityHeaders, AfterPaintScripts nonce).
+- ~~P08: rtl-a11y-auditor on the signature lab~~ — the lab is local-only, never in production (P09-FINDINGS L21).
 - ~~P04 (critic r3 §3.3): card band at 390~~ — 24 px solid / clear by 64 px below 640 px (P04); re-check at the photo gate.
 - ~~P08 (critic r3 §3.4): collar, men's chroma, lower print~~ — fixed in P04; women's hue = still an owner question.
 - ~~P04/P08 (critic r3 §3.5)~~ — CTA labels centred; sold-out row + whole-card link in tests/e2e/storefront.spec.ts; the cap/first-viewport items belong to the P01c hero, not in production.
@@ -411,12 +440,12 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 - P10 (from P02): deploy runs `php artisan settings:clear-cache` after settings migrations (settings cache is on); scheduler must run for the daily cart prune.
 - ~~P03 (from P02 review): empty notification_emails~~ — falls back to active owners; the page shows who (P03).
 - ~~P03 (from P02 review): profile page~~ — done (P03).
-- P10 (from P02 review): bulk imports/updates through the query builder must call `ProductSearchIndexer::reindex()` (search_text is observer-maintained; price_from/in_stock are trigger-maintained).
+- P10 (from P02 review): bulk imports/updates through the query builder must call `ProductSearchIndexer::reindex()` — P09: `php artisan amoris:search-reindex` (reindexAll) exists; the P10 importer ends with it.
 - ~~P03 (from P02 audit): upload limits + UUID paths~~ — ImageUpload helper (6000 px, 10 MB) and UuidPathGenerator (P03).
 - ~~P03 (from P02 audit): SaveSettings~~ — done with a scoped SettingsActor (P03).
 - ~~P03 (from P02 audit): resource tests per action; role via changeRole~~ — done (tests/Feature/Admin/*) (P03).
 - P07 (from P02 audit): replay of an idempotency_key filters by user_id; CancelOrder locks the order row before checking stock_restored_at / canTransitionTo; never use the sequential order number alone as a customer lookup key; parallel-worker deadlock test for StockLedger::apply across products; Σ line_total = subtotal asserted in PlaceOrder (no DB trigger).
-- P09 (from P02 audit): DOMAIN §6.8 headers (CSP, HSTS, frame-ancestors) are not set anywhere yet; SESSION_SECURE_COOKIE=true in prod.
+- ~~P09 (from P02 audit): DOMAIN §6.8 headers; SESSION_SECURE_COOKIE~~ — done (P09: SecurityHeaders, Secure by default in production).
 - ~~Needs Ali (from P02 audit): `composer audit` 14 advisories~~ — fixed in P03 step 0 (approved by Ali): `composer update laravel/framework "symfony/*" --with-dependencies` → framework 13.42.0, symfony 8.1.11 (+ transitive minors: guzzle 8.5.0, psr7 3.4.0, league/uri 7.10.0, ramsey/uuid 4.10.0, serializable-closure 2.2.0, prompts 0.3.27, termwind 2.4.1, doctrine/deprecations 1.2.0); `composer audit` → **no advisories** (2026-11-15). `npm audit`: 6 (2 low, 4 moderate), all via the shadcn devDependency (build-time) — logged, unchanged per Ali.
 - P10: composer `setup`/`dev` scripts from the kit assume sqlite/host PHP; replace with Docker-based commands.
 
@@ -439,30 +468,38 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 - ~~P04 (from P03): policies plain text~~ — policy page renders paragraphs (P04); links stay SafeLink-validated.
 - ~~P03 → Ali: product importer~~ — Ali (P04 start): P10, artisan command with `--dry-run`, no admin UI (PLAN P10).
 - P03 local data: `AdminDemoSeeder` (local only) created `demo-owner@amoris.test` (owner, random password in storage/playwright/admin-demo.json) and 4 demo orders/customers `*@demo.amoris.test` in the dev DB for the screenshots — delete before any real data import (P10 checklist).
-- P03: the bell notification is stored rendered in the panel default language (Arabic); an admin on the English switch still sees it in Arabic.
-- P09 (from P03): Filament `getNavigationBadge()` on Orders runs one count query per panel render; fine at this scale, revisit if the panel feels slow.
-- P09 (P03 audit I2): Filament multi-factor authentication for owner accounts — Ali: "not now" (2026-11-15) → P09; **REQUIRED for owners before launch**.
-- P09 (P03 audit I1): audit trail for admin account changes (create/update/role/permissions/staff role) like settings_audits.
-- P09 (P03 audit H2): SafeLink accepts percent-encoded paths such as `/%2F%2Fevil.com` (harmless as a same-site link); any future server-side redirect must not decode-and-follow a stored link.
+- ~~P03: bell notification in Arabic for an English admin~~ — rendered in the viewer's language (P09, AdminDatabaseNotifications).
+- ~~P09 (from P03): Orders nav badge count query~~ — kept, justified (P09-FINDINGS L8).
+- ~~P09 (P03 audit I2): owner MFA~~ — done (P09: TOTP + recovery codes, enforced for owners, per-staff switch; docs/owner/mfa-ar.md). **Launch: the owner enrols first.**
+- ~~P09 (P03 audit I1): admin account audit trail~~ — done (P09: admin_audits, owner-only log page).
+- ~~P09 (P03 audit H2): SafeLink percent-encoded paths~~ — refused (P09).
 - P07 (P03 audit F2): customer cancel must apply the same "never cancel a paid order" rule.
 
-- P03 (EN panel): Arabic text fields keep the page direction (LTR in the English panel) — consider dir="auto" on the Arabic locale tabs; history notes (delivery fee entries) are stored in the language of the admin who wrote them.
+- ~~P03 (EN panel): Arabic fields LTR in the English panel~~ — each language's field has its own dir (P09); history notes stay in the writer's language (they are the writer's words).
 - ~~P05 (from P04): NotYetAvailable routes, collection filters/sort/pagination, search overlay~~ — done (P05); wishlist (P06) and cart (P07) stay NotYetAvailable. Rails' "view all" links: still to the collections (home sections unchanged).
 - ~~P06 (from P04): account link and card heart to the kit /login~~ — done (P06: header/menu → localized account; card heart toggles).
 - P07 (from P04): restore the card's quick add + flight (P01c) on the real cart; the guest cart's uuid lives in the session under `cart_token` (`CurrentCart::SESSION_KEY`) — keep or migrate it.
 - P08 (from P04): S3/S4 canvas resume mid-page when they are not consecutive (Option B, DOMAIN §1 rule); dev-only: the preloader worker is cross-origin under the Vite dev server (main-thread fallback now kicks in).
-- P09 (from P04): Lighthouse mobile perf 81 (AR) / 84 (EN) — simulated FCP counts the five woff2 fonts (194 KB) and the SSR'd LOW stills; options: font subsetting, client-only stills on LOW, HomePage payload cache (TTFB +33 ms vs the lab). Phone INP max 200 ms on the menu sheet tap (median 120).
+- ~~P09 (from P04): Lighthouse mobile perf 81/84~~ — met in P08 (92/93); P09 final in the P09 gate summary. Menu-sheet INP: P09-FINDINGS L12.
 - P08 → see "P08 — gate summary" (start-up tasks, ready, Lighthouse done; phone confirmation there). Was: P09 (from P04 live tiers, owner's phone at L3, accepted as is): **pour 56.1–56.9 fps** and **intro 56.8–57.6** — GPU-bound full-screen post passes at DPR 1.5 during the 60 fps film/pour (options: DPR 1.25 only while the pour/film runs, or bloom at half resolution). **Start-up tasks > 150 ms** behind the poster/cover: React commit of the canvas mount (LoAF MessagePort 351–594 ms), one object's texture/buffer upload render (“upload Mesh” 161–181 ms), the stage idle callback in night-sections (174–182 ms), unattributed ~90–115 ms; env prefilter 53–78 ms, first frame 51–57 ms (was 266–322). Ready 3.4–3.9 s (was 2.4–2.8 s before the idle split). Options: split uploads per texture, create the canvas/R3F root outside the React commit, cheaper men's environment prefilter.
 - ~~P06 (from P05): per-card wishlist toggle + wishlist page~~ — done (P06).
 - P07 (from P05 /code-review): a guest's two parallel first adds can create two carts (the session keeps one) — resolve the guest cart under a lock / merge at sign-in.
-- P09 (from P05): Lighthouse mobile 87 on the night collections = TBT of the 3D mount (React commit of the canvas, ~290 ms at 4× CPU; same item as P04's "Start-up tasks"); facets = 7 small queries per listing visit (one aggregate pass would do); phone INP of the filter-sheet tap 256 ms median (AR, 3 runs; EN 136) — lighter sheet first render.
+- ~~P09 (from P05): night collections 87; facets queries; filter-sheet INP~~ — Lighthouse 96 since P08; facets/INP justified (P09-FINDINGS L13), real-network check in P10.
 - Needs Ali (from P05 design-critic, approved P01d/P04 design not changed alone): collection opener height (55 svh on phones, products below the first viewport) and a spine opener on listing headers; the canvas field vs header navy seam on the live collections; navy as the primary fill on wine/ink surfaces (card "choose size" bar, selected size, add to cart) — Option B: `bg-g-field`; sold-out shown in the card bar and the meta row; «وفّر ٪20» mixes the Arabic percent sign with Latin digits; brand names stay Arabic on breadcrumbs/filter/brand index (Latin caps elsewhere); gallery stills are three near-identical angles.
-- P10 (from P05): TrustProxies for the production proxy/CDN (the store rate limits' per-IP ceiling needs the real client IP).
+- P10 (from P05): TrustProxies — P09: set `TRUSTED_PROXIES` to the production proxy/CDN addresses (config-driven now).
 - P10 (from P04): production nginx keeps the gzip + immutable /build/ caching from docker/nginx/default.conf.
-- P09 (from P08 stress run): `storefront.spec` ×10 at 16 local workers with software WebGL fails 1–4/80 on timing (a saturated machine stalls the main thread for seconds; the S0 cover's CSS failsafe runs on frames), vs 0/80 on the pre-P08 build — the full suite at 16 workers passes (4/4 runs). Not seen with hardware GL.
+- ~~P09 (from P08 stress run): storefront.spec flakes at 16 workers with software GL~~ — justified (P09-FINDINGS L14): the suite at 6 workers passes 39/39.
 - Local data (P08): the screen script registers `p08-*@demo.amoris.test` customers with orders; demo stock of `tuberose-satin` 50/100 ml was reset to 40 through the ledger (AdminAdjust, note "local e2e restock (P08)") — delete/reset before any real data import (P10 checklist).
 - P10 (owner, P08): final real-network phone measurement on the production server over HTTPS (×3 telemetry: fps per scene, long tasks, 3D ready, start-up steps) — replaces the P08 run whose telemetry was not received.
 - P10 (owner, P08): nginx has no access log locally — production needs access + error logs with rotation, and no PII in query strings.
+
+- P10 (from P09): production `.env`: LOG_STACK=daily, LOG_LEVEL=warning, LOG_DAILY_DAYS=14; Redis `maxmemory` + `volatile-lru` (sessions and queues share it); APP_ENV=production, APP_DEBUG=false, APP_URL=https://<domain> (trustHosts uses it), TRUSTED_PROXIES (proxy/CDN), BACKUP_ARCHIVE_PASSWORD, SEO_INDEXABLE=true (false on any staging copy), CSP_REPORT_ONLY=false; Secure cookies and HSTS follow automatically.
+- P10 (from P09 S17): production image from php.ini-production (display_errors off); off-host encrypted backups (no .env inside); nginx access log without query strings (the reset link carries a token); `server_tokens off` kept.
+- P10 (from P09): **the owner signs in first on the production server and enrols the authenticator app** (whoever holds the password first would otherwise enrol), then saves the recovery codes (docs/owner/mfa-ar.md §8); demo owner/customers deleted before the real import.
+- P10 (from P09): after the product import: `php artisan amoris:search-reindex` and `php artisan media-library:regenerate --only=og` (link-preview JPEGs); check one product link in WhatsApp.
+- P10 (from P09): if product images move to a CDN host, add it to the CSP `img-src` (App\Http\Middleware\SecurityHeaders).
+- P10 (from P09 L12/L13): real-network phone measurement includes the menu/filter sheet taps (INP).
+- Host (Ali): the dev machine's Node.js 24.21.0 was flagged by the Bash hook (upgrade to ≥ 24.22.1); the project's Node runs in Docker (24.22.2), the host Node only runs Lighthouse / Chrome DevTools MCP.
 
 ## Deviations from spec (must be approved)
 - ~~P06 — security audit L1 (registration says an email is taken)~~ — **Ali 2026-11-18:** one generic answer; done in P07 step 0 (see Decisions log).

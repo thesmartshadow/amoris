@@ -6,9 +6,13 @@
         @php($isStore = str_starts_with($component, 'store/') || $component === 'design-lab/night')
         {{-- store pages draw under the notch / home indicator and pad with the safe-area insets --}}
         <meta name="viewport" content="width=device-width, initial-scale=1{{ $isStore ? ', viewport-fit=cover' : '' }}">
+        {{-- P09 CSP: Vite's preload helper reads the nonce from here for the chunks it adds --}}
+        @if (Vite::cspNonce())
+            <meta property="csp-nonce" nonce="{{ Vite::cspNonce() }}">
+        @endif
 
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
-        <script>
+        <script nonce="{{ Vite::cspNonce() }}">
             (function() {
                 const appearance = '{{ $appearance ?? "system" }}';
 
@@ -25,7 +29,7 @@
         @if (($page['component'] ?? '') === 'design-lab/signature')
             {{-- P01c intro: decide before first paint, so the hero never flashes under the cover.
                  Once per session; off for reduced motion and the lab's experience settings. --}}
-            <script>
+            <script nonce="{{ Vite::cspNonce() }}">
                 (function () {
                     try {
                         var q = new URLSearchParams(location.search);
@@ -47,7 +51,7 @@
                  (DOMAIN §9 experience.*, hero intro full/short/off): a first visit gets S0 + the
                  full film, returning visitors and "short" the film from the hinge. Off for the
                  OS reduced-motion setting; a CSS failsafe reveals everything after 6 s. --}}
-            <script>
+            <script nonce="{{ Vite::cspNonce() }}">
                 (function () {
                     try {
                         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -62,7 +66,7 @@
             {{-- P01d night film: decide before first paint (headline hidden behind its masks,
                  S0 cover on the first visit of the session). Off for reduced motion and the
                  lab's experience settings; a CSS failsafe reveals everything after 3 s. --}}
-            <script>
+            <script nonce="{{ Vite::cspNonce() }}">
                 (function () {
                     try {
                         var q = new URLSearchParams(location.search);
@@ -100,7 +104,7 @@
             @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         @else
             {{-- P05 perf: CSS in the head, JS right after the first paint (App\Http\Vite\AfterPaintScripts) --}}
-            {{ \App\Http\Vite\AfterPaintScripts::render(Vite::__invoke(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])) }}
+            {{ \App\Http\Vite\AfterPaintScripts::render(Vite::__invoke(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"]), Vite::cspNonce()) }}
         @endif
         <x-inertia::head>
             <title>{{ config('app.name', 'Laravel') }}</title>

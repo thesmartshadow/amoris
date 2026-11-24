@@ -26,6 +26,7 @@ final class ProductPage
         private ProductListing $listing,
         private CommerceSettings $commerce,
         private SeoSettings $seo,
+        private StructuredData $structuredData,
     ) {}
 
     public function find(string $slug): ?Product
@@ -89,8 +90,9 @@ final class ProductPage
                 'title' => $title,
                 'description' => $metaDescription,
                 'canonical' => $url,
-                'image' => $images[0]['webp']['src'] ?? $images[0]['avif']['src'] ?? null,
-                'jsonLd' => $this->jsonLd($product, $name, $brandName, $metaDescription, $url, $sizes, $images, $breadcrumbs),
+                // P09: the JPEG preview made for link previews (AVIF/WebP are poorly supported there)
+                'image' => $this->shareImage($product) ?? $images[0]['webp']['src'] ?? $images[0]['avif']['src'] ?? null,
+                'jsonLd' => $this->jsonLd($product, $name, $brandName, $metaDescription, $url, $sizes, $images, $breadcrumbs, $locale),
             ],
         ];
     }
@@ -137,8 +139,12 @@ final class ProductPage
      * @param  list<Image>  $images
      * @param  list<array{name: string, href: string}>  $breadcrumbs
      */
-    private function jsonLd(Product $product, string $name, string $brand, ?string $description, string $url, array $sizes, array $images, array $breadcrumbs): string
+    private function jsonLd(Product $product, string $name, string $brand, ?string $description, string $url, array $sizes, array $images, array $breadcrumbs, string $locale): string
     {
+        $seller = $this->structuredData->seller($locale);
+        $skus = $product->variants->pluck('sku', 'id');
+        $share = $this->shareImage($product);
+
         $graph = [
             '@context' => 'https://schema.org',
             '@graph' => [
@@ -147,16 +153,19 @@ final class ProductPage
                     'name' => $name,
                     'brand' => ['@type' => 'Brand', 'name' => $brand],
                     'description' => $description,
-                    'image' => array_map(fn (array $image): string => $image['webp']['src'] ?? $image['avif']['src'], $images),
+                    'image' => array_values(array_filter([$share, ...array_map(fn (array $image): string => $image['webp']['src'] ?? $image['avif']['src'], $images)])),
                     'url' => $url,
-                    'offers' => array_map(fn (array $size): array => [
+                    'offers' => array_map(fn (array $size): array => array_filter([
                         '@type' => 'Offer',
                         'name' => "{$size['ml']} ml",
+                        'sku' => $skus[$size['id']] ?? null,
                         'price' => (string) $size['price'],
                         'priceCurrency' => 'IQD',
                         'availability' => $size['inStock'] ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+                        'itemCondition' => 'https://schema.org/NewCondition',
                         'url' => $url,
-                    ], $sizes),
+                        'seller' => $seller,
+                    ], fn (mixed $value): bool => $value !== null), $sizes),
                 ], fn (mixed $value): bool => $value !== null && $value !== []),
                 [
                     '@type' => 'BreadcrumbList',
@@ -172,6 +181,14 @@ final class ProductPage
 
         // inside <script>: `<` is hex-escaped so admin-entered text can never close the tag
         return json_encode($graph, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR);
+    }
+
+    /** Absolute URL of the first photo's 1200×630 JPEG link preview, once it is generated. */
+    private function shareImage(Product $product): ?string
+    {
+        $media = $product->getMedia('gallery')->first(fn (Media $media): bool => $media->hasGeneratedConversion('og'));
+
+        return $media !== null ? url($media->getUrl('og')) : null;
     }
 
     /**

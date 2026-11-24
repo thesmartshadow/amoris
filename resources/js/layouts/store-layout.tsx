@@ -90,6 +90,19 @@ export function StoreLayout({
             >
                 <a
                     href="#main"
+                    onClick={(e) => {
+                        // P09 (a11y A10): while the night film's cover holds the page (inert),
+                        // the content cannot take focus: the skip link goes to "skip the film"
+                        const main = document.getElementById('main');
+                        const skipFilm =
+                            document.querySelector<HTMLElement>(
+                                '[data-night-skip]',
+                            );
+                        if (main?.closest('[inert]') && skipFilm) {
+                            e.preventDefault();
+                            skipFilm.focus();
+                        }
+                    }}
                     className="fixed start-2 top-2 z-[60] -translate-y-24 bg-ivory-50 px-4 py-3 text-sm text-ink-900 outline-none focus-visible:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-foil-ink"
                 >
                     {t('store.header.skip')}

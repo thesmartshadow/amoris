@@ -3,6 +3,7 @@ import { router, usePage } from '@inertiajs/react';
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { Monogram } from '@/components/brand/logo';
+import { isolate } from '@/components/store/account/account-shell';
 import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
 import { cart } from '@/routes/store';
@@ -16,9 +17,15 @@ export function EmptyCart() {
     return (
         <div className="grid justify-items-center gap-4 px-6 py-16 text-center">
             <Monogram title="" className="h-12 w-auto text-foil-ink" />
-            <h3 className="font-display text-xl text-ink-900">
+            {/* h2 (P09 axe heading-order: it follows the cart page's h1); the focus lands here
+                after the last line is removed */}
+            <h2
+                data-cart-heading
+                tabIndex={-1}
+                className="font-display text-xl text-ink-900 outline-none"
+            >
                 {t('store.cart.empty_title')}
-            </h3>
+            </h2>
             <p className="max-w-xs text-base text-ink-600">
                 {t('store.cart.empty_body')}
             </p>
@@ -82,7 +89,8 @@ export function useShowAddedToast(): (name: string) => void {
     const { locale } = usePage().props;
 
     return (name: string) => {
-        const message = t('store.toast.added', { name });
+        // P09 (a11y A9): a Latin name inside the Arabic sentence keeps its own direction
+        const message = t('store.toast.added', { name: isolate(name) });
         const action = t('store.toast.view_cart');
         toast.custom(
             () => (

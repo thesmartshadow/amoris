@@ -29,7 +29,12 @@ import { CHROME_OFFSET, StoreLayout } from '@/layouts/store-layout';
 import { collection, home } from '@/routes/store';
 import type { Banner, HomeSection } from '@/types/store';
 
-type Props = { sections: HomeSection[]; banners: Banner[] };
+type Props = {
+    sections: HomeSection[];
+    banners: Banner[];
+    /** P09: canonical + Store / WebSite JSON-LD */
+    seo: { canonical: string; jsonLd: string };
+};
 
 /** S3 directly followed by S4: the scroll story can drive the canvas */
 function storyThenCollection(sections: HomeSection[]): boolean {
@@ -57,7 +62,7 @@ function Sections({
     sections,
     banners,
     context,
-}: Props & { context: NightPageContext }) {
+}: Omit<Props, 'seo'> & { context: NightPageContext }) {
     let paper = 1;
     const out: ReactNode[] = [];
     // sections after the last night scene render lazily (nothing measures their position)
@@ -145,7 +150,7 @@ function Sections({
     ));
 }
 
-export default function Home({ sections, banners }: Props) {
+export default function Home({ sections, banners, seo }: Props) {
     const t = useT();
     const { locale } = usePage().props;
     const hrefs: NightHrefs = {
@@ -157,7 +162,11 @@ export default function Home({ sections, banners }: Props) {
 
     return (
         <>
-            <StoreHead title={t('store.home.title')} />
+            <StoreHead
+                title={t('store.home.title')}
+                canonical={seo.canonical}
+                jsonLd={seo.jsonLd}
+            />
             {night ? (
                 <NightPage
                     view="night"

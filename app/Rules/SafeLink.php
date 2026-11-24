@@ -20,7 +20,12 @@ final class SafeLink implements ValidationRule
             return false;
         }
 
-        if (! $httpsOnly && str_starts_with($value, '/') && ! str_starts_with($value, '//')) {
+        // P09 (Later P03 H2): a path that decodes to `//…` or `/\…` (`/%2F%2Fevil.com`) is refused
+        // too, so nothing that ever decodes it can turn it into another site
+        $decoded = rawurldecode($value);
+
+        if (! $httpsOnly && str_starts_with($value, '/') && ! str_starts_with($value, '//')
+            && ! str_starts_with($decoded, '//') && ! str_starts_with($decoded, '/\\')) {
             return true;
         }
 

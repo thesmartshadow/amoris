@@ -316,7 +316,14 @@ export default function Checkout({
                                 {t('store.checkout.address.title')}
                             </SectionTitle>
                             {addresses.length > 0 && (
-                                <fieldset className="grid gap-2">
+                                <fieldset
+                                    className="grid gap-2"
+                                    aria-describedby={
+                                        errors.address_id
+                                            ? 'address-choice-error'
+                                            : undefined
+                                    }
+                                >
                                     <legend
                                         className={
                                             selectedAddressId === null
@@ -343,6 +350,11 @@ export default function Checkout({
                                             <input
                                                 type="radio"
                                                 name="address_choice"
+                                                aria-invalid={
+                                                    errors.address_id
+                                                        ? true
+                                                        : undefined
+                                                }
                                                 className="mt-1 size-5 accent-navy-900"
                                                 checked={
                                                     useSaved &&
@@ -398,7 +410,10 @@ export default function Checkout({
                                         </span>
                                     </label>
                                     {errors.address_id && (
-                                        <p className="text-sm text-wine-900">
+                                        <p
+                                            id="address-choice-error"
+                                            className="text-sm text-wine-900"
+                                        >
                                             {errors.address_id}
                                         </p>
                                     )}
@@ -433,8 +448,10 @@ export default function Checkout({
                                     </Field>
                                     <Field
                                         label={t('store.account.address.phone')}
-                                        hint={t(
-                                            'store.account.address.phone_hint',
+                                        hint={format.text(
+                                            t(
+                                                'store.account.address.phone_hint',
+                                            ),
                                         )}
                                         error={errors.phone}
                                     >

@@ -221,9 +221,14 @@
 
     /* Type (P01a, critic-reviewed): Alexandria display, Readex Pro text, Josefin Sans Latin caps labels,
        Alexandria tabular digits for prices (Readex Pro has no tnum). */
-    --font-display: 'Alexandria', 'Readex Pro', ui-sans-serif, sans-serif;
+    /* P09 (a11y A13): Arabic-capable system fallbacks before the generic family (first paint, failed font) */
+    --font-display:
+        'Alexandria', 'Readex Pro', 'Segoe UI', Tahoma, 'Noto Sans Arabic',
+        'Geeza Pro', ui-sans-serif, sans-serif;
     --font-label: 'Josefin Sans', 'Readex Pro', ui-sans-serif, sans-serif;
-    --font-price: 'Alexandria', 'Readex Pro', ui-sans-serif, sans-serif;
+    --font-price:
+        'Alexandria', 'Readex Pro', 'Segoe UI', Tahoma, 'Noto Sans Arabic',
+        'Geeza Pro', ui-sans-serif, sans-serif;
 }
 
 /* Pinstripe on navy/wine fields only. Gradient axis = 180° − line angle. */

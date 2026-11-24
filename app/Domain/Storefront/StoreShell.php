@@ -10,6 +10,7 @@ use App\Settings\PolicySettings;
 use App\Settings\SeoSettings;
 use App\Settings\StoreSettings;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 /**
@@ -18,7 +19,7 @@ use Inertia\Inertia;
  * sent as an Inertia "once" prop keyed by its own hash, so a client re-receives it only after an
  * owner change.
  *
- * @phpstan-type Shell array{store: array<string, mixed>, display: array<string, string>, experience: array<string, mixed>, announcement: array<string, string|null>|null, description: string, policies: list<string>}
+ * @phpstan-type Shell array{store: array<string, mixed>, display: array<string, string>, experience: array<string, mixed>, announcement: array<string, string|null>|null, description: string, seo: array{title: string|null, image: string, siteName: string, defaultLocale: string}, policies: list<string>}
  */
 final class StoreShell
 {
@@ -73,8 +74,31 @@ final class StoreShell
             'announcement' => $this->announcement($locale),
             // meta description fallback for every store page (the owner's SEO default)
             'description' => $this->localized($this->seo->default_description, $locale) ?? (string) __('store.hero.sub', [], $locale),
+            // P09 SEO: the owner's fallback title, the share image (owner's upload, else the default card)
+            'seo' => [
+                'title' => $this->localized($this->seo->default_title, $locale),
+                'image' => $this->shareImage(),
+                'siteName' => $this->localized($this->store->name, $locale) ?? (string) config('app.name'),
+                // hreflang x-default = the same page in the owner's default language
+                'defaultLocale' => $this->display->default_locale->value,
+            ],
             'policies' => array_values(array_filter(self::POLICIES, fn (string $key): bool => $this->policy($key, $locale) !== null)),
         ];
+    }
+
+    /**
+     * Absolute URL of the image link previews show (WhatsApp, Facebook, X): the owner's upload
+     * (re-encoded to a 1200×630 JPEG on save, P09) or the default AMORIS card.
+     */
+    public function shareImage(): string
+    {
+        $path = $this->seo->og_image_path;
+
+        if (is_string($path) && $path !== '' && Storage::disk('public')->exists($path)) {
+            return url(Storage::disk('public')->url($path));
+        }
+
+        return url('/og-default.png');
     }
 
     /**

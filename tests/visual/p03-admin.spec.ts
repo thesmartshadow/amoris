@@ -1,27 +1,17 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 
 import { expect, test, type Page } from '@playwright/test';
+import { signInAdmin } from '../e2e/support/admin';
 
 // P03 admin panel screenshots (Arabic). Needs the local demo data:
 //   docker compose exec -T app php artisan db:seed --class=AdminDemoSeeder
 // then: docker compose run --rm playwright npx playwright test --config playwright.screens.config.ts p03
 const demoFile = 'storage/playwright/admin-demo.json';
 
-function demo(): { email: string; password: string } {
-    return JSON.parse(readFileSync(demoFile, 'utf8')) as {
-        email: string;
-        password: string;
-    };
-}
-
 const out = 'docs/design/screens/p03';
 
 async function signIn(page: Page): Promise<void> {
-    await page.goto('/admin/login');
-    await page.locator('input[type="email"]').fill(demo().email);
-    await page.locator('input[type="password"]').fill(demo().password);
-    await page.locator('form button[type="submit"]').click();
-    await page.waitForURL('**/admin');
+    await signInAdmin(page);
 }
 
 async function shot(page: Page, name: string, fullPage = true): Promise<void> {

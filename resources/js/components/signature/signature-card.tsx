@@ -2,6 +2,7 @@
 // 27° on hover/focus, image lift 1.03, quick-add revealed on hover/focus (always shown
 // on touch), add-to-cart flight, and a View Transition into the product page (the
 // bottle image keeps its view-transition-name across the Inertia visit).
+import { BrandName } from '@/components/store/brand-name';
 import { Link, usePage } from '@inertiajs/react';
 import { HeartIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -185,7 +186,7 @@ export function SignatureCard({
 
             <div className="grid gap-1">
                 <p className="line-clamp-2 label-caps text-xs text-ink-600">
-                    <bdi dir="ltr">{product.brand}</bdi>
+                    <BrandName name={product.brand} />
                 </p>
                 <h3
                     className={cn(

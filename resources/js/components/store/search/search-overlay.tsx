@@ -154,7 +154,10 @@ export default function SearchOverlay({
                             }}
                             aria-label={t('store.search.label')}
                             placeholder={t('store.search.placeholder')}
-                            className="min-h-14 min-w-0 flex-1 bg-transparent px-2 text-base outline-none placeholder:text-ink-600 [&::-webkit-search-cancel-button]:hidden"
+                            // P09 (a11y A3): a mixed Arabic/Latin query lays out by its own first
+                            // strong letter; a visible foil focus line replaces the outline
+                            dir="auto"
+                            className="min-h-14 min-w-0 flex-1 bg-transparent px-2 text-base outline-none placeholder:text-ink-600 focus-visible:shadow-[inset_0_-2px_0_var(--color-foil-ink)] [&::-webkit-search-cancel-button]:hidden"
                         />
                         {q !== '' && (
                             <button

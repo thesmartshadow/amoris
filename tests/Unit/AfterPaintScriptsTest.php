@@ -36,3 +36,12 @@ it('starts at once when the page has no server-rendered markup (SSR down)', func
         ->and($html)->toContain('firstElementChild')
         ->and($html)->toContain('DOMContentLoaded');
 });
+
+it('carries the CSP nonce on the loader and hands it to every element it adds (P09)', function () use ($tags) {
+    $html = (string) AfterPaintScripts::render(str_replace('<script ', '<script nonce="n0nce-test" ', $tags), 'n0nce-test');
+
+    expect($html)->toContain('<script nonce="n0nce-test">')
+        ->and($html)->toContain('d.currentScript && d.currentScript.nonce')
+        ->and($html)->toContain('e.nonce = nonce')
+        ->and(AfterPaintScripts::split(str_replace('<script ', '<script nonce="x" ', $tags))['scripts'])->toBe(['/build/assets/app.js', '/build/assets/home.js']);
+});

@@ -4,10 +4,12 @@ use App\Domain\Auth\AdminPermission;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Events\OrderPlaced;
+use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Widgets\FinanceOverview;
 use App\Filament\Widgets\LatestOrders;
 use App\Filament\Widgets\LowStockVariants;
 use App\Filament\Widgets\OrdersOverview;
+use App\Livewire\AdminDatabaseNotifications;
 use App\Models\Admin;
 use App\Models\Order;
 use App\Models\ProductVariant;
@@ -122,4 +124,28 @@ test('the bell notification is stored for the panel and links to the order', fun
 
     $mail = (new NewOrderEmail($order))->toMail($owner);
     expect($mail->subject)->toContain($order->number)->and($mail->actionUrl)->toContain('/admin/orders/'.$order->id);
+});
+
+test('P09: the bell shows a new-order notice in the viewer\'s panel language', function () {
+    $owner = owner();
+    $order = Order::factory()->create();
+    $owner->notify(new NewOrderForAdmin($order));
+    $row = $owner->notifications()->firstOrFail();
+    $bell = new AdminDatabaseNotifications;
+
+    app()->setLocale('en');
+    expect($bell->getNotification($row)->getTitle())->toBe(__('admin.notifications.new_order_title', ['number' => $order->number], 'en'));
+
+    app()->setLocale('ar');
+    expect($bell->getNotification($row)->getTitle())->toBe(__('admin.notifications.new_order_title', ['number' => $order->number], 'ar'))
+        ->and($bell->getNotification($row)->getId())->toBe($row->getKey());
+});
+
+test('P09: Arabic fields write right-to-left even in the English panel', function () {
+    $this->actingAs(owner(), 'admin');
+    app()->setLocale('en');
+
+    Livewire::test(CreateProduct::class)
+        ->assertSeeHtml('dir="rtl"')
+        ->assertSeeHtml('dir="ltr"');
 });

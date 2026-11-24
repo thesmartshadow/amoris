@@ -17,11 +17,12 @@ final class AfterPaintScripts
      */
     public static function split(string $tags): array
     {
-        preg_match_all('/<link rel="modulepreload"[^>]*href="([^"]+)"[^>]*>/', $tags, $preloads);
-        preg_match_all('/<script type="module"[^>]*src="([^"]+)"[^>]*><\/script>/', $tags, $scripts);
+        // attribute order does not matter (the CSP nonce may come anywhere)
+        preg_match_all('/<link(?=[^>]*\srel="modulepreload")[^>]*\shref="([^"]+)"[^>]*>/', $tags, $preloads);
+        preg_match_all('/<script(?=[^>]*\stype="module")[^>]*\ssrc="([^"]+)"[^>]*><\/script>/', $tags, $scripts);
 
         $head = (string) preg_replace(
-            ['/<link rel="modulepreload"[^>]*>\s*/', '/<script type="module"[^>]*><\/script>\s*/'],
+            ['/<link(?=[^>]*\srel="modulepreload")[^>]*>\s*/', '/<script(?=[^>]*\stype="module")[^>]*><\/script>\s*/'],
             '',
             $tags,
         );
@@ -33,7 +34,7 @@ final class AfterPaintScripts
         ];
     }
 
-    public static function render(HtmlString|string $tags): HtmlString
+    public static function render(HtmlString|string $tags, ?string $nonce = null): HtmlString
     {
         $parts = self::split((string) $tags);
         $urls = json_encode(
@@ -47,7 +48,8 @@ final class AfterPaintScripts
         $loader = <<<JS
             (function (u) {
                 var d = document, done = false;
-                function add(tag, attrs) { var e = d.createElement(tag); for (var k in attrs) e[k] = attrs[k]; d.head.appendChild(e); }
+                var nonce = d.currentScript && d.currentScript.nonce;
+                function add(tag, attrs) { var e = d.createElement(tag); for (var k in attrs) e[k] = attrs[k]; if (nonce) e.nonce = nonce; d.head.appendChild(e); }
                 function go() {
                     if (done) return; done = true;
                     u.p.forEach(function (h) { add('link', { rel: 'modulepreload', href: h }); });
@@ -70,6 +72,10 @@ final class AfterPaintScripts
             })({$urls});
             JS;
 
-        return new HtmlString($parts['head']."\n<script>".$loader.'</script>');
+        // P09 CSP: the loader carries the request's nonce and passes it to every element it adds
+        // (`strict-dynamic` trusts the scripts it creates, not its modulepreload links)
+        $attribute = $nonce !== null && $nonce !== '' ? ' nonce="'.htmlspecialchars($nonce, ENT_QUOTES).'"' : '';
+
+        return new HtmlString($parts['head']."\n<script{$attribute}>".$loader.'</script>');
     }
 }

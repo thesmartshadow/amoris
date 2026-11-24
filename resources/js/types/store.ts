@@ -103,6 +103,13 @@ export type Shell = {
     } | null;
     /** meta description fallback (seo.default_description) */
     description: string;
+    /** P09: the owner's fallback title, the share image (absolute URL), the store's name, the default language */
+    seo: {
+        title: string | null;
+        image: string;
+        siteName: string;
+        defaultLocale: 'ar' | 'en';
+    };
     policies: string[];
 };
 
@@ -155,6 +162,8 @@ export type ProductPage = {
 export type Listing = {
     kind: 'all' | 'gender' | 'brand' | 'category' | 'offers' | 'search';
     title: string;
+    /** P09: the page's own meta description (brand and category pages) */
+    description?: string;
     gender?: Gender | null;
     house?: boolean;
     countIn: string;

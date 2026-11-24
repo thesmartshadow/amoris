@@ -3,11 +3,17 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\EditProfile;
+use App\Filament\Pages\Auth\Login;
 use App\Filament\Support\AdminNavigationGroup;
 use App\Filament\Support\AmorisPalette;
+use App\Filament\Support\InitialsAvatarProvider;
 use App\Http\Controllers\Admin\PrintOrder;
 use App\Http\Controllers\Admin\SwitchAdminLocale;
+use App\Http\Middleware\NoIndex;
+use App\Http\Middleware\RequireAdminMultiFactor;
 use App\Http\Middleware\SetAdminLocale;
+use App\Livewire\AdminDatabaseNotifications;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -37,9 +43,20 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            // Filament's login throttles to 5 attempts per minute per IP (AdminLoginThrottleTest).
-            ->login()
+            // Filament's login throttles to 5 attempts per minute per IP (AdminLoginThrottleTest);
+            // App\Filament\Pages\Auth\Login adds the per-account cap across addresses (P09)
+            ->login(Login::class)
             ->profile(EditProfile::class, isSimple: false)
+            // P09: authenticator app (TOTP) + 8 recovery codes. "Required" is on for the whole panel
+            // (Filament registers the set-up page and its middleware while routes load, before
+            // anyone signs in); RequireAdminMultiFactor narrows it to owners and the staff an owner
+            // chose. Sign-in asks for the code whenever the account has an app.
+            ->multiFactorAuthentication(
+                // codeWindow(1): the current code ±30 s (Filament's default 8 accepts 17 codes, audit S6)
+                [AppAuthentication::make()->recoverable()->regenerableRecoveryCodes()->codeWindow(1)->brandName('AMORIS')],
+                isRequired: true,
+            )
+            ->multiFactorAuthenticationRequiredMiddlewareName(RequireAdminMultiFactor::class)
             ->authGuard('admin')
             // A missing policy or policy method is an error, never an implicit allow.
             ->strictAuthorization()
@@ -47,6 +64,8 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogo(fn (): View => view('filament.brand'))
             ->brandLogoHeight('1.75rem')
             ->favicon(asset('favicon.svg'))
+            // no third-party avatar requests (ui-avatars.com would receive every admin's name)
+            ->defaultAvatarProvider(InitialsAvatarProvider::class)
             ->colors([
                 'primary' => AmorisPalette::FOIL,
                 'danger' => AmorisPalette::WINE,
@@ -56,7 +75,7 @@ class AdminPanelProvider extends PanelProvider
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->sidebarCollapsibleOnDesktop()
             // New-order bell (NewOrderForAdmin), polled.
-            ->databaseNotifications()
+            ->databaseNotifications(livewireComponent: AdminDatabaseNotifications::class)
             ->databaseNotificationsPolling('30s')
             // Keyed by enum case; labels are closures so they follow the per-request locale (EN switch).
             ->navigationGroups(collect(AdminNavigationGroup::cases())->mapWithKeys(fn (AdminNavigationGroup $group): array => [
@@ -70,7 +89,7 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): View => view('filament.locale-switch'))
             ->authenticatedRoutes(function (): void {
                 Route::post('locale', SwitchAdminLocale::class)->name('locale');
-                Route::get('orders/{order}/print', PrintOrder::class)->name('orders.print');
+                Route::get('orders/{order}/print', PrintOrder::class)->middleware(RequireAdminMultiFactor::class)->name('orders.print');
             })
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
@@ -89,11 +108,16 @@ class AdminPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+                // P09 SEO: the panel never appears in search results
+                NoIndex::class.':noindex,nofollow',
             ])
             // Persistent: also applies to Livewire update requests (form errors).
             ->middleware([
                 SetAdminLocale::class,
             ], isPersistent: true)
+            // P09: Livewire updates re-check MFA on the pages that require it (the set-up page
+            // itself does not carry this middleware, so enrolling still works)
+            ->persistentMiddleware([RequireAdminMultiFactor::class])
             ->authMiddleware([
                 Authenticate::class,
             ]);

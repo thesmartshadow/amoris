@@ -3,8 +3,10 @@
 namespace App\Actions\Admins;
 
 use App\Domain\Auth\ActiveOwnerGuard;
+use App\Domain\Auth\AdminAuditLog;
 use App\Domain\Auth\AdminPermission;
 use App\Domain\Auth\Exceptions\LastActiveOwner;
+use App\Enums\AdminAuditAction;
 use App\Enums\AdminRole;
 use App\Models\Admin;
 use Illuminate\Support\Facades\Gate;
@@ -15,7 +17,7 @@ use Illuminate\Support\Facades\Gate;
  */
 final class ChangeAdminRole
 {
-    public function __construct(private ActiveOwnerGuard $owners) {}
+    public function __construct(private ActiveOwnerGuard $owners, private AdminAuditLog $audit) {}
 
     /**
      * @throws LastActiveOwner
@@ -30,8 +32,10 @@ final class ChangeAdminRole
 
         $removesActiveOwner = $admin->role === AdminRole::Owner && $admin->is_active;
 
-        return $this->owners->guard($admin, $removesActiveOwner, function () use ($admin, $role): Admin {
+        return $this->owners->guard($admin, $removesActiveOwner, function () use ($actor, $admin, $role): Admin {
+            $from = $admin->role;
             $admin->forceFill(['role' => $role])->save();
+            $this->audit->record($actor, $admin, AdminAuditAction::RoleChanged, ['from' => $from->value, 'to' => $role->value]);
 
             if ($role === AdminRole::Staff && ! $admin->hasRole(AdminPermission::STAFF_ROLE)) {
                 $admin->assignRole(AdminPermission::STAFF_ROLE);

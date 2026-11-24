@@ -2,6 +2,9 @@
 
 namespace App\Filament\Pages\Auth;
 
+use App\Domain\Auth\AdminAuditLog;
+use App\Enums\AdminAuditAction;
+use App\Models\Admin;
 use Filament\Auth\Pages\EditProfile as BaseEditProfile;
 use Illuminate\Database\Eloquent\Model;
 use SensitiveParameter;
@@ -18,6 +21,20 @@ class EditProfile extends BaseEditProfile
      */
     protected function handleRecordUpdate(Model $record, #[SensitiveParameter] array $data): Model
     {
-        return parent::handleRecordUpdate($record, array_intersect_key($data, array_flip(['name', 'email', 'password'])));
+        $data = array_intersect_key($data, array_flip(['name', 'email', 'password']));
+        $fields = array_keys(array_filter([
+            'name' => array_key_exists('name', $data) && $data['name'] !== $record->getAttribute('name'),
+            'email' => array_key_exists('email', $data) && $data['email'] !== $record->getAttribute('email'),
+            'password' => filled($data['password'] ?? null),
+        ]));
+
+        $record = parent::handleRecordUpdate($record, $data);
+
+        // P09 (audit S13): self-service changes are in the account log too (names only, no values)
+        if ($fields !== [] && $record instanceof Admin) {
+            app(AdminAuditLog::class)->record($record, $record, AdminAuditAction::ProfileUpdated, ['fields' => $fields]);
+        }
+
+        return $record;
     }
 }

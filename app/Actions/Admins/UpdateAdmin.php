@@ -2,9 +2,12 @@
 
 namespace App\Actions\Admins;
 
+use App\Domain\Auth\AccountSignInLimit;
 use App\Domain\Auth\ActiveOwnerGuard;
+use App\Domain\Auth\AdminAuditLog;
 use App\Domain\Auth\AdminPermission;
 use App\Domain\Auth\Exceptions\LastActiveOwner;
+use App\Enums\AdminAuditAction;
 use App\Enums\AdminRole;
 use App\Models\Admin;
 use Illuminate\Support\Facades\Gate;
@@ -15,7 +18,7 @@ use Illuminate\Support\Facades\Gate;
  */
 final class UpdateAdmin
 {
-    public function __construct(private ActiveOwnerGuard $owners, private SyncAdminPermissions $syncPermissions) {}
+    public function __construct(private ActiveOwnerGuard $owners, private SyncAdminPermissions $syncPermissions, private AdminAuditLog $audit) {}
 
     /**
      * @param  array{name?: string, email?: string, password?: string|null, is_active?: bool}  $data
@@ -43,7 +46,22 @@ final class UpdateAdmin
         $removesActiveOwner = $deactivates && $admin->role === AdminRole::Owner && $admin->is_active;
 
         return $this->owners->guard($admin, $removesActiveOwner, function () use ($actor, $admin, $attributes, $extraPermissions): Admin {
-            $admin->fill($attributes)->save();
+            $admin->fill($attributes);
+            $fields = array_keys($admin->getDirty());
+            $admin->save();
+
+            // a password set by the owner unlocks an account capped by failed sign-ins (P09)
+            if (in_array('password', $fields, true)) {
+                app(AccountSignInLimit::class)->clear('admin', $admin->email);
+            }
+
+            if ($fields !== []) {
+                // field names, and the new values of the non-secret ones
+                $this->audit->record($actor, $admin, AdminAuditAction::Updated, [
+                    'fields' => $fields,
+                    'values' => array_intersect_key($admin->only(['name', 'email', 'is_active']), array_flip($fields)),
+                ]);
+            }
 
             if ($extraPermissions !== null) {
                 ($this->syncPermissions)($actor, $admin, $extraPermissions);

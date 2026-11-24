@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -11,7 +12,7 @@ use Illuminate\Notifications\Notification;
  * Sent to the previous address when a customer changes their email (P06 security audit): if the
  * owner did not make the change, they know at once and can call the store.
  */
-final class EmailChangedNotice extends Notification implements ShouldQueue
+final class EmailChangedNotice extends Notification implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 

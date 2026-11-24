@@ -11,7 +11,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-    --font-sans: 'Readex Pro', ui-sans-serif, system-ui, sans-serif;
+    --font-sans:
+        'Readex Pro', 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Geeza Pro',
+        ui-sans-serif, system-ui, sans-serif;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);

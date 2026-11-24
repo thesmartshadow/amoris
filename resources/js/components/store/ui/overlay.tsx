@@ -48,6 +48,7 @@ export function SheetContent({
     children,
     footer,
     className,
+    onCloseAutoFocus,
 }: {
     title: string;
     /** read after the title; defaults to the title (never announced twice when given) */
@@ -57,12 +58,15 @@ export function SheetContent({
     children: ReactNode;
     footer?: ReactNode;
     className?: string;
+    /** where focus goes on close when the opener may be gone (P09) */
+    onCloseAutoFocus?: (event: Event) => void;
 }) {
     return (
         <DialogPrimitive.Portal>
             <Backdrop />
             <DialogPrimitive.Content
                 {...(description ? {} : { 'aria-describedby': undefined })}
+                onCloseAutoFocus={onCloseAutoFocus}
                 className={cn(
                     'fixed inset-y-0 z-50 flex w-full max-w-md flex-col border-t border-t-foil-500 bg-ivory-50 text-ink-900 shadow-overlay outline-none',
                     side === 'end' &&

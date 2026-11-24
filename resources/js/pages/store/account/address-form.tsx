@@ -13,6 +13,7 @@ import {
     Input,
     Textarea,
 } from '@/components/store/ui/field';
+import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
 import { focusFirstInvalid } from '@/lib/focus-first-invalid';
 import { cn } from '@/lib/utils';
@@ -34,6 +35,7 @@ export default function AddressForm({
     first,
 }: Props) {
     const t = useT();
+    const format = useFormat();
     const { locale } = usePage().props;
     const form = useForm({
         label: address?.label ?? '',
@@ -91,7 +93,7 @@ export default function AddressForm({
                 </Field>
                 <Field
                     label={t('store.account.address.phone')}
-                    hint={t('store.account.address.phone_hint')}
+                    hint={format.text(t('store.account.address.phone_hint'))}
                     error={form.errors.phone}
                 >
                     {(a) => (

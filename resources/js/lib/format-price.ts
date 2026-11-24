@@ -110,6 +110,8 @@ export type Format = {
     price: (amount: number) => string;
     number: (value: number) => string;
     percent: (value: number) => string;
+    /** P09: every digit in a text (a hint, a phone number, «1 / 4») in the store's digit style */
+    text: (value: string) => string;
     digits: DigitStyle;
 };
 
@@ -123,6 +125,10 @@ export function useFormat(): Format {
         price: (amount) => formatPrice(amount, locale, digits, currency),
         number: (value) => formatNumber(value, locale, digits),
         percent: (value) => formatPercent(value, locale, digits),
+        text: (value) =>
+            numberingSystem(locale, digits) === 'arab'
+                ? value.replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)])
+                : value,
         digits,
     };
 }

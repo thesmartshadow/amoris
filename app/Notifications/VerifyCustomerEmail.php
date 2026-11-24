@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\User;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\URL;
  * "Confirm your email" in the account's language, with a signed link under that language's
  * URL prefix. Queued (sent after the response).
  */
-final class VerifyCustomerEmail extends Notification implements ShouldQueue
+final class VerifyCustomerEmail extends Notification implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 

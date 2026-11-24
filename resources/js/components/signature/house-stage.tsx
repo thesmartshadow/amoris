@@ -1,6 +1,7 @@
 // The AMORIS collection (P01c; the brands.is_house flag + home section land in P02/P04):
 // two boxes the ombré pours into as the section scrolls in (data-pour, scrubbed), with
 // the house bottles standing in the clear lower part, like the bottles themselves.
+import { BrandName } from '@/components/store/brand-name';
 import { Link, usePage } from '@inertiajs/react';
 import { useRef } from 'react';
 import { MiddotLabel } from '@/components/brand/middot-label';
@@ -55,7 +56,7 @@ function HouseBox({ product }: { product: HouseFixture }) {
             </div>
             <div className="relative grid justify-items-center gap-1 px-4 pt-4 pb-8 text-center">
                 <p className="label-caps text-xs text-ink-900">
-                    <bdi dir="ltr">{product.brand}</bdi>
+                    <BrandName name={product.brand} />
                 </p>
                 <h3 className="font-display text-2xl text-ink-900">
                     <Link

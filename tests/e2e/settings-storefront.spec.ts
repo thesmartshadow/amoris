@@ -1,6 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 
 import { expect, test, type Page } from '@playwright/test';
+import { signInAdmin } from './support/admin';
 
 // P04: the owner's settings visibly drive the storefront. Changes digits, the announcement,
 // the motion level and the 3D switch in the admin panel, checks the store page, then puts
@@ -10,19 +11,8 @@ const demoFile = 'storage/playwright/admin-demo.json';
 const ANNOUNCEMENT = 'توصيل مجاني لطلبات بابل هذا الأسبوع';
 const ANNOUNCEMENT_EN = 'Free delivery in Babil this week';
 
-function demo(): { email: string; password: string } {
-    return JSON.parse(readFileSync(demoFile, 'utf8')) as {
-        email: string;
-        password: string;
-    };
-}
-
 async function signIn(page: Page): Promise<void> {
-    await page.goto('/admin/login');
-    await page.locator('input[type="email"]').fill(demo().email);
-    await page.locator('input[type="password"]').fill(demo().password);
-    await page.locator('form button[type="submit"]').click();
-    await page.waitForURL('**/admin');
+    await signInAdmin(page);
 }
 
 async function save(page: Page): Promise<void> {

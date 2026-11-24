@@ -100,7 +100,7 @@ test('drafts, unpublished sizes and inactive brands never list', function () {
     expect(listedIds('/en/products'))->toBe([$visible->id]);
 });
 
-test('scopes: a gender collection, a brand, a category, offers; inactive or unknown ones answer 404', function () {
+test('scopes: a gender collection, a brand, a category, offers; never-public or unknown ones 404', function () {
     $brand = Brand::factory()->create(['slug' => 'atelier']);
     $men = perfume(['gender' => Gender::Men], [50 => [50_000, 2]], $brand);
     $women = perfume(['gender' => Gender::Women]);
@@ -115,6 +115,7 @@ test('scopes: a gender collection, a brand, a category, offers; inactive or unkn
         ->and(listedIds('/en/offers'))->toBe([$women->id]);
 
     Brand::factory()->inactive()->create(['slug' => 'gone']);
+    // never public (no published product): 404 like an unknown slug (P09 re-audit R9; SeoTest has the 410)
     $this->get('/en/brands/gone')->assertNotFound();
     $this->get('/en/categories/nope')->assertNotFound();
     $this->get('/en/collections/kids')->assertNotFound();

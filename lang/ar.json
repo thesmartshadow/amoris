@@ -11,7 +11,7 @@
     "store.header.account": "الحساب",
     "store.header.wishlist": "المفضلة",
     "store.header.cart": "السلة",
-    "store.header.cart_count": "السلة (:count)",
+    "store.header.cart_count": "السلة: :count",
     "store.header.menu": "القائمة",
     "store.header.switch_language": "English",
     "store.header.switch_language_label": "التبديل إلى الإنجليزية",
@@ -484,5 +484,9 @@
     "store.account.overview.review_action": "راجع العناوين",
     "store.checkout.address.choose": "اختر عنوان التوصيل لهذا الطلب.",
     "store.checkout.fee_pick_address": "اختر العنوان",
-    "store.account.overview.no_default": "لم تختر عنواناً افتراضياً بعد."
+    "store.account.overview.no_default": "لم تختر عنواناً افتراضياً بعد.",
+    "store.seo.brand_description": "عطور :name الأصلية في أموريس: كل الأحجام والأسعار، والدفع عند الاستلام في كل العراق.",
+    "store.seo.category_description": "عطور :name في أموريس: عطور أصلية، والدفع عند الاستلام في كل العراق.",
+    "store.cart.remove_named": "إزالة :name من السلة",
+    "store.cart.removed": "أُزيل :name من السلة."
 }

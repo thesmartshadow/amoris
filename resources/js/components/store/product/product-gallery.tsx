@@ -11,6 +11,7 @@ import type { BottleShape } from '@/components/brand/placeholder-bottle';
 import { stillSrc } from '@/components/store/bottle-still';
 import { bottleTransitionName } from '@/components/store/store-card';
 import { overlayMotion } from '@/components/store/ui/overlay';
+import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
 import { useMotionSafe } from '@/lib/motion/experience';
 import { cn } from '@/lib/utils';
@@ -107,6 +108,7 @@ export function ProductGallery({
     alt: string;
 }) {
     const t = useT();
+    const format = useFormat();
     const slides = slidesOf(product);
     const shape = SHAPE[product.gender];
     const [index, setIndex] = useState(0);
@@ -189,8 +191,8 @@ export function ProductGallery({
                         role="group"
                         aria-roledescription="slide"
                         aria-label={t('store.product.image_of', {
-                            n: i + 1,
-                            total: slides.length,
+                            n: format.number(i + 1),
+                            total: format.number(slides.length),
                         })}
                         className="relative w-full shrink-0 snap-center"
                     >
@@ -227,7 +229,7 @@ export function ProductGallery({
                                         alt={
                                             i === 0
                                                 ? alt
-                                                : `${alt} — ${t('store.product.image_of', { n: i + 1, total: slides.length })}`
+                                                : `${alt} — ${t('store.product.image_of', { n: format.number(i + 1), total: format.number(slides.length) })}`
                                         }
                                         sizes={sizes}
                                         eager={i === 0}
@@ -245,7 +247,7 @@ export function ProductGallery({
                                         setZoom(true);
                                     }}
                                     aria-label={t('store.product.zoom', {
-                                        n: i + 1,
+                                        n: format.number(i + 1),
                                     })}
                                     // the whole frame zooms on desktop; phones swipe instead
                                     className="absolute inset-0 hidden cursor-zoom-in outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-foil-ink lg:block"
@@ -259,8 +261,8 @@ export function ProductGallery({
             {many && (
                 <p className="sr-only" aria-live="polite">
                     {t('store.product.image_of', {
-                        n: index + 1,
-                        total: slides.length,
+                        n: format.number(index + 1),
+                        total: format.number(slides.length),
                     })}
                 </p>
             )}
@@ -273,7 +275,7 @@ export function ProductGallery({
                                 <button
                                     type="button"
                                     aria-label={t('store.product.show_image', {
-                                        n: i + 1,
+                                        n: format.number(i + 1),
                                     })}
                                     aria-current={
                                         i === index ? 'true' : undefined

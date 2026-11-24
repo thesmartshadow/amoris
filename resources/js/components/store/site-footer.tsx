@@ -99,12 +99,7 @@ export function SiteFooter() {
                                     dir="ltr"
                                     className={`${link} price text-sm`}
                                 >
-                                    {format.digits === 'arabic_indic' &&
-                                    locale === 'ar'
-                                        ? phone.replace(/\d/g, (d) =>
-                                              format.number(Number(d)),
-                                          )
-                                        : phone}
+                                    {format.text(phone)}
                                 </a>
                             </li>
                         ))}

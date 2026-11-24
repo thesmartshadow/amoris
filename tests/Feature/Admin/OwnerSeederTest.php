@@ -53,3 +53,11 @@ test('nothing is seeded without owner credentials', function () {
 
     expect(Admin::query()->count())->toBe(0);
 });
+
+test('P09: a weak OWNER_PASSWORD is refused, nothing is seeded', function () {
+    config(['amoris.owner.email' => 'weak@amoris.test', 'amoris.owner.password' => 'short']);
+
+    $this->seed(OwnerSeeder::class);
+
+    expect(Admin::query()->where('email', 'weak@amoris.test')->exists())->toBeFalse();
+});

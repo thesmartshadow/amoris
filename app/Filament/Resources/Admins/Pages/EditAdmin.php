@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Admins\Pages;
 
 use App\Actions\Admins\ChangeAdminRole;
 use App\Actions\Admins\DeleteAdmin;
+use App\Actions\Admins\SetAdminMfaRequirement;
 use App\Actions\Admins\UpdateAdmin;
 use App\Domain\Auth\AdminPermission;
 use App\Domain\Auth\Exceptions\LastActiveOwner;
@@ -85,8 +86,14 @@ class EditAdmin extends EditRecord
             $role = isset($data['role']) ? AdminRole::tryFrom((string) ($data['role'] instanceof AdminRole ? $data['role']->value : $data['role'])) : null;
 
             // One transaction: a refused role change never leaves the other edits half-saved.
-            DB::transaction(function () use ($actor, $record, $attributes, $permissions, $role): void {
+            $mfaRequired = array_key_exists('mfa_required', $data) ? (bool) $data['mfa_required'] : null;
+
+            DB::transaction(function () use ($actor, $record, $attributes, $permissions, $role, $mfaRequired): void {
                 app(UpdateAdmin::class)($actor, $record, $attributes, $permissions);
+
+                if ($mfaRequired !== null && Gate::forUser($actor)->allows('requireMfa', $record)) {
+                    app(SetAdminMfaRequirement::class)($actor, $record, $mfaRequired);
+                }
 
                 if ($role !== null && $role !== $record->role && Gate::forUser($actor)->allows('changeRole', $record)) {
                     app(ChangeAdminRole::class)($actor, $record, $role);

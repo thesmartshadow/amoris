@@ -21,7 +21,7 @@ use Throwable;
 final class StoreErrorPages
 {
     /** @var list<int> */
-    public const array STATUSES = [403, 404, 419, 429, 500, 503];
+    public const array STATUSES = [403, 404, 410, 419, 429, 500, 503];
 
     public function __invoke(ExceptionResponse $response): ?ExceptionResponse
     {

@@ -62,9 +62,15 @@ class AppServiceProvider extends ServiceProvider
      */
     protected function configureStoreRateLimits(): void
     {
-        $visitor = fn (Request $request): string => $request->user('web')?->getAuthIdentifier() !== null
-            ? 'u:'.$request->user('web')->getAuthIdentifier()
-            : 's:'.($request->hasSession() ? $request->session()->getId() : $request->ip());
+        // P09 (audit S14): a client without a valid session cookie gets a new session id on every
+        // request, so it is keyed by its address instead
+        $visitor = fn (Request $request): string => match (true) {
+            $request->user('web')?->getAuthIdentifier() !== null => 'u:'.$request->user('web')->getAuthIdentifier(),
+            // a session that existed before this request (the cookie decrypts to its id): an
+            // invented or stale cookie gets a fresh id and is keyed by address (re-audit R5)
+            $request->hasSession() && $request->cookies->get((string) config('session.cookie')) === $request->session()->getId() => 's:'.$request->session()->getId(),
+            default => 'ip:'.$request->ip(),
+        };
 
         RateLimiter::for('store-lookup', fn (Request $request) => [
             Limit::perMinute(120)->by('lookup:'.$visitor($request)),
@@ -73,6 +79,15 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('store-write', fn (Request $request) => [
             Limit::perMinute(30)->by('write:'.$visitor($request)),
             Limit::perMinute(300)->by('write-ip:'.$request->ip()),
+        ]);
+        // P09 (audit S14): the search results page (a trigram query per visit) and the listing
+        // pages (filters, facets): per visitor, with a per-address ceiling sized for carrier NAT
+        RateLimiter::for('store-search', fn (Request $request) => [
+            Limit::perMinute(60)->by('search:'.$visitor($request)),
+            Limit::perMinute(600)->by('search-ip:'.$request->ip()),
+        ]);
+        RateLimiter::for('store-browse', fn (Request $request) => [
+            Limit::perMinute(600)->by('browse-ip:'.$request->ip()),
         ]);
     }
 

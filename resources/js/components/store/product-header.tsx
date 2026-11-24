@@ -1,11 +1,13 @@
 // Product page header in the spine grid (DESIGN §4): gallery | spine | info.
 // On mobile the spine folds into a 48px band between gallery and info.
+import { BrandName } from '@/components/store/brand-name';
 import { usePage } from '@inertiajs/react';
 import { HeartIcon, MinusIcon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Monogram } from '@/components/brand/logo';
 import { MiddotLabel } from '@/components/brand/middot-label';
 import { PlaceholderBottle } from '@/components/brand/placeholder-bottle';
+import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
 import type { ProductFixture } from '@/lib/store-fixtures';
 import { cn } from '@/lib/utils';
@@ -22,6 +24,7 @@ export function ProductHeader({
     stickyBar?: 'sticky' | 'static';
 }) {
     const t = useT();
+    const format = useFormat();
     const { locale } = usePage().props;
     const firstAvailable =
         product.sizes.find((s) => s.inStock) ?? product.sizes[0];
@@ -40,7 +43,7 @@ export function ProductHeader({
             <div className="grid gap-3 p-4 lg:p-10">
                 <div
                     role="img"
-                    aria-label={`${name} — ${t('store.product.image_n', { n: image + 1 })}`}
+                    aria-label={`${name} — ${t('store.product.image_n', { n: format.number(image + 1) })}`}
                     className="relative aspect-square border-t border-g-line bg-g-tint outline outline-1 -outline-offset-8 outline-g-line/50 lg:aspect-4/5"
                 >
                     <PlaceholderBottle
@@ -61,7 +64,7 @@ export function ProductHeader({
                             key={i}
                             type="button"
                             aria-label={t('store.product.image_n', {
-                                n: i + 1,
+                                n: format.number(i + 1),
                             })}
                             aria-pressed={image === i}
                             onClick={() => setImage(i)}
@@ -97,7 +100,7 @@ export function ProductHeader({
             <div className="grid content-start gap-5 p-4 lg:p-10">
                 <div className="grid gap-2">
                     <p className="label-caps text-sm text-ink-600">
-                        <bdi dir="ltr">{product.brand}</bdi>
+                        <BrandName name={product.brand} />
                     </p>
                     <h1 className="font-display text-3xl leading-tight text-ink-900 lg:text-4xl">
                         {name}

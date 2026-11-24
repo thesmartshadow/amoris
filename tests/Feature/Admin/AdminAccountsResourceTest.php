@@ -2,12 +2,14 @@
 
 use App\Actions\Admins\UpdateAdmin;
 use App\Domain\Auth\AdminPermission;
+use App\Enums\AdminAuditAction;
 use App\Enums\AdminRole;
 use App\Filament\Pages\StaffPermissions;
 use App\Filament\Resources\Admins\Pages\CreateAdmin;
 use App\Filament\Resources\Admins\Pages\EditAdmin;
 use App\Filament\Resources\Admins\Pages\ListAdmins;
 use App\Models\Admin;
+use App\Models\AdminAudit;
 use Database\Seeders\PermissionSeeder;
 use Filament\Actions\DeleteAction;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -137,4 +139,48 @@ test('the profile page opens for any active admin', function () {
     $this->actingAs(staffWith(), 'admin');
 
     $this->get('/admin/profile')->assertOk();
+});
+
+test('P09: the owner requires an authenticator app for one staff account; a manager does not see the switch', function () {
+    $owner = owner();
+    $staff = staffWith();
+    $manager = staffWith(AdminPermission::AdminsManage);
+
+    $this->actingAs($owner, 'admin');
+    Livewire::test(EditAdmin::class, ['record' => $staff->id])
+        ->assertFormFieldIsVisible('mfa_required')
+        ->fillForm(['mfa_required' => true])
+        ->call('save')
+        ->assertHasNoFormErrors();
+    expect($staff->refresh()->mfa_required)->toBeTrue();
+
+    $other = staffWith();
+    $this->actingAs($manager, 'admin');
+    Livewire::test(EditAdmin::class, ['record' => $other->id])
+        ->assertFormFieldIsHidden('mfa_required')
+        ->fillForm(['mfa_required' => true])
+        ->call('save');
+    expect($other->refresh()->mfa_required)->toBeFalse();
+});
+
+test('P09: account changes land in the audit trail without secrets', function () {
+    $owner = owner();
+    $staff = staffWith();
+    $this->actingAs($owner, 'admin');
+
+    Livewire::test(EditAdmin::class, ['record' => $staff->id])
+        ->fillForm(['name' => 'New Name', 'password' => 'An0ther-Str0ng-pass!', 'extra_permissions' => [AdminPermission::CustomersView->value]])
+        ->call('save')
+        ->assertHasNoFormErrors();
+    Livewire::test(EditAdmin::class, ['record' => $staff->id])
+        ->fillForm(['role' => AdminRole::Owner->value])
+        ->call('save');
+
+    $audits = AdminAudit::query()->where('admin_id', $staff->id)->orderBy('id')->get();
+    expect($audits->pluck('action')->all())->toBe([AdminAuditAction::Updated, AdminAuditAction::PermissionsChanged, AdminAuditAction::RoleChanged])
+        ->and($audits[0]->actor_id)->toBe($owner->id)
+        ->and($audits[0]->details['fields'])->toContain('name', 'password')
+        ->and($audits[0]->details['values'])->toBe(['name' => 'New Name'])
+        ->and(json_encode($audits))->not->toContain('An0ther')
+        ->and($audits[2]->details)->toEqual(['from' => 'staff', 'to' => 'owner']);
 });

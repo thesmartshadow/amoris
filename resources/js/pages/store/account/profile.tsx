@@ -150,7 +150,9 @@ export default function Profile({ profile, status }: Props) {
                         )}
                         <Field
                             label={t('store.account.profile.phone')}
-                            hint={t('store.account.address.phone_hint')}
+                            hint={format.text(
+                                t('store.account.address.phone_hint'),
+                            )}
                             error={details.errors.phone}
                         >
                             {(a) => (

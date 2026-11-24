@@ -1,6 +1,7 @@
 // One order (P06), read from its snapshot: lines, totals, where it goes, the status steps and
 // payment. "Cancel order" appears only while the owner's rule (snapshotted at placement) allows
 // it, and asks once before cancelling — it cannot be undone.
+import { BrandName } from '@/components/store/brand-name';
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeftIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -172,7 +173,7 @@ export default function Order({ order, status }: Props) {
                                 className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-s-2 border-b border-sand-300 border-s-g-line py-4 ps-4"
                             >
                                 <span className="label-caps text-xs text-ink-600">
-                                    <bdi dir="ltr">{line.brand}</bdi>
+                                    <BrandName name={line.brand} />
                                 </span>
                                 <span className="row-span-2 self-center text-end price text-base">
                                     {format.price(line.lineTotal)}

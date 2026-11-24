@@ -3,6 +3,7 @@
 // A plain GET page (POST → redirect → GET): a refresh shows it again, never re-orders.
 // Reveal (P08, DESIGN §10 shop surfaces): the band's lines rise 8 px in order, then the details
 // fade in (`shop-in`, --dur-2, 60 ms apart); reduced motion shows the final state at once.
+import { BrandName } from '@/components/store/brand-name';
 import { Link, usePage } from '@inertiajs/react';
 import type { CSSProperties } from 'react';
 import { MiddotLabel } from '@/components/brand/middot-label';
@@ -131,7 +132,7 @@ export default function Done({ order, deliveryNote, status = null }: Props) {
                                     className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-s-2 border-b border-sand-300 border-s-g-line py-3 ps-4"
                                 >
                                     <span className="label-caps text-xs text-ink-600">
-                                        <bdi dir="ltr">{line.brand}</bdi>
+                                        <BrandName name={line.brand} />
                                     </span>
                                     <span className="row-span-2 self-center text-end price">
                                         {format.price(line.lineTotal)}

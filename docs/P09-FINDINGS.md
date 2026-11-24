@@ -206,3 +206,18 @@ Commits on `phase/09-hardening`: fafd66a (audit tooling) · 80f217d (MFA + audit
 | /en/products/tuberose-satin | 97 (97 97 97) | 2.25 s | 0 ms | 0.002 | 100 / 100 / 100 |
 
 LH1 (transient film-frame contrast on /en) did not recur in the final runs; LH2 (one unscored run) did not recur.
+
+**security-auditor re-audit (HEAD 056c60d): no High or Critical left.** S1 fixed; S2–S16 fixed; S17 production parts deferred to P10 (documented in PROGRESS "Later"). DOMAIN §6 invariants 1–10 PASS (8 with the R4 gap, 10 with the R8 residual, both fixed below). `composer audit` clean, `npm audit --omit=dev` 0, full `npm audit` 4 moderate (shadcn dev CLI, unchanged). New findings, all fixed in the commit after ab665f3:
+
+| ID | Sev | Issue | Fix | Evidence |
+|---|---|---|---|---|
+| R1 | Medium | wrong authenticator codes fire no Failed event: not counted, not audited, nobody told (5/min per account = ~48 % over 30 days with a stolen password) | code step counted per account; refused after 10 an hour; every wrong code audited (`mfa_challenge_failed`); owners e-mailed at the 5th; cleared on sign-in | AdminMultiFactorTest "re-audit R1" |
+| R2 | Medium | 4 addresses × 3 wrong passwords lock an admin out for an hour, repeatable | for accounts with an app only the per-address budget applies at the password step (the code is the barrier); IPv6 counted per /64; the reset command also clears a capped account without an app | AdminMultiFactorTest "re-audit R2", AdminLoginThrottleTest |
+| R3 | Medium (cond.) | sitemap cached per Host header (any subdomain passes trustHosts) → Redis growth | sitemap URLs from APP_URL, one cache key per catalog fingerprint; `/sitemap.xml` throttled 30/min; P10: Redis maxmemory + volatile-lru | SeoTest "re-audit R3" |
+| R4 | Low | unmatched-URL 404 under FPM had no Content-Type yet → no CSP | CSP when the type is HTML or not set | SecurityHeadersTest "re-audit R4"; curl `/no-such-page` |
+| R5 | Low | an invented session cookie bought a fresh per-visitor budget | per-visitor key only when the cookie decrypts to the current session id; else the address | AuthSecurityTest "re-audit R5" |
+| R6 | Low | the last recovery code used was not audited | audited (`left: 0`) | AdminMultiFactorTest "re-audit R6" |
+| R7 | Low | enrolment and new recovery codes not reported; reset kept the password by default | owners e-mailed on set-up and regeneration; the reset command asks for a new password unless `--keep-password` (owner guide updated) | AdminMultiFactorTest |
+| R8 | Low | redaction only on single/daily; production log defaults | tap on stderr/syslog/errorlog too; P10 env: LOG_STACK=daily, LOG_LEVEL=warning, LOG_DAILY_DAYS | ProductionConfigTest |
+| R9 | Low | 410 for draft (never public) brands/categories lets drafts be probed | 410 only when it had a published product; else 404 | SeoTest, CatalogListingTest |
+| R10 | Info | (a) back() trusted the Referer; (b) tempnam file left per upload; (c) upgrade-insecure-requests without HTTPS; (d) admin needs unsafe-eval (no raw-HTML sinks); (e) IPv6/proxy keying | (a) refused forms go back only to this site; (b) removed; (c) only over HTTPS; (d) noted; (e) /64 + TRUSTED_PROXIES (P10) | AuthSecurityTest "re-audit R10" |

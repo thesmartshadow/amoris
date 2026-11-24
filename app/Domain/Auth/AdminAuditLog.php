@@ -16,11 +16,16 @@ use Illuminate\Support\Facades\Notification;
  */
 final class AdminAuditLog
 {
-    /** Changes that weaken an account's sign-in: every active owner gets an e-mail (audit S12). */
+    /**
+     * Changes to an account's sign-in protection: every active owner gets an e-mail (audit S12,
+     * re-audit R6/R7: also a new app or new recovery codes, so a stranger's enrolment is seen).
+     */
     private const array NOTIFY_OWNERS = [
+        AdminAuditAction::MfaEnabled,
         AdminAuditAction::MfaDisabled,
         AdminAuditAction::MfaReset,
         AdminAuditAction::MfaRecoveryCodeUsed,
+        AdminAuditAction::MfaRecoveryCodesRegenerated,
     ];
 
     /**
@@ -38,10 +43,15 @@ final class AdminAuditLog
         ])->save();
 
         if ($admin !== null && in_array($action, self::NOTIFY_OWNERS, true)) {
-            $owners = Admin::query()->where('role', AdminRole::Owner)->where('is_active', true)->get();
-            Notification::send($owners, (new AdminSecurityNotice($action, $admin->email))->locale(config('app.admin_locale', 'ar')));
+            $this->notifyOwners($action, $admin);
         }
 
         return $audit;
+    }
+
+    public function notifyOwners(AdminAuditAction $action, Admin $admin): void
+    {
+        $owners = Admin::query()->where('role', AdminRole::Owner)->where('is_active', true)->get();
+        Notification::send($owners, (new AdminSecurityNotice($action, $admin->email))->locale(config('app.admin_locale', 'ar')));
     }
 }

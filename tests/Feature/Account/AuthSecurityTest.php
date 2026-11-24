@@ -230,3 +230,21 @@ test('P09: one address is refused for an account after its own budget, cannot lo
     event(new PasswordReset($user));
     expect($limit->tooMany('web', 'victim@example.com', '198.51.100.99'))->toBeFalse();
 });
+
+test('re-audit R5: an invented session cookie does not buy a fresh per-visitor budget', function () {
+    foreach (range(1, 60) as $i) {
+        $this->withUnencryptedCookie(config('session.cookie'), "junk{$i}")->get('/ar/search?q=oud')->assertOk();
+    }
+
+    $this->withUnencryptedCookie(config('session.cookie'), 'junk61')->get('/ar/search?q=oud')->assertTooManyRequests();
+});
+
+test('re-audit R10: a refused form goes back only to this site, never to a foreign Referer', function () {
+    foreach (range(1, 3) as $i) {
+        $this->post('/ar/register', ['name' => 'x', 'email' => "r{$i}", 'password' => 'short']);
+    }
+
+    $this->withHeaders(['X-Inertia' => 'true', 'Referer' => 'https://evil.example/phish'])
+        ->post('/ar/register', ['name' => 'x', 'email' => 'r4', 'password' => 'short'])
+        ->assertRedirect('/ar');
+});

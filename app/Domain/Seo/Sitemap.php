@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
  * product on sale (sold-out ones too: their page stays up and says so). Listing pages without
  * filters or sort only (filtered views are noindex). Policies only in the languages they are
  * written in. Cached under a fingerprint of the catalog and settings, so a save shows up at once.
+ * URLs use APP_URL (one cached copy whatever Host header a request carries).
  */
 final class Sitemap
 {
@@ -80,13 +81,16 @@ final class Sitemap
     private function build(): string
     {
         $default = $this->display->default_locale->value;
+        // the configured address, never the request's Host header (re-audit R3: a per-host copy
+        // in the cache for every invented subdomain)
+        $base = rtrim((string) config('app.url'), '/');
         $out = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'];
 
         foreach ($this->entries() as $entry) {
             /** @var array<string, string> $urls */
             $urls = [];
             foreach ($entry['locales'] as $locale) {
-                $urls[$locale] = url(rtrim($locale.'/'.$entry['path'], '/'));
+                $urls[$locale] = $base.'/'.rtrim($locale.'/'.$entry['path'], '/');
             }
             $urls['x-default'] = $urls[$default] ?? $urls[$entry['locales'][0]];
 
@@ -107,7 +111,7 @@ final class Sitemap
 
     private function fingerprint(): string
     {
-        $parts = [url('/'), $this->display->default_locale->value];
+        $parts = [(string) config('app.url'), $this->display->default_locale->value];
         foreach (['products', 'brands', 'categories', 'product_variants'] as $table) {
             $row = DB::table($table)->selectRaw('count(*) as c, max(updated_at) as m')->first();
             $parts[] = $table.':'.($row->c ?? 0).':'.($row->m ?? '');

@@ -8,6 +8,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -49,6 +50,15 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // back to the form's own page — only on this site (re-audit R10: back() trusts the Referer)
+        $backHere = function (Request $request): RedirectResponse {
+            $previous = url()->previous();
+
+            return parse_url($previous, PHP_URL_HOST) === $request->getHost()
+                ? redirect()->to($previous)
+                : redirect()->to('/'.($request->segment(1) === 'en' ? 'en' : 'ar'));
+        };
+
         // the field a storefront form shows a refusal on: the email on auth forms, the cart line's
         // own error on add-to-cart, the checkout's own key, else the first submitted field
         $formField = fn (Request $request, string $fallback): string => match (true) {
@@ -61,25 +71,25 @@ return Application::configure(basePath: dirname(__DIR__))
         // A rate-limited storefront form (sign in, register, reset, account edits) stays on the
         // page: the limit is said next to the field, in the page's language, instead of the
         // 429 page replacing what was typed. Page loads and the admin keep the 429 response.
-        $exceptions->render(function (ThrottleRequestsException $e, Request $request) use ($formField) {
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) use ($formField, $backHere) {
             if (! $request->header('X-Inertia') || $request->isMethodSafe() || $request->is('admin', 'admin/*', 'livewire*')) {
                 return null;
             }
 
-            return back()->withErrors([$formField($request, 'throttle') => __('auth.throttle', ['seconds' => (int) ($e->getHeaders()['Retry-After'] ?? 60)])]);
+            return $backHere($request)->withErrors([$formField($request, 'throttle') => __('auth.throttle', ['seconds' => (int) ($e->getHeaders()['Retry-After'] ?? 60)])]);
         });
 
         // P09 (a11y A7): an expired storefront form (CSRF token too old, e.g. a phone left open
         // overnight) stays on its page with "refresh and try again" next to the first field,
         // instead of Laravel's English "Page Expired" in a modal. Nothing is processed.
         // (Laravel turns TokenMismatchException into a 419 HttpException before the callbacks)
-        $exceptions->render(function (HttpException $e, Request $request) use ($formField) {
+        $exceptions->render(function (HttpException $e, Request $request) use ($formField, $backHere) {
             if ($e->getStatusCode() !== 419 || ! $e->getPrevious() instanceof TokenMismatchException
                 || ! $request->header('X-Inertia') || $request->isMethodSafe() || $request->is('admin', 'admin/*', 'livewire*')) {
                 return null;
             }
 
-            return back()->withErrors([$formField($request, 'session') => __('store.error.419.body', [], $request->segment(1) === 'en' ? 'en' : 'ar')]);
+            return $backHere($request)->withErrors([$formField($request, 'session') => __('store.error.419.body', [], $request->segment(1) === 'en' ? 'en' : 'ar')]);
         });
 
         $exceptions->shouldRenderJsonWhen(

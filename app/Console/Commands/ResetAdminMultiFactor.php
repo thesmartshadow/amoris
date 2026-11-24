@@ -16,10 +16,11 @@ use Illuminate\Validation\Rules\Password;
 /**
  * P09, last resort: an owner who lost both the authenticator phone and every recovery code. Run on
  * the server only (shell access is the proof of identity); removes the account's app and codes,
- * drops its "remember me" token and writes `mfa_reset` to the audit trail. The
+ * drops its "remember me" token, sets a new password unless --keep-password (which also ends its
+ * other sessions) and writes `mfa_reset` to the audit trail. The
  * account must enrol a new app at its next sign-in (owners, staff with the requirement on).
  */
-#[Signature('amoris:admin-mfa-reset {email : The admin account\'s email} {--new-password : Also set a new password (asked here, hidden); signs the account out everywhere} {--force : Do not ask for confirmation}')]
+#[Signature('amoris:admin-mfa-reset {email : The admin account\'s email} {--keep-password : Keep the current password (default: set a new one, asked here, hidden, which signs the account out everywhere)} {--force : Do not ask for confirmation}')]
 #[Description('Remove the authenticator app and recovery codes of one admin account (lost phone and codes)')]
 class ResetAdminMultiFactor extends Command
 {
@@ -35,7 +36,9 @@ class ResetAdminMultiFactor extends Command
         }
 
         if (! $admin->hasMultiFactor()) {
-            $this->info('This account has no authenticator app; nothing to reset.');
+            // still useful: an account kept out by strangers' wrong passwords is let in again
+            app(AccountSignInLimit::class)->clear('admin', $admin->email);
+            $this->info('This account has no authenticator app; its sign-in limit was cleared.');
 
             return self::SUCCESS;
         }
@@ -46,7 +49,9 @@ class ResetAdminMultiFactor extends Command
 
         $password = null;
 
-        if ($this->option('new-password')) {
+        // re-audit R7: a new password by default — whoever holds the old one must not be the next
+        // to enrol an app; --keep-password only when the password is certainly still private
+        if (! $this->option('keep-password')) {
             $password = (string) $this->secret('New password for this account');
             $validator = Validator::make(['password' => $password], ['password' => ['required', Password::defaults()]]);
 

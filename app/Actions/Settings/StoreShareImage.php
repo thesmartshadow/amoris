@@ -19,7 +19,8 @@ final class StoreShareImage
     public function __invoke(TemporaryUploadedFile $file): string
     {
         $path = 'seo/'.Str::uuid()->toString().'.jpg';
-        $target = tempnam(sys_get_temp_dir(), 'og').'.jpg';
+        $scratch = (string) tempnam(sys_get_temp_dir(), 'og');
+        $target = $scratch.'.jpg';
 
         try {
             Image::load($file->getRealPath())
@@ -31,6 +32,7 @@ final class StoreShareImage
             Storage::disk('public')->put($path, (string) file_get_contents($target), 'public');
         } finally {
             @unlink($target);
+            @unlink($scratch);
         }
 
         return $path;

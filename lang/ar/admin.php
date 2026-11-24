@@ -104,6 +104,7 @@ return [
             'mfa_recovery_codes_regenerated' => 'رموز استرداد جديدة',
             'mfa_recovery_code_used' => 'دخول برمز استرداد',
             'mfa_reset' => 'إعادة ضبط المصادقة من الخادم',
+            'mfa_challenge_failed' => 'رمز مصادقة خاطئ',
             'profile_updated' => 'تعديل الملف الشخصي',
             'signed_in' => 'تسجيل دخول',
             'sign_in_failed' => 'كلمة مرور خاطئة',

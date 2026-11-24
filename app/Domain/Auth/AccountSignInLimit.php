@@ -29,10 +29,46 @@ final class AccountSignInLimit
     /** Failures one address adds to the account-wide count. */
     public const int PER_ADDRESS_COUNTED = 3;
 
-    public function tooMany(string $guard, string $email, ?string $address = null): bool
+    /**
+     * Wrong authenticator codes per admin account and hour before the code step is refused
+     * (re-audit R1: the code step never fires Failed); owners are e-mailed at MFA_NOTIFY_AT.
+     */
+    public const int MFA_MAX = 10;
+
+    public const int MFA_NOTIFY_AT = 5;
+
+    /**
+     * `$accountWide` false: only the per-address budget applies (re-audit R2: for an admin with an
+     * authenticator app the code is the barrier, so strangers cannot lock the owner out by
+     * spending the account-wide budget on wrong passwords).
+     */
+    public function tooMany(string $guard, string $email, ?string $address = null, bool $accountWide = true): bool
     {
-        return RateLimiter::tooManyAttempts($this->key($guard, $email), self::MAX[$guard] ?? 10)
+        return ($accountWide && RateLimiter::tooManyAttempts($this->key($guard, $email), self::MAX[$guard] ?? 10))
             || ($address !== null && RateLimiter::tooManyAttempts($this->addressKey($guard, $email, $address), self::PER_ADDRESS_MAX[$guard] ?? 5));
+    }
+
+    /** A wrong code (or recovery code) at the authenticator step; returns the failures this hour. */
+    public function codeFailed(int $adminId): int
+    {
+        RateLimiter::hit($this->codeKey($adminId), 3600);
+
+        return RateLimiter::attempts($this->codeKey($adminId));
+    }
+
+    public function tooManyCodes(int $adminId): bool
+    {
+        return RateLimiter::tooManyAttempts($this->codeKey($adminId), self::MFA_MAX);
+    }
+
+    public function codesAvailableIn(int $adminId): int
+    {
+        return max(1, RateLimiter::availableIn($this->codeKey($adminId)));
+    }
+
+    public function clearCodes(int $adminId): void
+    {
+        RateLimiter::clear($this->codeKey($adminId));
     }
 
     public function availableIn(string $guard, string $email, ?string $address = null): int
@@ -71,6 +107,23 @@ final class AccountSignInLimit
 
     private function addressKey(string $guard, string $email, string $address): string
     {
-        return $this->key($guard, $email).':'.sha1($address);
+        return $this->key($guard, $email).':'.sha1(self::network($address));
+    }
+
+    private function codeKey(int $adminId): string
+    {
+        return 'signin-code:admin:'.$adminId;
+    }
+
+    /** IPv6 clients usually hold a whole /64: one budget per /64, not per address (re-audit R2). */
+    public static function network(string $address): string
+    {
+        if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) === false) {
+            return $address;
+        }
+
+        $packed = inet_pton($address);
+
+        return $packed === false ? $address : bin2hex(substr($packed, 0, 8)).'::/64';
     }
 }

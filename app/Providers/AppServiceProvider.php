@@ -62,11 +62,13 @@ class AppServiceProvider extends ServiceProvider
      */
     protected function configureStoreRateLimits(): void
     {
-        // P09 (audit S14): a client without a session cookie gets a new session id on every
+        // P09 (audit S14): a client without a valid session cookie gets a new session id on every
         // request, so it is keyed by its address instead
         $visitor = fn (Request $request): string => match (true) {
             $request->user('web')?->getAuthIdentifier() !== null => 'u:'.$request->user('web')->getAuthIdentifier(),
-            $request->hasSession() && $request->cookies->has((string) config('session.cookie')) => 's:'.$request->session()->getId(),
+            // a session that existed before this request (the cookie decrypts to its id): an
+            // invented or stale cookie gets a fresh id and is keyed by address (re-audit R5)
+            $request->hasSession() && $request->cookies->get((string) config('session.cookie')) === $request->session()->getId() => 's:'.$request->session()->getId(),
             default => 'ip:'.$request->ip(),
         };
 

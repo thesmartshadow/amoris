@@ -42,7 +42,9 @@ final class SecurityHeaders
             $headers->set('Strict-Transport-Security', 'max-age='.config('amoris.security.hsts_max_age').'; includeSubDomains');
         }
 
-        if ($csp && str_contains((string) $headers->get('Content-Type'), 'text/html')) {
+        // HTML or no type yet (PHP adds text/html later: the unmatched-URL 404, re-audit R4)
+        $type = $headers->get('Content-Type');
+        if ($csp && ($type === null || str_contains($type, 'text/html'))) {
             $name = config('amoris.security.csp_report_only') ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy';
             $headers->set($name, $this->policy($request, (string) Vite::cspNonce()));
         }
@@ -75,7 +77,7 @@ final class SecurityHeaders
         $policy = implode('; ', array_map(fn (string $name, string $value): string => "{$name} {$value}", array_keys($directives), $directives));
 
         // only meaningful (and only honoured) on an enforced policy over HTTPS
-        if (app()->isProduction() && ! config('amoris.security.csp_report_only')) {
+        if (app()->isProduction() && $request->isSecure() && ! config('amoris.security.csp_report_only')) {
             $policy .= '; upgrade-insecure-requests';
         }
 

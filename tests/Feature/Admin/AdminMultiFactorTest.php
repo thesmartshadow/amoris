@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Admins\SetAdminMfaRequirement;
+use App\Domain\Auth\AccountSignInLimit;
 use App\Enums\AdminAuditAction;
 use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Auth\Login;
@@ -152,14 +153,14 @@ test('the server command resets a lost authenticator and logs it', function () {
     $owner = Admin::factory()->owner()->create(['email' => 'boss@amoris.test']);
     $owner->saveAppAuthenticationRecoveryCodes([Hash::make('x')]);
 
-    $this->artisan('amoris:admin-mfa-reset', ['email' => 'BOSS@amoris.test', '--force' => true])->assertSuccessful();
+    $this->artisan('amoris:admin-mfa-reset', ['email' => 'BOSS@amoris.test', '--keep-password' => true, '--force' => true])->assertSuccessful();
 
     $owner->refresh();
     expect($owner->hasMultiFactor())->toBeFalse()
         ->and($owner->app_authentication_recovery_codes)->toBeNull()
         ->and(AdminAudit::query()->where('admin_id', $owner->id)->where('action', AdminAuditAction::MfaReset)->whereNull('actor_id')->exists())->toBeTrue();
 
-    $this->artisan('amoris:admin-mfa-reset', ['email' => 'nobody@amoris.test', '--force' => true])->assertFailed();
+    $this->artisan('amoris:admin-mfa-reset', ['email' => 'nobody@amoris.test', '--keep-password' => true, '--force' => true])->assertFailed();
 });
 
 test('the account change log is for owners only', function () {
@@ -172,7 +173,7 @@ test('the account change log is for owners only', function () {
     $this->actingAs($manager, 'admin')->get('/admin/admins/audit')->assertForbidden();
 });
 
-test('owners get an e-mail when an account loses its authenticator protection, not when one is set up', function () {
+test('owners get an e-mail when an account\'s authenticator protection changes (set up, removed)', function () {
     Notification::fake();
     $owner = Admin::factory()->owner()->create();
     $inactiveOwner = Admin::factory()->owner()->inactive()->create();
@@ -180,23 +181,24 @@ test('owners get an e-mail when an account loses its authenticator protection, n
     $this->actingAs($staff, 'admin');
 
     $app = AppAuthentication::make();
+    // re-audit R7: a new app is reported too (a stranger with the password could enrol first)
     $app->saveSecret($staff, AdminFactory::MFA_SECRET);
-    Notification::assertNothingSent();
+    Notification::assertSentTo($owner, AdminSecurityNotice::class, fn (AdminSecurityNotice $notice): bool => $notice->action === AdminAuditAction::MfaEnabled);
 
     $app->saveSecret($staff, null);
     Notification::assertSentTo($owner, AdminSecurityNotice::class, fn (AdminSecurityNotice $notice): bool => $notice->action === AdminAuditAction::MfaDisabled && $notice->accountEmail === $staff->email);
     Notification::assertNotSentTo($inactiveOwner, AdminSecurityNotice::class);
 });
 
-test('the reset command can also set a new password', function () {
+test('the reset command sets a new password by default (re-audit R7)', function () {
     $owner = Admin::factory()->owner()->create(['email' => 'boss2@amoris.test']);
 
-    $this->artisan('amoris:admin-mfa-reset', ['email' => 'boss2@amoris.test', '--new-password' => true, '--force' => true])
+    $this->artisan('amoris:admin-mfa-reset', ['email' => 'boss2@amoris.test', '--force' => true])
         ->expectsQuestion('New password for this account', 'short')
         ->assertFailed();
     expect($owner->refresh()->hasMultiFactor())->toBeTrue();
 
-    $this->artisan('amoris:admin-mfa-reset', ['email' => 'boss2@amoris.test', '--new-password' => true, '--force' => true])
+    $this->artisan('amoris:admin-mfa-reset', ['email' => 'boss2@amoris.test', '--force' => true])
         ->expectsQuestion('New password for this account', 'A-Much-Longer-Pass-2026!')
         ->assertSuccessful();
     expect(Hash::check('A-Much-Longer-Pass-2026!', $owner->refresh()->password))->toBeTrue()
@@ -231,4 +233,63 @@ test('admin sign-ins, wrong passwords and own-profile changes are in the account
         [AdminAuditAction::SignedIn, $owner->id],
         [AdminAuditAction::ProfileUpdated, $owner->id],
     ]);
+});
+
+test('re-audit R1: wrong authenticator codes are counted, audited, refused after 10 an hour, owners e-mailed at 5', function () {
+    Notification::fake();
+    $owner = Admin::factory()->owner()->create();
+    $staff = Admin::factory()->withMultiFactor()->create();
+    $limit = app(AccountSignInLimit::class);
+
+    $challenge = fn () => Livewire::test(Login::class)
+        ->fillForm(['email' => $staff->email, 'password' => 'password'])
+        ->call('authenticate');
+
+    // (each sign-in here is two calls; Filament allows 5 a minute per address, so the counter is
+    // also advanced directly)
+    // a wrong code through the panel: counted and audited, no e-mail yet
+    $challenge()->fillForm(['app' => ['code' => '000000']], 'multiFactorChallengeForm')->call('authenticate')->assertHasFormErrors();
+    expect(AdminAudit::query()->where('admin_id', $staff->id)->where('action', AdminAuditAction::MfaChallengeFailed)->count())->toBe(1);
+    Notification::assertNotSentTo($owner, AdminSecurityNotice::class);
+
+    // the 5th failure e-mails the owners
+    foreach (range(2, 4) as $i) {
+        $limit->codeFailed($staff->id);
+    }
+    $challenge()->fillForm(['app' => ['code' => '222222']], 'multiFactorChallengeForm')->call('authenticate')->assertHasFormErrors();
+    Notification::assertSentTo($owner, AdminSecurityNotice::class, fn (AdminSecurityNotice $n): bool => $n->action === AdminAuditAction::MfaChallengeFailed);
+
+    // after 10 the code step is refused, even with the right code
+    foreach (range(6, 10) as $i) {
+        $limit->codeFailed($staff->id);
+    }
+    $challenge()->fillForm(['app' => ['code' => totp()]], 'multiFactorChallengeForm')->call('authenticate')->assertNotified();
+    $this->assertGuest('admin');
+});
+
+test('re-audit R2: an admin with an authenticator app is not locked out at the password step by strangers', function () {
+    $owner = Admin::factory()->owner()->create();
+    $limit = app(AccountSignInLimit::class);
+    foreach (range(1, 12) as $i) {
+        $limit->hit('admin', $owner->email);
+    }
+
+    // the account-wide budget is spent, yet the password step passes to the code step
+    $login = Livewire::test(Login::class)->fillForm(['email' => $owner->email, 'password' => 'password'])->call('authenticate');
+    expect($login->get('userUndertakingMultiFactorAuthentication'))->not->toBeNull();
+
+    // IPv6: one budget per /64
+    expect(AccountSignInLimit::network('2001:db8:1:2:aaaa::1'))->toBe(AccountSignInLimit::network('2001:db8:1:2:bbbb::9'))
+        ->not->toBe(AccountSignInLimit::network('2001:db8:1:3::1'))
+        ->and(AccountSignInLimit::network('203.0.113.5'))->toBe('203.0.113.5');
+});
+
+test('re-audit R6: using the last recovery code is audited too', function () {
+    $owner = Admin::factory()->owner()->create();
+    $owner->saveAppAuthenticationRecoveryCodes([Hash::make('only-one')]);
+    AdminAudit::query()->delete();
+
+    $owner->saveAppAuthenticationRecoveryCodes([]);
+
+    expect(AdminAudit::query()->where('admin_id', $owner->id)->value('action'))->toBe(AdminAuditAction::MfaRecoveryCodeUsed);
 });

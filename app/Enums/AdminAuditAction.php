@@ -19,6 +19,7 @@ enum AdminAuditAction: string implements HasLabel
     case MfaRecoveryCodesRegenerated = 'mfa_recovery_codes_regenerated';
     case MfaRecoveryCodeUsed = 'mfa_recovery_code_used';
     case MfaReset = 'mfa_reset';
+    case MfaChallengeFailed = 'mfa_challenge_failed';
     case ProfileUpdated = 'profile_updated';
     case SignedIn = 'signed_in';
     case SignInFailed = 'sign_in_failed';

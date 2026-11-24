@@ -114,3 +114,14 @@ test('unused Filament export/import downloads answer 404, not a 500', function (
 test('Inertia devtools (it records page props) are off unless explicitly enabled', function () {
     expect(config('inertia.devtools.enabled'))->toBeFalse();
 });
+
+test('re-audit R4: a response without a Content-Type yet (unmatched-URL 404 under FPM) still gets the CSP', function () {
+    $response = (new SecurityHeaders)->handle(Request::create('http://amoris.test/nope'), function () {
+        $r = response('<p>x</p>', 404);
+        $r->headers->remove('Content-Type');
+
+        return $r;
+    });
+
+    expect($response->headers->get('Content-Security-Policy'))->toContain("'strict-dynamic'");
+});

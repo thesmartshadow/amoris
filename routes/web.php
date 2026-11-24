@@ -32,7 +32,7 @@ use Inertia\Middleware\EncryptHistory;
 Route::get('/', RedirectToDefaultLocale::class)->name('home');
 
 // P09 SEO
-Route::get('sitemap.xml', ShowSitemap::class)->name('seo.sitemap');
+Route::get('sitemap.xml', ShowSitemap::class)->middleware('throttle:30,1')->name('seo.sitemap');
 Route::get('robots.txt', ShowRobots::class)->name('seo.robots');
 
 // P09 (audit S8): Filament registers download routes for exports/imports, which this store does not

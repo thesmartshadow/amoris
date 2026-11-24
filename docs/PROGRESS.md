@@ -248,6 +248,7 @@
 - 2026-11-22 — P09 PII: log files pass through RedactPersonalData (emails, Iraqi phones incl. Arabic-Indic, Postgres DETAIL keys); pgsql masks query bindings in exceptions; customer/order mails ShouldBeEncrypted on the queue; failed jobs pruned after 7 days; signed-in pages use Inertia history encryption (cleared at logout; on plain-http LAN tests Inertia only warns) — Claude
 - 2026-11-22 — P09 SEO: /sitemap.xml + /robots.txt from Laravel (public/robots.txt removed; nginx forwards robots.txt; SEO_INDEXABLE=false on staging); hreflang x-default = the same page in the owner's default language (was the home root); OG/Twitter on every indexable page with the owner's share image (re-encoded 1200×630 JPEG on upload) else /og-default.png; Store + WebSite JSON-LD on the home from the store settings; product `og` JPEG conversion; X-Robots-Tag on private pages; 410 Gone for published items taken off sale (unknown or never-published = 404). The owner's "default title" is the share-title fallback (its help text: for pages without their own title), not the home title — Claude
 - 2026-11-22 — P09 a11y: header cart label «السلة: N» (axe drops a parenthesised count); cart controls aria-disabled while busy; focus after removal; static bilingual error views; 419 on an Inertia form → back with the message; Arabic system font fallbacks (fallback only, DESIGN fonts unchanged) — Claude
+- 2026-11-24 — P09 re-audit fixes: wrong authenticator codes counted per account (refused after 10/h, audited, owners e-mailed at 5); admins with an app are not capped account-wide at the password step (the code is the barrier) — IPv6 per /64; owners e-mailed on MFA set-up and new codes too; `amoris:admin-mfa-reset` sets a new password by default (`--keep-password`); sitemap from APP_URL (one cache key); 410 only for brands/categories that were public once — Claude
 - 2026-11-22 — P09 kept on purpose (justified in P09-FINDINGS): starter-kit appearance residue (dark OS: axe contrast 0 on 8 pages; Option B remove), Orders nav badge count, the 4 moderate npm advisories under the shadcn devDependency CLI — Claude
 
 ## P01c budget results (2026-11-04, prod build + SSR, Chrome 4× CPU, no network throttle)
@@ -343,6 +344,20 @@ Owner (`admins.role = owner`) holds every permission, inside the policies: struc
 - House bottle details: men's print colour (white/silver vs gold), exact dimensions (LOGO-QUESTIONS #17–18).
 
 - **AMORIS notes per scent (P01d, new):** the night lab shows top / heart / base notes for the two house bottles — the values are **lab placeholders** (no data sheet). Which notes does each AMORIS scent have?
+
+## P09 — gate summary
+Audit first (docs/P09-FINDINGS.md: security-auditor, rtl-a11y-auditor, axe, Lighthouse, SEO review, PROGRESS Later items), then fixes without a stop (Ali's P09 message). Owner MFA guide (Arabic): docs/owner/mfa-ar.md.
+
+| Gate (PLAN P09 DoD) | Result |
+|---|---|
+| Lighthouse mobile ≥ 90 / 100 / 100 (perf / a11y / SEO) on home, listing, product | **92–97 / 100 / 100** on /ar, /en, /ar/products, /ar/collections/men, product AR + EN (×3, all runs; best practices 100) |
+| axe zero serious | **0 findings at any level**: 21 public + 8 signed-in pages × ar/en × 390/1440 + full-motion home (tests/e2e/a11y.spec.ts) |
+| security-auditor zero High/Critical | first pass: 1 High (S1 no MFA) → fixed; **re-audit: 0 High/Critical**; its 3 Medium + 6 Low (R1–R9) fixed after it |
+| CSP works in the production build | tests/e2e/csp.spec.ts: 0 violations, 3D ready on /ar + men, View Transition, search suggestions, admin (MFA, Livewire round trip) |
+| composer audit / npm audit | no advisories / 0 runtime (`--omit=dev`); 4 moderate in the shadcn dev CLI (justified) |
+| Pest / PHPStan / Pint / lint / types / build+SSR | 787 ✓ / ok / ok / ok / ok / ok (one run of the full suite showed 3 failures that did not reproduce in the next 3 runs) |
+| Playwright | 39 ✓ (6 workers; chromium + settings projects) |
+| CI | phase branch green (056c60d, 14 m 27 s); CI_LATEST |
 
 ## P08 — gate summary
 Owner decision (2026-11-22): P08 closed without a phone rerun. Phone targets (interaction ≥ 56 fps in all 3 runs, 0 long tasks during interaction, no thermal drift, 3D ready ≤ 2.5 s) **verified by owner hands-on; telemetry not received this run** (0 phone samples; the route accepts a valid sample — checked; nginx keeps no access log, so the cause is unknown). The phone was measured at p04-live-tiers; P08 only made the scene lighter (picture unchanged: L3 pixel-identical). Checkout on the owner's phone: no keyboard jump, submit always visible.
@@ -477,6 +492,14 @@ See docs/design/P01D-GATE.md: videos, strips, chrome://gpu, budgets per tier, sc
 - Local data (P08): the screen script registers `p08-*@demo.amoris.test` customers with orders; demo stock of `tuberose-satin` 50/100 ml was reset to 40 through the ledger (AdminAdjust, note "local e2e restock (P08)") — delete/reset before any real data import (P10 checklist).
 - P10 (owner, P08): final real-network phone measurement on the production server over HTTPS (×3 telemetry: fps per scene, long tasks, 3D ready, start-up steps) — replaces the P08 run whose telemetry was not received.
 - P10 (owner, P08): nginx has no access log locally — production needs access + error logs with rotation, and no PII in query strings.
+
+- P10 (from P09): production `.env`: LOG_STACK=daily, LOG_LEVEL=warning, LOG_DAILY_DAYS=14; Redis `maxmemory` + `volatile-lru` (sessions and queues share it); APP_ENV=production, APP_DEBUG=false, APP_URL=https://<domain> (trustHosts uses it), TRUSTED_PROXIES (proxy/CDN), BACKUP_ARCHIVE_PASSWORD, SEO_INDEXABLE=true (false on any staging copy), CSP_REPORT_ONLY=false; Secure cookies and HSTS follow automatically.
+- P10 (from P09 S17): production image from php.ini-production (display_errors off); off-host encrypted backups (no .env inside); nginx access log without query strings (the reset link carries a token); `server_tokens off` kept.
+- P10 (from P09): **the owner signs in first on the production server and enrols the authenticator app** (whoever holds the password first would otherwise enrol), then saves the recovery codes (docs/owner/mfa-ar.md §8); demo owner/customers deleted before the real import.
+- P10 (from P09): after the product import: `php artisan amoris:search-reindex` and `php artisan media-library:regenerate --only=og` (link-preview JPEGs); check one product link in WhatsApp.
+- P10 (from P09): if product images move to a CDN host, add it to the CSP `img-src` (App\Http\Middleware\SecurityHeaders).
+- P10 (from P09 L12/L13): real-network phone measurement includes the menu/filter sheet taps (INP).
+- Host (Ali): the dev machine's Node.js 24.21.0 was flagged by the Bash hook (upgrade to ≥ 24.22.1); the project's Node runs in Docker (24.22.2), the host Node only runs Lighthouse / Chrome DevTools MCP.
 
 ## Deviations from spec (must be approved)
 - ~~P06 — security audit L1 (registration says an email is taken)~~ — **Ali 2026-11-18:** one generic answer; done in P07 step 0 (see Decisions log).

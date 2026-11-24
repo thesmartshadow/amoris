@@ -80,6 +80,9 @@ class Admin extends Authenticatable implements FilamentUser, HasAppAuthenticatio
         return filled($this->app_authentication_secret);
     }
 
+    /** Set when an app was enrolled in this request: its first recovery codes are part of the set-up. */
+    private bool $enrollingMultiFactor = false;
+
     /** Filament's set-up / disable actions land here: the change is written to the audit trail. */
     public function saveAppAuthenticationSecret(#[SensitiveParameter] ?string $secret): void
     {
@@ -87,12 +90,14 @@ class Admin extends Authenticatable implements FilamentUser, HasAppAuthenticatio
         $this->storeAppAuthenticationSecret($secret);
 
         if ($had !== filled($secret)) {
+            $this->enrollingMultiFactor = ! $had;
             $this->audit($had ? AdminAuditAction::MfaDisabled : AdminAuditAction::MfaEnabled);
         }
     }
 
     /**
-     * New codes (set-up, regenerate) or one code fewer (a recovery code was used to sign in).
+     * New codes (set-up, regenerate) or one code fewer (a recovery code was used to sign in —
+     * also the last one, which leaves none: re-audit R6).
      *
      * @param  ?array<string>  $codes
      */
@@ -101,16 +106,18 @@ class Admin extends Authenticatable implements FilamentUser, HasAppAuthenticatio
         $before = $this->app_authentication_recovery_codes ?? [];
         $this->storeAppAuthenticationRecoveryCodes($codes);
 
-        if ($codes === null || $codes === []) {
+        if ($codes === null) {
             return;
         }
 
-        $used = count($codes) === count($before) - 1 && array_diff($codes, $before) === [];
+        $used = $before !== [] && count($codes) === count($before) - 1 && array_diff($codes, $before) === [];
+        $setUp = $this->enrollingMultiFactor;
+        $this->enrollingMultiFactor = false;
 
-        // the first codes come with set-up (audited there); later ones are a regeneration
         if ($used) {
             $this->audit(AdminAuditAction::MfaRecoveryCodeUsed, ['left' => count($codes)]);
-        } elseif ($before !== []) {
+        } elseif ($codes !== [] && ! $setUp && ($before !== [] || $this->hasMultiFactor())) {
+            // new codes for an app already in use (also after every old code was used)
             $this->audit(AdminAuditAction::MfaRecoveryCodesRegenerated);
         }
     }

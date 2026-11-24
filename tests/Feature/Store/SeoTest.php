@@ -104,11 +104,20 @@ test('product JSON-LD offers carry the sku, the condition and the store as selle
 });
 
 test('a withdrawn brand or category is Gone; an unknown one is Not Found', function () {
-    Brand::factory()->inactive()->create(['slug' => 'old-house']);
-    Category::factory()->create(['slug' => 'old-cat', 'is_active' => false]);
+    // once public (a published product), then withdrawn → 410; a draft that never was → 404 (re-audit R9)
+    $old = Brand::factory()->create(['slug' => 'old-house']);
+    $product = perfume(['slug' => 'old-house-oud'], brand: $old);
+    $old->forceFill(['is_active' => false])->save();
+    $category = Category::factory()->create(['slug' => 'old-cat', 'is_active' => true]);
+    $category->products()->attach($product);
+    $category->forceFill(['is_active' => false])->save();
+    Brand::factory()->inactive()->create(['slug' => 'draft-house']);
+    Category::factory()->create(['slug' => 'draft-cat', 'is_active' => false]);
 
     $this->get('/ar/brands/old-house')->assertStatus(410);
     $this->get('/ar/categories/old-cat')->assertStatus(410);
+    $this->get('/ar/brands/draft-house')->assertNotFound();
+    $this->get('/ar/categories/draft-cat')->assertNotFound();
     $this->get('/ar/brands/never')->assertNotFound();
 });
 
@@ -131,4 +140,12 @@ test('every page shares the owner\'s share image (or the default card) and brand
     $this->get('/en/brands/atelier')->assertInertia(fn (Assert $page) => $page
         ->where('shell.seo.image', url('/og-default.png'))
         ->where('listing.description', 'Original Atelier perfumes at AMORIS: every size and price, cash on delivery across Iraq.'));
+});
+
+test('re-audit R3: the sitemap uses APP_URL whatever the Host header (one cached copy)', function () {
+    perfume(['slug' => 'royal-oud']);
+
+    $xml = (string) $this->get('http://evil-sub.localhost/sitemap.xml')->assertOk()->getContent();
+
+    expect($xml)->toContain(rtrim((string) config('app.url'), '/').'/ar/products/royal-oud')->not->toContain('evil-sub');
 });

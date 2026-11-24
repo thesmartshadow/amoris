@@ -2,6 +2,7 @@
 
 namespace App\Domain\Auth;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
@@ -96,10 +97,27 @@ final class AccountSignInLimit
         return RateLimiter::attempts($this->key($guard, $email));
     }
 
+    /**
+     * True once per window for an account at its cap (the owners' alert); cleared with the count,
+     * so a new run after a successful sign-in alerts again. Same key as the counter (same email
+     * normalisation), atomic for concurrent failures.
+     */
+    public function firstCapAlert(string $guard, string $email): bool
+    {
+        return Cache::add($this->key($guard, $email).':alerted', true, 3600);
+    }
+
+    /** The email as every key here sees it (case, spaces, look-alike letters). */
+    public static function canonical(string $email): string
+    {
+        return Str::transliterate(Str::lower(trim($email)));
+    }
+
     /** Clears the account-wide count (the per-address ones expire within the hour). */
     public function clear(string $guard, string $email, ?string $address = null): void
     {
         RateLimiter::clear($this->key($guard, $email));
+        Cache::forget($this->key($guard, $email).':alerted');
 
         if ($address !== null) {
             RateLimiter::clear($this->addressKey($guard, $email, $address));
@@ -108,7 +126,7 @@ final class AccountSignInLimit
 
     private function key(string $guard, string $email): string
     {
-        return 'signin-account:'.$guard.':'.sha1(Str::transliterate(Str::lower(trim($email))));
+        return 'signin-account:'.$guard.':'.sha1(self::canonical($email));
     }
 
     private function addressKey(string $guard, string $email, string $address): string

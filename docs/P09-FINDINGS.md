@@ -234,7 +234,7 @@ LH1 (transient film-frame contrast on /en) did not recur in the final runs; LH2 
 
 | ID | Sev | Issue | Status |
 |---|---|---|---|
-| N1 | Low (Medium in the automated review) | the "10 wrong passwords" alert used `=== 10` and the exact email: concurrent hits or case variants could skip it | ✅ `>=` with an atomic once-an-hour flag, admin found case-insensitively (AdminMultiFactorTest "re-audit N1") |
+| N1 | Low (Medium in the automated review) | the "10 wrong passwords" alert used `=== 10` and the exact email: concurrent hits, case or look-alike variants could skip it; the flag outlived a cleared count | ✅ `>=` with an atomic flag on the counter's own key (one normalisation for counter, flag and lookup), cleared with the count on a successful sign-in (AdminMultiFactorTest "re-audit N1", "R2 trade-off") |
 | N2 | Low | once an email's account-wide count is spent, an enrolled admin's email is answered "wrong credentials" while others get "too many attempts" → MFA enrolment can be inferred after ~40 counted failures from 4+ addresses | 📝 accepted: it reveals enrolment, not the password, costs a visible attack (the owners are alerted at 10) and is the price of not locking owners out (R2) |
 | N3 | Info | `parse_url` reads `https://evil.com\@host/` as host | 📝 not exploitable (browsers normalise the Referer; X-Inertia needs the same origin) |
 | R2 residual | Low | customers (7 addresses) and staff without an app (4) can still be capped for an hour | 📝 accepted: a password reset (customers) or an owner-set password (staff) clears it; owners enrol staff who need it |

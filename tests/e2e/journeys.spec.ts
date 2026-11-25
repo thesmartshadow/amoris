@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 import { signInAdmin } from './support/admin';
+import { waitForInteractive } from './support/interactive';
 import {
     A_TIME,
     adminEntry,
@@ -99,6 +100,7 @@ test('en desktop · stock taken at placement · fee unknown → set by staff →
         value: String(FEE),
     });
     await page.reload();
+    await waitForInteractive(page);
     await expect(summaryValue(page, w.delivery)).not.toHaveText(
         w.deliveryPending,
     );
@@ -185,6 +187,7 @@ test.describe('stock taken when staff confirm', () => {
         await expect(adminEntry(panel, STOCK_RESTORED_AT)).toHaveText(A_TIME);
         expect(await adminStock(panel, product, 50)).toBe(before);
         await page.reload();
+        await waitForInteractive(page);
         await expect(
             page.locator('ol').getByText(w.status.cancelled, { exact: true }),
         ).toBeVisible();

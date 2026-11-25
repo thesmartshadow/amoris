@@ -2,6 +2,7 @@
 
 use App\Actions\Admins\SetAdminMfaRequirement;
 use App\Domain\Auth\AccountSignInLimit;
+use App\Domain\Auth\MfaEnrolmentCode;
 use App\Enums\AdminAuditAction;
 use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Auth\Login;
@@ -28,6 +29,13 @@ use PragmaRX\Google2FA\Google2FA;
 function totp(string $secret = AdminFactory::MFA_SECRET): string
 {
     return app(Google2FA::class)->getCurrentOtp($secret);
+}
+
+/** P10a: a secret is bound only after the e-mailed enrolment code was used up in this request. */
+function proveEnrolment(Admin $admin): void
+{
+    $codes = app(MfaEnrolmentCode::class);
+    expect($codes->consume($admin, $codes->issue($admin)))->toBeTrue();
 }
 
 test('an owner without an authenticator app is sent to set one up, on every panel page and the print route', function () {
@@ -121,6 +129,7 @@ test('set-up and removal through Filament write the audit trail', function () {
     $this->actingAs($staff, 'admin');
 
     $app = AppAuthentication::make();
+    proveEnrolment($staff);
     $app->saveSecret($staff, AdminFactory::MFA_SECRET);
     $app->saveRecoveryCodes($staff, ['a', 'b']);
     $app->saveRecoveryCodes($staff, ['c', 'd']);
@@ -183,6 +192,7 @@ test('owners get an e-mail when an account\'s authenticator protection changes (
 
     $app = AppAuthentication::make();
     // re-audit R7: a new app is reported too (a stranger with the password could enrol first)
+    proveEnrolment($staff);
     $app->saveSecret($staff, AdminFactory::MFA_SECRET);
     Notification::assertSentTo($owner, AdminSecurityNotice::class, fn (AdminSecurityNotice $notice): bool => $notice->action === AdminAuditAction::MfaEnabled);
 

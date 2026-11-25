@@ -3,9 +3,11 @@
 namespace App\Models;
 
 use App\Domain\Auth\AdminAuditLog;
+use App\Domain\Auth\AdminDeviceTrust;
 use App\Domain\Auth\AdminPermission;
 use App\Enums\AdminAuditAction;
 use App\Enums\AdminRole;
+use Carbon\CarbonImmutable;
 use Database\Factories\AdminFactory;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
@@ -20,6 +22,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use LogicException;
 use SensitiveParameter;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -34,6 +37,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property AdminRole $role
  * @property bool $is_active
  * @property bool $mfa_required set by an owner on a staff account (owners always need MFA)
+ * @property CarbonImmutable|null $devices_revoked_at remembered devices and sessions from before it are void (P10a)
  * @property string|null $app_authentication_secret
  * @property array<string>|null $app_authentication_recovery_codes
  * @property string|null $remember_token
@@ -83,9 +87,29 @@ class Admin extends Authenticatable implements FilamentUser, HasAppAuthenticatio
     /** Set when an app was enrolled in this request: its first recovery codes are part of the set-up. */
     private bool $enrollingMultiFactor = false;
 
-    /** Filament's set-up / disable actions land here: the change is written to the audit trail. */
+    /** Set by MfaEnrolmentCode::consume when the e-mailed enrolment code was used in this request. */
+    private bool $enrolmentProofAccepted = false;
+
+    /**
+     * @internal MfaEnrolmentCode only: the e-mailed code was used up, one secret may be bound now.
+     */
+    public function acceptEnrolmentProof(): void
+    {
+        $this->enrolmentProofAccepted = true;
+    }
+
+    /**
+     * Filament's set-up / disable actions land here: the change is written to the audit trail.
+     * P10a: a new secret is accepted only right after the e-mailed enrolment code was used up —
+     * whatever screen or code path calls this, a password alone never binds an app.
+     */
     public function saveAppAuthenticationSecret(#[SensitiveParameter] ?string $secret): void
     {
+        if (filled($secret) && ! $this->enrolmentProofAccepted) {
+            throw new LogicException('An authenticator app is bound only with the e-mailed enrolment code (MfaEnrolmentCode).');
+        }
+
+        $this->enrolmentProofAccepted = false;
         $had = $this->hasMultiFactor();
         $this->storeAppAuthenticationSecret($secret);
 
@@ -132,6 +156,25 @@ class Admin extends Authenticatable implements FilamentUser, HasAppAuthenticatio
         app(AdminAuditLog::class)->record($actor instanceof self ? $actor : $this, $this, $action, $details);
     }
 
+    /**
+     * P10a: a new password or a change of authenticator (set-up, removal, server reset) voids every
+     * remembered device and every other session of the account (AdminDeviceTrust).
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Admin $admin): void {
+            if ($admin->exists && $admin->isDirty(['password', 'app_authentication_secret'])) {
+                $admin->devices_revoked_at = now();
+            }
+        });
+
+        static::saved(function (Admin $admin): void {
+            if ($admin->wasChanged('devices_revoked_at')) {
+                app(AdminDeviceTrust::class)->keepCurrentSession($admin);
+            }
+        });
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
         return $panel->getId() === 'admin' && $this->is_active;
@@ -149,6 +192,7 @@ class Admin extends Authenticatable implements FilamentUser, HasAppAuthenticatio
             'role' => AdminRole::class,
             'is_active' => 'boolean',
             'mfa_required' => 'boolean',
+            'devices_revoked_at' => 'datetime',
         ];
     }
 }

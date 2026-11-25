@@ -21,6 +21,8 @@ class CreateAdmin extends CreateRecord
             Panel::admin(),
             ['name' => (string) $data['name'], 'email' => (string) $data['email'], 'password' => (string) $data['password']],
             EditAdmin::permissionsFrom($data),
+            // P10a: on unless an owner switched it off on the form
+            (bool) ($data['mfa_required'] ?? true),
         );
     }
 }

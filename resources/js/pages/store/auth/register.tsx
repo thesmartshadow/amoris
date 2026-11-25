@@ -38,6 +38,8 @@ export default function Register() {
             }
         >
             <form
+                method="post"
+                action={store.url({ locale })}
                 noValidate
                 className="grid gap-5"
                 onSubmit={(e) => {

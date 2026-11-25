@@ -236,6 +236,12 @@ export async function expectFeePendingAtCheckout(
 /** Place the order; returns its number from the success page. */
 export async function placeOrder(page: Page, locale: Locale): Promise<string> {
     const w = words(locale);
+    // P10a: before hydration a submit is a native POST, never a GET carrying name/phone/address
+    await expect(
+        page.locator('form', {
+            has: page.getByRole('button', { name: w.place }),
+        }),
+    ).toHaveAttribute('method', 'post');
     await page.getByRole('button', { name: w.place }).click();
     await page.waitForURL(new RegExp(`/${locale}/checkout/done/`));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(

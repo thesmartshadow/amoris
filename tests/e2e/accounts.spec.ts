@@ -68,6 +68,7 @@ test('ar phone: register → sign out → sign in → address → wishlist', asy
 
     // a wrong password: an Arabic message on the field, focus moved to it
     await page.goto('/ar/login');
+    await waitForInteractive(page);
     await page.getByLabel('البريد الإلكتروني').fill(email);
     await page
         .getByLabel('كلمة المرور', { exact: true })
@@ -84,6 +85,9 @@ test('ar phone: register → sign out → sign in → address → wishlist', asy
 
     // add an address (recipient prefilled with the account name; phone in Arabic-Indic digits)
     await page.goto('/ar/account/addresses/new');
+    await waitForInteractive(page);
+    // P10a: before hydration a submit is a native POST, never a GET carrying the address
+    await expect(page.locator('main form')).toHaveAttribute('method', 'post');
     await expect(page.getByLabel('اسم المستلم')).toHaveValue('زبون التجربة');
     await expect(page.getByLabel('رقم موبايل المستلم')).toHaveAttribute(
         'inputmode',

@@ -57,6 +57,12 @@ export default function AddressForm({
     return (
         <AccountPage section="addresses" title={title}>
             <form
+                method="post"
+                action={
+                    address
+                        ? update.url({ locale, address: address.id })
+                        : store.url({ locale })
+                }
                 noValidate
                 className="grid max-w-xl gap-5"
                 onSubmit={(e) => {
@@ -72,6 +78,7 @@ export default function AddressForm({
                     }
                 }}
             >
+                {address && <input type="hidden" name="_method" value="put" />}
                 <Field
                     label={t('store.account.address.recipient')}
                     error={form.errors.recipient_name}

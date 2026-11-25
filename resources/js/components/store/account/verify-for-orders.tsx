@@ -26,6 +26,8 @@ export function VerifyForOrders({ status }: { status?: string | null }) {
 
     return (
         <form
+            method="post"
+            action={send.url({ locale })}
             className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border border-sand-300 px-4 py-3"
             onSubmit={(e) => {
                 e.preventDefault();

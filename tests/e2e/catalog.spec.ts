@@ -51,6 +51,9 @@ for (const locale of ['ar', 'en'] as const) {
             page.on('pageerror', (e) => errors.push(e.message));
 
             await page.goto(`/${locale}/products/tuberose-satin`);
+            // P10a gate run 1: a size tapped on the server HTML checks the native radio but
+            // React never hears it, so the price stays — tap the hydrated page
+            await waitForInteractive(page);
             const radios = page.getByRole('radio');
             await expect(radios).toHaveCount(3);
 
@@ -134,7 +137,7 @@ test('search: `/` opens the overlay, suggestions appear, Enter opens the results
     page,
 }) => {
     await page.goto('/ar/products');
-    await page.waitForLoadState('networkidle');
+    await waitForInteractive(page);
     await page.keyboard.press('/');
     const input = page.getByRole('searchbox', { name: copy.ar.search });
     await expect(input).toBeFocused();
@@ -216,7 +219,8 @@ test('card → product runs a View Transition; the bottle keeps its name across 
         }
     });
     await page.goto('/en/products');
-    await page.waitForLoadState('networkidle');
+    // the View Transition is the app's, not the browser's: tap the hydrated page
+    await waitForInteractive(page);
     const link = page.locator('#listing-items article h3 a').nth(1);
     const href = await link.getAttribute('href');
     await link.click();

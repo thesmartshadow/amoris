@@ -74,6 +74,7 @@ test('ar phone: two sizes → register → checkout → success → staff confir
     await page.getByLabel('كلمة المرور', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'دخول' }).click();
     await page.waitForURL('**/ar/checkout');
+    await waitForInteractive(page);
 
     // 4. a new address; the governorate gives the delivery line and the total
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(

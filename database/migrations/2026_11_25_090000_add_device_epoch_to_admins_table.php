@@ -8,7 +8,7 @@ return new class extends Migration
 {
     /**
      * P10a: the account's revocation counter. Every "remember this device" cookie and every panel
-     * session carries the value it was made under; raising it voids them all at once (exact match,
+     * session carries the value it was made under; changing it voids them all at once (exact match,
      * no clock involved). Raised on a password change, an authenticator change (set-up, removal,
      * server reset) and an owner's "sign out all devices".
      */

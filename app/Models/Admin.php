@@ -165,11 +165,17 @@ class Admin extends Authenticatable implements FilamentUser, HasAppAuthenticatio
 
     /**
      * P10a: voids every remembered device, "remember me" cookie and other panel session of the
-     * account (AdminDeviceTrust) — saved by the caller.
+     * account (AdminDeviceTrust) — saved by the caller. A fresh random non-zero value, never derived
+     * from the (possibly stale) loaded one: two revocations racing with a sign-in between them can
+     * never write the value that sign-in recorded (automated review of 86f62ac).
      */
     public function revokeDevices(): void
     {
-        $this->device_epoch = ((int) $this->getOriginal('device_epoch')) + 1;
+        do {
+            $epoch = random_int(1, 2_147_483_647);
+        } while ($epoch === (int) $this->getOriginal('device_epoch'));
+
+        $this->device_epoch = $epoch;
         $this->setRememberToken(Str::random(60));
     }
 

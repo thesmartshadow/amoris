@@ -332,7 +332,7 @@ test('a revocation also rotates the "remember me" token, and a session without a
 
     $staff->saveAppAuthenticationSecret(null); // app removed: no password change involved
     expect($staff->refresh()->getRememberToken())->not->toBe($token)
-        ->and($staff->device_epoch)->toBe(1);
+        ->and($staff->device_epoch)->not->toBe(0);
 
     // a session from before this release (no stamp) is ended once the account was revoked
     session()->forget(AdminDeviceTrust::SESSION_KEY);
@@ -347,7 +347,7 @@ test('only an owner signs another account out everywhere', function () {
 
     expect(fn () => app(SignOutAdminEverywhere::class)($staff, $otherStaff))->toThrow(AuthorizationException::class);
     app(SignOutAdminEverywhere::class)($staff, $staff);
-    expect($staff->refresh()->device_epoch)->toBe(1);
+    expect($staff->refresh()->device_epoch)->not->toBe(0);
 });
 
 // ── new staff need an app by default ─────────────────────────────────────────

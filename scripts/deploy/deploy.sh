@@ -84,10 +84,15 @@ smoke
 echo "$TAG" > "$STATE_DIR/current"
 echo "$(date -u +%FT%TZ) deploy $TAG $(git describe --tags --always)" >> "$STATE_DIR/history"
 
-# images: keep the current and the two before it
+# images: keep the newest three release builds, and always the current one and the rollback
+# target. Only release tags (a commit) are pruned — never :latest, :dev or :local on a shared host.
+ROLLBACK_TARGET="$(cat "$STATE_DIR/previous" 2>/dev/null || true)"
 for image in app web ssr; do
-    docker images "amoris-$image" --format '{{.Tag}} {{.CreatedAt}}' | sort -k2 -r | awk 'NR>3 {print $1}' \
-        | while read -r old; do [ "$old" = "$TAG" ] || docker rmi "amoris-$image:$old" >/dev/null 2>&1 || true; done
+    docker images "amoris-$image" --format '{{.Tag}} {{.CreatedAt}}' | sort -k2 -r \
+        | awk 'length($1) >= 12 && $1 ~ /^[0-9a-f]+$/ {n++; if (n > 3) print $1}' \
+        | while read -r old; do
+            [ "$old" = "$TAG" ] || [ "$old" = "$ROLLBACK_TARGET" ] || docker rmi "amoris-$image:$old" >/dev/null 2>&1 || true
+        done
 done
 
 ok "Deployed $TAG"

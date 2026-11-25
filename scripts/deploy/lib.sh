@@ -8,6 +8,9 @@ cd "$ROOT"
 ENV_FILE="${AMORIS_ENV_FILE:-.env.production}"
 COMPOSE_FILE="docker-compose.prod.yml"
 STATE_DIR="$ROOT/.deploy"
+# a setting whose value still holds a <…> placeholder from .env.production.example (comments are
+# ignored; tests/Feature/Ops/DeployScriptsTest.php checks it catches every placeholder there)
+PLACEHOLDER_RE='^[A-Za-z_][A-Za-z0-9_]*=.*<[^<>]+>'
 
 say()  { printf '\033[1;33m▸ %s\033[0m\n' "$*"; }
 ok()   { printf '\033[1;32m✓ %s\033[0m\n' "$*"; }
@@ -30,7 +33,9 @@ preflight() {
     local mode
     mode="$(stat -c '%a' "$ENV_FILE")"
     [ "$mode" = "600" ] || die "$ENV_FILE must be chmod 600 (is $mode)"
-    if grep -qE '<[A-Za-z][A-Za-z0-9 ,.:()_-]*>' "$ENV_FILE"; then die "$ENV_FILE still has <placeholders>"; fi
+    if grep -qE "$PLACEHOLDER_RE" "$ENV_FILE"; then
+        die "$ENV_FILE still has <placeholders>: $(grep -E "$PLACEHOLDER_RE" "$ENV_FILE" | cut -d= -f1 | paste -sd' ')"
+    fi
     mkdir -p "$STATE_DIR" && chmod 700 "$STATE_DIR"
 }
 

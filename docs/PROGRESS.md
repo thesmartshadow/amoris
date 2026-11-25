@@ -373,6 +373,7 @@ Owner (`admins.role = owner`) holds every permission, inside the policies: struc
 | Restore drill | ✅ passed (MinIO) | docs/ops/restore-drill.md |
 | Playwright | 46 tests, **3 consecutive runs 46/46** (1.4 / 1.4 / 1.3 min), 8 workers, retries 0, production build + SSR, at e937b4d | journeys stock-neutral across the runs (variant stock and the stock rule unchanged) |
 | Final code (after the review fixes) | chromium 40 ✓ + settings 2 ✓ + journeys 3 ✓ + forms spec 3 ✓ ×2; checkout.spec refused at registration by the store's 20-an-hour limit (this session's runs spent it) — unchanged since e937b4d, where it passed ×3 | CI runs the full suite on a fresh database |
+| CI (GitHub, 2 vCPU, 1 worker, retries 1) | ✅ run 45611833964 at bae3f5f: Pest 853 ✓, concurrency 5 ✓, Playwright **46 passed (7.8 min), 0 flaky** — the two P09 flaky storefront tests passed on their first try. The run before (45610940134) failed one Pest test: HealthAndMonitorTest read the runner's real free disk (under 15 %), so a disk alert went out beside the failed-jobs one; reproduced with DISK_ALERT_PERCENT=101, the test now pins those thresholds (bae3f5f) | `gh run view 45611833964` |
 | Known CI flake | storefront.spec :54 now waits for hydration (+ 11 sibling taps, two sweeps); :114's CI timeout not reproduced locally (2 CI-faithful runs) | Decisions log, P10a "known e2e flake" |
 
 ## P09 — gate summary

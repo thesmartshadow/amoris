@@ -326,6 +326,20 @@ test('"sign out all devices" ends the account\'s other sessions; the owner who d
     $this->actingAs($owner->refresh(), 'admin')->get('/admin')->assertOk();
 });
 
+test('a revocation also rotates the "remember me" token, and a session without a stamp ends once revoked', function () {
+    $staff = Admin::factory()->withMultiFactor()->create();
+    $token = $staff->getRememberToken();
+
+    $staff->saveAppAuthenticationSecret(null); // app removed: no password change involved
+    expect($staff->refresh()->getRememberToken())->not->toBe($token)
+        ->and($staff->device_epoch)->toBe(1);
+
+    // a session from before this release (no stamp) is ended once the account was revoked
+    session()->forget(AdminDeviceTrust::SESSION_KEY);
+    $this->actingAs($staff, 'admin')->get('/admin')->assertRedirect();
+    $this->assertGuest('admin');
+});
+
 test('only an owner signs another account out everywhere', function () {
     $this->seed(PermissionSeeder::class);
     $staff = Admin::factory()->create();
@@ -333,7 +347,7 @@ test('only an owner signs another account out everywhere', function () {
 
     expect(fn () => app(SignOutAdminEverywhere::class)($staff, $otherStaff))->toThrow(AuthorizationException::class);
     app(SignOutAdminEverywhere::class)($staff, $staff);
-    expect($staff->refresh()->devices_revoked_at)->not->toBeNull();
+    expect($staff->refresh()->device_epoch)->toBe(1);
 });
 
 // ── new staff need an app by default ─────────────────────────────────────────

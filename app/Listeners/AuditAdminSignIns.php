@@ -14,7 +14,7 @@ use Illuminate\Auth\Events\Login;
  * P09 (audit S13): admin sign-ins (guard `admin`) and wrong passwords for an existing admin account
  * go to the account change log. Unknown emails are not recorded (no typo'd addresses kept).
  * P10a: a sign-in from a remembered device (code step skipped) says so; the session is stamped with
- * its sign-in time so an owner's "sign out all devices" can end it (AdminDeviceTrust).
+ * the account's revocation counter so an owner's "sign out all devices" can end it (AdminDeviceTrust).
  */
 final class AuditAdminSignIns
 {
@@ -30,7 +30,7 @@ final class AuditAdminSignIns
             }
 
             $this->audit->record($event->user, $event->user, AdminAuditAction::SignedIn, $details);
-            app(AdminDeviceTrust::class)->stampSession(request());
+            app(AdminDeviceTrust::class)->stampSession($event->user, request());
         }
     }
 

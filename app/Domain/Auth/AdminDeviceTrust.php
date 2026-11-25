@@ -9,14 +9,16 @@ use Illuminate\Support\Str;
 
 /**
  * P10a (owner decision): "remember this device for 30 days" after a successful authenticator-code
- * sign-in, and the one revocation moment (`admins.devices_revoked_at`) that also ends sessions.
+ * sign-in, and the account's revocation counter (`admins.device_epoch`) that also ends sessions.
  *
- * The cookie holds the account id, a random device id, when it was issued and when it ends, signed
- * with an HMAC of the app key (and encrypted by EncryptCookies on top). It is valid only for the
- * same account, before it ends, issued after the account's last revocation, and while the account
+ * The cookie holds the account id, the counter value it was issued under, a random device id and
+ * its end, signed with an HMAC of the app key (and encrypted by EncryptCookies on top). It is valid
+ * only for the same account, before it ends, while the counter is unchanged and while the account
  * still has an authenticator app. It skips the code step only: the password is always asked.
- * Revocation (Admin model): password change, authenticator set-up / removal / server reset, an
- * owner's "sign out all devices". A new browser or phone never has the cookie, so it always asks.
+ * Every panel session records the counter at sign-in; a session whose value differs is ended.
+ * The counter rises (Admin model) on a password change, an authenticator set-up / removal / server
+ * reset and an owner's "sign out all devices" — and the "remember me" token is rotated with it.
+ * A new browser or phone never has the cookie, so it always asks.
  */
 final class AdminDeviceTrust
 {
@@ -24,15 +26,15 @@ final class AdminDeviceTrust
 
     public const int DAYS = 30;
 
-    /** When this session signed in (unix seconds); sessions older than the revocation end. */
-    public const string SESSION_KEY = 'admin_signed_in_at';
+    /** The account's counter value this session signed in under. */
+    public const string SESSION_KEY = 'admin_device_epoch';
 
     public function remember(Admin $admin): void
     {
         $payload = base64_encode((string) json_encode([
             'a' => $admin->getKey(),
+            'v' => (int) $admin->device_epoch,
             'd' => Str::random(32),
-            'i' => now()->getTimestamp(),
             'e' => now()->addDays(self::DAYS)->getTimestamp(),
         ]));
 
@@ -65,25 +67,20 @@ final class AdminDeviceTrust
 
         $data = json_decode((string) base64_decode($payload, true), true);
 
-        if (! is_array($data) || ! is_int($data['a'] ?? null) || ! is_int($data['i'] ?? null) || ! is_int($data['e'] ?? null)) {
+        if (! is_array($data) || ! is_int($data['a'] ?? null) || ! is_int($data['v'] ?? null) || ! is_int($data['e'] ?? null)) {
             return false;
         }
 
-        $revokedAt = $admin->devices_revoked_at?->getTimestamp();
-
         return $data['a'] === $admin->getKey()
-            && $data['e'] > now()->getTimestamp()
-            && ($revokedAt === null || $data['i'] >= $revokedAt);
+            && $data['v'] === (int) $admin->device_epoch
+            && $data['e'] > now()->getTimestamp();
     }
 
     /** Owner's "sign out all devices": remembered devices, "remember me" and other sessions end. */
     public function revokeEverywhere(Admin $admin): void
     {
-        $admin->forceFill([
-            'devices_revoked_at' => now(),
-            'remember_token' => Str::random(60),
-        ])->save();
-        $this->keepCurrentSession($admin);
+        $admin->revokeDevices();
+        $admin->save();
     }
 
     /** The admin who made the change in this browser keeps this session. */
@@ -91,14 +88,14 @@ final class AdminDeviceTrust
     {
         // no signed-in admin on the console or in a queue worker: nothing to keep
         if (auth('admin')->id() === $admin->getKey()) {
-            session()->put(self::SESSION_KEY, now()->getTimestamp());
+            session()->put(self::SESSION_KEY, (int) $admin->device_epoch);
         }
     }
 
-    public function stampSession(Request $request): void
+    public function stampSession(Admin $admin, Request $request): void
     {
         if ($request->hasSession()) {
-            $request->session()->put(self::SESSION_KEY, now()->getTimestamp());
+            $request->session()->put(self::SESSION_KEY, (int) $admin->device_epoch);
         }
     }
 
@@ -108,16 +105,20 @@ final class AdminDeviceTrust
             return false;
         }
 
-        $stamp = $request->session()->get(self::SESSION_KEY);
+        $epoch = $request->session()->get(self::SESSION_KEY);
 
-        if (! is_int($stamp)) {
-            // sessions from before this release: stamped on their first request
-            $this->stampSession($request);
+        if (! is_int($epoch)) {
+            // a session from before this release: kept only while the account was never revoked
+            if ((int) $admin->device_epoch !== 0) {
+                return true;
+            }
+
+            $this->stampSession($admin, $request);
 
             return false;
         }
 
-        return $admin->devices_revoked_at !== null && $stamp < $admin->devices_revoked_at->getTimestamp();
+        return $epoch !== (int) $admin->device_epoch;
     }
 
     private function sign(string $payload): string

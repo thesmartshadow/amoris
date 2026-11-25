@@ -7,7 +7,6 @@ use App\Domain\Auth\AdminDeviceTrust;
 use App\Domain\Auth\AdminPermission;
 use App\Enums\AdminAuditAction;
 use App\Enums\AdminRole;
-use Carbon\CarbonImmutable;
 use Database\Factories\AdminFactory;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
@@ -22,6 +21,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use LogicException;
 use SensitiveParameter;
 use Spatie\Permission\Traits\HasRoles;
@@ -37,7 +37,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property AdminRole $role
  * @property bool $is_active
  * @property bool $mfa_required set by an owner on a staff account (owners always need MFA)
- * @property CarbonImmutable|null $devices_revoked_at remembered devices and sessions from before it are void (P10a)
+ * @property int $device_epoch revocation counter: remembered devices and sessions made under another value are void (P10a)
  * @property string|null $app_authentication_secret
  * @property array<string>|null $app_authentication_recovery_codes
  * @property string|null $remember_token
@@ -56,6 +56,13 @@ class Admin extends Authenticatable implements FilamentUser, HasAppAuthenticatio
 
     /** Spatie permissions live on the `admin` guard. */
     protected string $guard_name = 'admin';
+
+    /**
+     * P10a: the column default, also on a model not read back from the database yet.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['device_epoch' => 0];
 
     /**
      * The owner holds every permission; staff hold what their roles/direct grants give them.
@@ -157,19 +164,30 @@ class Admin extends Authenticatable implements FilamentUser, HasAppAuthenticatio
     }
 
     /**
-     * P10a: a new password or a change of authenticator (set-up, removal, server reset) voids every
-     * remembered device and every other session of the account (AdminDeviceTrust).
+     * P10a: voids every remembered device, "remember me" cookie and other panel session of the
+     * account (AdminDeviceTrust) — saved by the caller.
+     */
+    public function revokeDevices(): void
+    {
+        $this->device_epoch = ((int) $this->getOriginal('device_epoch')) + 1;
+        $this->setRememberToken(Str::random(60));
+    }
+
+    /**
+     * P10a: a new password or a change of authenticator (set-up, removal, server reset) revokes
+     * the account's devices and sessions, whatever code path saves it; the admin who made the change
+     * keeps the session they made it in.
      */
     protected static function booted(): void
     {
         static::saving(function (Admin $admin): void {
-            if ($admin->exists && $admin->isDirty(['password', 'app_authentication_secret'])) {
-                $admin->devices_revoked_at = now();
+            if ($admin->exists && $admin->isDirty(['password', 'app_authentication_secret']) && ! $admin->isDirty('device_epoch')) {
+                $admin->revokeDevices();
             }
         });
 
         static::saved(function (Admin $admin): void {
-            if ($admin->wasChanged('devices_revoked_at')) {
+            if ($admin->wasChanged('device_epoch')) {
                 app(AdminDeviceTrust::class)->keepCurrentSession($admin);
             }
         });
@@ -192,7 +210,7 @@ class Admin extends Authenticatable implements FilamentUser, HasAppAuthenticatio
             'role' => AdminRole::class,
             'is_active' => 'boolean',
             'mfa_required' => 'boolean',
-            'devices_revoked_at' => 'datetime',
+            'device_epoch' => 'integer',
         ];
     }
 }

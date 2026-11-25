@@ -7,21 +7,22 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * P10a: one moment after which every "remember this device" cookie and every panel session the
-     * account had is void. Set on a password change, an authenticator change (set-up, removal,
+     * P10a: the account's revocation counter. Every "remember this device" cookie and every panel
+     * session carries the value it was made under; raising it voids them all at once (exact match,
+     * no clock involved). Raised on a password change, an authenticator change (set-up, removal,
      * server reset) and an owner's "sign out all devices".
      */
     public function up(): void
     {
         Schema::table('admins', function (Blueprint $table) {
-            $table->timestamp('devices_revoked_at')->nullable()->after('mfa_required');
+            $table->unsignedInteger('device_epoch')->default(0)->after('mfa_required');
         });
     }
 
     public function down(): void
     {
         Schema::table('admins', function (Blueprint $table) {
-            $table->dropColumn('devices_revoked_at');
+            $table->dropColumn('device_epoch');
         });
     }
 };

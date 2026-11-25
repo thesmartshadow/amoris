@@ -1,0 +1,9 @@
+# P10a restore drill only (scripts/backup/restore-drill.sh): lets the app containers reach the
+# drill's MinIO, published on the Docker bridge of the host.
+services:
+    app:
+        extra_hosts: ['host.docker.internal:host-gateway']
+    queue:
+        extra_hosts: ['host.docker.internal:host-gateway']
+    scheduler:
+        extra_hosts: ['host.docker.internal:host-gateway']

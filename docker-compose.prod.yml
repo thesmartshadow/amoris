@@ -31,7 +31,7 @@ x-app: &app
         context: .
         dockerfile: docker/prod/Dockerfile
         target: app
-    env_file: [${AMORIS_ENV_FILE:-.env.production}]
+    env_file: ['${AMORIS_ENV_FILE:-.env.production}']
     environment:
         INERTIA_SSR_URL: http://ssr:13714
         INERTIA_SSR_ENSURE_BUNDLE: 'false'

@@ -97,7 +97,7 @@ P00 Bootstrap+tooling ─▶ P01a Brand foundation ─▶ P01b Design directions
 
 ## P10b — Staging + UAT (on the VPS)
 - Deploy as **password-protected, noindex STAGING** on the VPS (STAGING flag on); TLS; mail DNS (SPF, DKIM, DMARC); off-host backups live + one restore from the real bucket.
-- Delete the demo data; the owner signs in and enrols first; import the real catalog (`--dry-run`, fix, import, reindex, og images).
+- Staging starts clean (production seed: owner + reference data only). Mail works first; the owner signs in and enrols (e-mailed code; `amoris:admin-mfa-enrol-code` as fallback); import the real catalog (`--dry-run`, fix, import, reindex, og images).
 - Manual UAT with the owner/staff on real devices (UAT-CHECKLIST-AR); fix blockers and majors; real-network phone measurement (×3 telemetry incl. menu/filter sheet INP).
 **DoD:** UAT exit criteria met (zero blockers, zero majors in checkout/orders); owner sign-off.
 

@@ -52,7 +52,14 @@ function failJob(string $job): void
 
 test('new failed jobs are reported once, by name only', function () {
     Notification::fake();
-    config(['amoris.monitoring.alert_emails' => ['ops@amoris.test']]);
+    config([
+        'amoris.monitoring.alert_emails' => ['ops@amoris.test'],
+        // only the failed-jobs check may speak here: the machine's real free space decided the
+        // disk alert (a CI runner under 15 % free sent a second alert — P10a CI run 45610940134)
+        'amoris.monitoring.disk_min_free_percent' => 0,
+        'amoris.monitoring.disk_min_free_gb' => 0,
+        'amoris.monitoring.queue_max_backlog' => PHP_INT_MAX,
+    ]);
 
     failJob('App\Notifications\OrderPlacedNotice');
     failJob('App\Notifications\OrderPlacedNotice');

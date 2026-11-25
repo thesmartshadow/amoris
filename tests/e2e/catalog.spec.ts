@@ -1,4 +1,5 @@
 import { devices, expect, test } from '@playwright/test';
+import { waitForInteractive } from './support/interactive';
 
 // P05 catalog on a phone, Arabic and English: the product page's size switch (price and
 // availability follow without a reload; a sold-out size is visible but cannot be chosen),
@@ -97,6 +98,9 @@ for (const locale of ['ar', 'en'] as const) {
             page,
         }) => {
             await page.goto(`/${locale}/products`);
+            // the store's JS starts after the first paint: a tap on server HTML before React has
+            // hydrated reaches no handler (P08, support/interactive.ts)
+            await waitForInteractive(page);
             const total = await page
                 .locator('main p[aria-live="polite"]')
                 .first()
@@ -171,6 +175,9 @@ test('gallery in Arabic: a thumbnail brings its slide into view (RTL scroll), ke
 }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/ar/products/amoris-femme');
+    // the store's JS starts after the first paint: a tap on server HTML before React has
+    // hydrated reaches no handler (P08, support/interactive.ts)
+    await waitForInteractive(page);
     const slides = page.locator('[aria-roledescription="slide"]');
     await expect(slides).toHaveCount(3);
     await page.getByRole('button', { name: 'عرض الصورة 3' }).click();

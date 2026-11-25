@@ -1,6 +1,7 @@
 import { devices, expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { signInAdmin } from './support/admin';
+import { waitForInteractive } from './support/interactive';
 
 // P07 on an Arabic phone, end to end: add two sizes as a guest → the cart drawer → checkout asks
 // for an account → register → check email → sign in → back at checkout with the cart merged →
@@ -45,6 +46,9 @@ test('ar phone: two sizes → register → checkout → success → staff confir
 
     // 1. a guest adds two sizes
     await page.goto('/ar/products/tuberose-satin');
+    // the store's JS starts after the first paint: a tap on server HTML before React has
+    // hydrated reaches no handler (P08, support/interactive.ts)
+    await waitForInteractive(page);
     await addSize(page, /50 مل/, 1);
     await addSize(page, /100 مل/, 2);
 

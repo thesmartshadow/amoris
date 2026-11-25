@@ -80,7 +80,9 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
 
-            return $backHere($request)->withErrors([$formField($request, 'throttle') => __('auth.throttle', ['seconds' => (int) ($e->getHeaders()['Retry-After'] ?? 60)])]);
+            // the limiter runs before SetLocale (Laravel's middleware priority puts throttle first),
+            // so the app is still in its default language here: the page's comes from the URL (P10a-QA D-1)
+            return $backHere($request)->withErrors([$formField($request, 'throttle') => __('auth.throttle', ['seconds' => (int) ($e->getHeaders()['Retry-After'] ?? 60)], $request->segment(1) === 'en' ? 'en' : 'ar')]);
         });
 
         // P09 (a11y A7): an expired storefront form (CSRF token too old, e.g. a phone left open

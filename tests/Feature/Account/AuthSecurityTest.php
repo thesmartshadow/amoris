@@ -116,6 +116,27 @@ test('a rate-limited form stays on the page with the limit next to the field', f
     expect(session('errors')->first('email'))->toMatch('/\p{Arabic}/u')->toMatch('/\d/');
 });
 
+// P10a-QA D-1: the limiter runs before SetLocale (Laravel's middleware priority), so the
+// refusal was written in the default language — Arabic on the English register page
+test('a rate-limited English form says so in English', function (string $path, array $fields, int $tries) {
+    foreach (range(1, $tries) as $i) {
+        $this->post($path, $fields);
+    }
+    // a new request starts in the store's default language, Arabic (the test's one app instance
+    // kept the last request's — App::setLocale also rewrites config('app.locale'))
+    app()->setLocale('ar');
+
+    $this->from($path)->withHeaders(['X-Inertia' => 'true'])
+        ->post($path, $fields)
+        ->assertRedirect($path)
+        ->assertSessionHasErrors('email');
+
+    expect(session('errors')->first('email'))->not->toMatch('/\p{Arabic}/u')->toContain('Too many');
+})->with([
+    'register' => ['/en/register', ['name' => 'x', 'email' => 'shopper@example.com', 'password' => 'short'], 3],
+    'sign in' => ['/en/login', ['email' => 'shopper@example.com', 'password' => 'wrong'], 5],
+]);
+
 test('a verified customer asking for another link goes to their account in the page language', function () {
     $user = User::factory()->create();
 

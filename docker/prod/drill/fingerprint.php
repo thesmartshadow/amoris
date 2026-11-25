@@ -4,12 +4,13 @@
 // that has an id (in id order), SHA-256 of every file under storage/app, and whether the
 // encrypted authenticator secret still decrypts (same APP_KEY). Source and restored must match.
 
+use App\Models\Admin;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\DB;
+
 require '/var/www/html/vendor/autoload.php';
 $app = require '/var/www/html/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-
-use App\Models\Admin;
-use Illuminate\Support\Facades\DB;
+$app->make(Kernel::class)->bootstrap();
 
 $volatile = ['cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs', 'sessions', 'migrations'];
 $tables = collect(DB::select("select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by table_name"))

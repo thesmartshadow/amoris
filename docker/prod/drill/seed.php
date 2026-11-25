@@ -4,10 +4,6 @@
 // (an encrypted column), the template's catalog with photos (imported by amoris:import-products
 // before this runs), one customer with an address and a placed order.
 
-require '/var/www/html/vendor/autoload.php';
-$app = require '/var/www/html/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-
 use App\Actions\Cart\AddToCart;
 use App\Actions\Orders\PlaceOrder;
 use App\Domain\Checkout\CheckoutQuotes;
@@ -16,7 +12,12 @@ use App\Models\Cart;
 use App\Models\Governorate;
 use App\Models\ProductVariant;
 use App\Models\User;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Str;
+
+require '/var/www/html/vendor/autoload.php';
+$app = require '/var/www/html/bootstrap/app.php';
+$app->make(Kernel::class)->bootstrap();
 
 set_exception_handler(function (Throwable $e): void {
     fwrite(STDERR, 'seed failed: '.$e->getMessage()."\n");

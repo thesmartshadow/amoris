@@ -47,8 +47,10 @@ final class ProductPage
         $url = route('store.product', ['locale' => $locale, 'product' => $product->slug]);
         $sizes = $this->sizes($product);
 
-        $title = $this->localized($product->seo_title, $locale) ?? "{$name} — {$brandName}";
-        $metaDescription = $this->localized($product->seo_description, $locale)
+        // read per language without fallback: the admin saves these as JSON even when empty, and
+        // the translatable accessor returns a string (P10a-QA D-2)
+        $title = $this->filled($product->getTranslation('seo_title', $locale, false)) ?? "{$name} — {$brandName}";
+        $metaDescription = $this->filled($product->getTranslation('seo_description', $locale, false))
             ?? (is_string($description) && $description !== '' ? mb_strimwidth(trim((string) preg_replace('/\s+/u', ' ', $description)), 0, 158, '…') : null)
             ?? $this->localized($this->seo->default_description, $locale);
 
@@ -196,8 +198,11 @@ final class ProductPage
      */
     private function localized(?array $values, string $locale): ?string
     {
-        $value = $values[$locale] ?? null;
+        return $this->filled($values[$locale] ?? null);
+    }
 
+    private function filled(mixed $value): ?string
+    {
         return is_string($value) && trim($value) !== '' ? trim($value) : null;
     }
 }

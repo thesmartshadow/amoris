@@ -488,5 +488,6 @@
     "store.seo.brand_description": "Original :name perfumes at AMORIS: every size and price, cash on delivery across Iraq.",
     "store.seo.category_description": ":name perfumes at AMORIS: original fragrances, cash on delivery across Iraq.",
     "store.cart.remove_named": "Remove :name from the cart",
-    "store.cart.removed": ":name removed from the cart."
+    "store.cart.removed": ":name removed from the cart.",
+    "store.network.offline": "Could not connect to the store. Check your connection and try again."
 }

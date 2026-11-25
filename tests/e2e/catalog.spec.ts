@@ -233,3 +233,41 @@ test('card → product runs a View Transition; the bottle keeps its name across 
     );
     await expect(named).toHaveCount(1);
 });
+
+// P10a-QA D-3: a phone losing its connection while adding to the cart was told nothing (and the
+// page threw an uncaught "Network error"); now a message in the page's language, nothing added,
+// and the next tap once online adds exactly one
+for (const [locale, message, add] of [
+    [
+        'ar',
+        'تعذّر الاتصال بالمتجر. تحقّق من اتصالك بالإنترنت ثم حاول مرة أخرى.',
+        'أضف إلى السلة',
+    ],
+    [
+        'en',
+        'Could not connect to the store. Check your connection and try again.',
+        'Add to cart',
+    ],
+] as const) {
+    test(`${locale}: add to cart offline says so, adds nothing; online it adds one`, async ({
+        page,
+        context,
+    }) => {
+        const errors: string[] = [];
+        page.on('pageerror', (e) => errors.push(e.message));
+        await page.goto(`/${locale}/products/white-musk`);
+        await waitForInteractive(page);
+        const button = page
+            .getByRole('button', { name: add, exact: true })
+            .first();
+        await context.setOffline(true);
+        await button.click();
+        await expect(page.getByText(message)).toBeVisible();
+        await expect(button).toBeEnabled();
+        await expect(page.getByTestId('cart-count')).toHaveCount(0);
+        await context.setOffline(false);
+        await button.click();
+        await expect(page.getByTestId('cart-count')).toHaveText('1');
+        expect(errors).toEqual([]);
+    });
+}

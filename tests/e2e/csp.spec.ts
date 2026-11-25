@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { signInAdmin } from './support/admin';
+import { signInAdmin, submitAdminPassword } from './support/admin';
 import { waitForInteractive } from './support/interactive';
 
 // P09 CSP proof (production build + SSR, `docker compose stop vite`): the enforced nonce policy
@@ -109,6 +109,10 @@ test('admin: Livewire and Alpine work under the admin policy, with MFA sign-in',
     const problems = await watch(page);
     await page.setViewportSize({ width: 1440, height: 900 });
 
+    // the sign-in pages under the admin policy: password, then the authenticator challenge — not
+    // answered here (the run's one code is the admin-setup project's), then the run's session
+    await submitAdminPassword(page);
+    expect(await violations(page)).toEqual([]);
     await signInAdmin(page);
     expect(await violations(page)).toEqual([]);
 

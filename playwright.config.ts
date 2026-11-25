@@ -14,10 +14,17 @@ export default defineConfig({
         trace: 'retain-on-failure',
     },
     projects: [
+        // P10a: the demo owner signs in once (password + code); specs reuse that session
+        {
+            name: 'admin-setup',
+            use: { ...devices['Desktop Chrome'] },
+            testMatch: /admin\.setup\.ts/,
+        },
         {
             name: 'chromium',
             use: { ...devices['Desktop Chrome'] },
-            testIgnore: /settings-storefront\.spec\.ts/,
+            dependencies: ['admin-setup'],
+            testIgnore: /(settings-storefront|journeys)\.spec\.ts/,
         },
         // P08: this spec changes the owner's store-wide settings (intro off, reduced motion,
         // Arabic digits, 3D off) in the admin. Beside other specs it hid the home's S0 cover and
@@ -28,6 +35,15 @@ export default defineConfig({
             use: { ...devices['Desktop Chrome'] },
             testMatch: /settings-storefront\.spec\.ts/,
             dependencies: ['chromium'],
+        },
+        // P10a: the launch journeys switch the store-wide stock rule (an owner setting) and, on a
+        // fresh database, register their customers — so they run last, one at a time, clear of
+        // the other specs and of the store's 3-registrations-a-minute limit (tests/e2e/journeys.spec.ts)
+        {
+            name: 'journeys',
+            use: { ...devices['Desktop Chrome'] },
+            testMatch: /journeys\.spec\.ts/,
+            dependencies: ['settings'],
         },
     ],
 });

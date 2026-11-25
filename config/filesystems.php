@@ -70,6 +70,22 @@ return [
             'report' => false,
         ],
 
+        // P10a: off-server backups (spatie/laravel-backup, BACKUP_DISKS=backups) on any
+        // S3-compatible storage (Backblaze B2, Wasabi, Cloudflare R2, Hetzner, AWS, MinIO).
+        // The archives are encrypted before upload (BACKUP_ARCHIVE_PASSWORD).
+        'backups' => [
+            'driver' => 's3',
+            'key' => env('BACKUP_S3_KEY'),
+            'secret' => env('BACKUP_S3_SECRET'),
+            'region' => env('BACKUP_S3_REGION', 'us-east-1'),
+            'bucket' => env('BACKUP_S3_BUCKET'),
+            'endpoint' => env('BACKUP_S3_ENDPOINT'),
+            'use_path_style_endpoint' => (bool) env('BACKUP_S3_PATH_STYLE', false),
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => true,
+        ],
+
     ],
 
     /*

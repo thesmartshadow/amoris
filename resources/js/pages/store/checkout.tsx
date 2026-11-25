@@ -158,6 +158,8 @@ export default function Checkout({
                 )}
             >
                 <form
+                    method="post"
+                    action={store.url({ locale })}
                     noValidate
                     onSubmit={(e) => {
                         e.preventDefault();

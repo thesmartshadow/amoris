@@ -53,6 +53,9 @@ for (const locale of ['ar', 'en'] as const) {
 
 test('the language switch keeps the path and the query', async ({ page }) => {
     await page.goto('/ar/collections/women?ref=switch');
+    // P10a: the known CI flake (P09 main run: passed only on its retry) — the switch is an Inertia
+    // link once hydrated and a plain page load before; tap the hydrated page, like the other specs
+    await waitForInteractive(page);
     await page
         .locator('header')
         .getByRole('link', { name: /^English/ })

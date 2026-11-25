@@ -30,6 +30,8 @@ export default function ForgotPassword({ status }: { status?: string | null }) {
         >
             <StatusNote status={status} />
             <form
+                method="post"
+                action={email.url({ locale })}
                 noValidate
                 className="grid gap-5"
                 onSubmit={(e) => {

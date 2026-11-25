@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\AdminAppAuthentication;
 use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Support\AdminNavigationGroup;
@@ -9,11 +10,11 @@ use App\Filament\Support\AmorisPalette;
 use App\Filament\Support\InitialsAvatarProvider;
 use App\Http\Controllers\Admin\PrintOrder;
 use App\Http\Controllers\Admin\SwitchAdminLocale;
+use App\Http\Middleware\EndRevokedAdminSession;
 use App\Http\Middleware\NoIndex;
 use App\Http\Middleware\RequireAdminMultiFactor;
 use App\Http\Middleware\SetAdminLocale;
 use App\Livewire\AdminDatabaseNotifications;
-use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -51,9 +52,11 @@ class AdminPanelProvider extends PanelProvider
             // (Filament registers the set-up page and its middleware while routes load, before
             // anyone signs in); RequireAdminMultiFactor narrows it to owners and the staff an owner
             // chose. Sign-in asks for the code whenever the account has an app.
+            // P10a: binding an app needs a code e-mailed to the account (AdminAppAuthentication);
+            // "remember this device" lives in the sign-in page (Login, AdminDeviceTrust).
             ->multiFactorAuthentication(
                 // codeWindow(1): the current code ±30 s (Filament's default 8 accepts 17 codes, audit S6)
-                [AppAuthentication::make()->recoverable()->regenerableRecoveryCodes()->codeWindow(1)->brandName('AMORIS')],
+                [AdminAppAuthentication::make()->recoverable()->regenerableRecoveryCodes()->codeWindow(1)->brandName('AMORIS')],
                 isRequired: true,
             )
             ->multiFactorAuthenticationRequiredMiddlewareName(RequireAdminMultiFactor::class)
@@ -120,6 +123,10 @@ class AdminPanelProvider extends PanelProvider
             ->persistentMiddleware([RequireAdminMultiFactor::class])
             ->authMiddleware([
                 Authenticate::class,
-            ]);
+            ])
+            // P10a: sessions older than the account's last revocation end (pages and Livewire updates)
+            ->authMiddleware([
+                EndRevokedAdminSession::class,
+            ], isPersistent: true);
     }
 }

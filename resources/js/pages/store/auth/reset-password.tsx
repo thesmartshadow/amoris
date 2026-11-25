@@ -29,6 +29,8 @@ export default function ResetPassword({
     return (
         <AuthPage title={t('store.auth.reset.title')}>
             <form
+                method="post"
+                action={update.url({ locale })}
                 noValidate
                 className="grid gap-5"
                 onSubmit={(e) => {

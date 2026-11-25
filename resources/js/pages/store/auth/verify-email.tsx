@@ -41,6 +41,8 @@ export default function VerifyEmail({ status }: { status?: string | null }) {
                 }
             />
             <form
+                method="post"
+                action={send.url({ locale })}
                 onSubmit={(e) => {
                     e.preventDefault();
                     form.post(send.url({ locale }));

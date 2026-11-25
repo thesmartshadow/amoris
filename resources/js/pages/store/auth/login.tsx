@@ -46,6 +46,8 @@ export default function Login({
         >
             <StatusNote status={status} />
             <form
+                method="post"
+                action={store.url({ locale })}
                 noValidate
                 className="grid gap-5"
                 onSubmit={(e) => {

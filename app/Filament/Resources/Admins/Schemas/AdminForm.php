@@ -50,10 +50,14 @@ class AdminForm
                         ->helperText(__('admin.admins.is_active_help'))
                         ->visibleOn('edit'),
                     // P09: owners always need an authenticator app; for staff it is the owner's call
+                    // (P10a: on by default for new staff; only an owner sees the switch)
                     Toggle::make('mfa_required')
                         ->label(__('admin.admins.mfa_required'))
                         ->helperText(__('admin.admins.mfa_required_help'))
-                        ->visible(fn (?Admin $record): bool => $record !== null && Gate::forUser(Panel::admin())->allows('requireMfa', $record)),
+                        ->default(true)
+                        ->visible(fn (?Admin $record): bool => $record === null
+                            ? Panel::admin()->role === AdminRole::Owner
+                            : Gate::forUser(Panel::admin())->allows('requireMfa', $record)),
                     Select::make('role')
                         ->label(__('admin.admins.role'))
                         ->helperText(__('admin.admins.role_help'))

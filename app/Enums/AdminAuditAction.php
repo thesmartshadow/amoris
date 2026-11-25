@@ -24,6 +24,10 @@ enum AdminAuditAction: string implements HasLabel
     case ProfileUpdated = 'profile_updated';
     case SignedIn = 'signed_in';
     case SignInFailed = 'sign_in_failed';
+    case MfaEnrolmentCodeSent = 'mfa_enrolment_code_sent';
+    case MfaEnrolmentCodeFailed = 'mfa_enrolment_code_failed';
+    case DeviceRemembered = 'device_remembered';
+    case SignedOutEverywhere = 'signed_out_everywhere';
 
     public function getLabel(): string
     {

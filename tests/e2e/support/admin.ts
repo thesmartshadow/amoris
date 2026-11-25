@@ -1,6 +1,8 @@
 import { createHmac } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import type { Page } from '@playwright/test';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { expect } from '@playwright/test';
+import type { BrowserContext, Locator, Page } from '@playwright/test';
 
 // P09: the demo owner (AdminDemoSeeder, local only) must use an authenticator app like every
 // owner. Its random TOTP secret is written next to the password in
@@ -39,40 +41,89 @@ export function totp(secret: string, at = Date.now()): string {
     return code.toString().padStart(6, '0');
 }
 
+export const ADMIN_STATE = 'storage/playwright/.auth/admin.json';
+const LAST_STEP = 'storage/playwright/.auth/totp-step';
+
+/** The 30 s TOTP step a moment falls in. */
+const totpStep = (at = Date.now()) => Math.floor(at / 30_000);
+
+/** Email + password: the page then shows the authenticator challenge (answered or not). */
+export async function submitAdminPassword(page: Page): Promise<void> {
+    const owner = demoOwner();
+    await page.goto('/admin/login');
+    await page.locator('input[type="email"]').fill(owner.email);
+    await page.locator('input[type="password"]').fill(owner.password);
+    await page.locator('form button[type="submit"]').click();
+    await arrived(page, page.locator('input[autocomplete="one-time-code"]'));
+}
+
 /**
- * Password, then the authenticator code. Filament refuses a code that was already used, so when
- * another spec signed in during the same 30 s step, wait for the next step and sign in again.
- * With MFA a sign-in is two `authenticate` calls, and Filament allows 5 a minute per address:
- * when the specs together reach that, the code field does not come — wait the minute out.
+ * Waits for `next`, or fails at once with the panel's refusal: Filament allows 5 sign-in calls a
+ * minute per address (a code sign-in is two), and says so in a danger notification.
+ */
+async function arrived(page: Page, next: Locator): Promise<void> {
+    const refusal = page.locator('.fi-no-notification-title');
+    await expect(next.or(refusal).first()).toBeVisible({ timeout: 15_000 });
+    if (await refusal.isVisible()) {
+        throw new Error(
+            `admin sign-in refused: ${(await page.locator('.fi-no-notification').first().innerText()).replace(/\s+/g, ' ')}`,
+        );
+    }
+}
+
+/**
+ * Password, then the authenticator code — only the admin-setup project, once per run. Filament
+ * accepts a code once per 30 s step, and the panel counts every refused code against the account
+ * (owners e-mailed at 5, the account locked at 10 an hour), so the step used is recorded and a
+ * new sign-in waits for a later step (only when runs start within 30 s of each other). No retry.
+ */
+export async function signInAdminWithCode(page: Page): Promise<void> {
+    const owner = demoOwner();
+    const last = existsSync(LAST_STEP)
+        ? Number(readFileSync(LAST_STEP, 'utf8'))
+        : 0;
+    await expect
+        .poll(() => totpStep(), { timeout: 35_000, intervals: [1_000] })
+        .toBeGreaterThan(last);
+
+    await submitAdminPassword(page);
+    const step = totpStep();
+    mkdirSync(dirname(LAST_STEP), { recursive: true });
+    // recorded before it is sent: even a refused code is never tried again
+    writeFileSync(LAST_STEP, String(step));
+    await page.locator('input[autocomplete="one-time-code"]').click();
+    await page.keyboard.type(totp(owner.totp, step * 30_000));
+    // the challenge form has two submit buttons (confirm, use a recovery code): Enter confirms
+    await page.keyboard.press('Enter');
+    const refusal = page.locator('.fi-no-notification-title');
+    await expect
+        .poll(
+            async () =>
+                (await refusal.isVisible())
+                    ? 'refused'
+                    : new URL(page.url()).pathname,
+            { timeout: 15_000 },
+        )
+        .toMatch(/^(refused|\/admin)$/);
+    if (await refusal.isVisible()) {
+        throw new Error(
+            `admin sign-in refused: ${(await page.locator('.fi-no-notification').first().innerText()).replace(/\s+/g, ' ')}`,
+        );
+    }
+}
+
+/**
+ * Every spec reuses the session the admin-setup project signed in (tests/e2e/admin.setup.ts): its
+ * cookies go into this page's context and the dashboard must open without the login page. One
+ * sign-in per run instead of one per spec: parallel specs signing in at once went past Filament's
+ * 5-a-minute limit per address (an MFA sign-in is two calls; P10a baseline run: "too many sign-in
+ * attempts", read by the old helper as a refused code) and could replay each other's codes.
  */
 export async function signInAdmin(page: Page): Promise<void> {
-    const owner = demoOwner();
-
-    for (let attempt = 0; attempt < 4; attempt++) {
-        await page.goto('/admin/login');
-        await page.locator('input[type="email"]').fill(owner.email);
-        await page.locator('input[type="password"]').fill(owner.password);
-        await page.locator('form button[type="submit"]').click();
-
-        const first = page.locator('input[autocomplete="one-time-code"]');
-        try {
-            await first.waitFor({ timeout: 8_000 });
-        } catch {
-            // rate limited (Filament's notice): the limiter's minute passes, then again
-            await page.waitForTimeout(61_000);
-            continue;
-        }
-        await first.click();
-        await page.keyboard.type(totp(owner.totp));
-        // the challenge form has two submit buttons (confirm, use a recovery code): Enter confirms
-        await page.keyboard.press('Enter');
-        try {
-            await page.waitForURL('**/admin', { timeout: 5_000 });
-            return;
-        } catch {
-            // a used or expired code: the next 30 s step
-            await page.waitForTimeout(30_000 - (Date.now() % 30_000) + 500);
-        }
-    }
-    throw new Error('admin sign-in: refused 4 times (code or rate limit)');
+    const state = JSON.parse(readFileSync(ADMIN_STATE, 'utf8')) as {
+        cookies: Parameters<BrowserContext['addCookies']>[0];
+    };
+    await page.context().addCookies(state.cookies);
+    await page.goto('/admin');
+    await expect(page).toHaveURL(/\/admin$/);
 }

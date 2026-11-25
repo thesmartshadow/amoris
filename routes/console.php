@@ -1,5 +1,7 @@
 <?php
 
+use App\Domain\Ops\Heartbeat;
+use App\Jobs\QueueHeartbeat;
 use App\Models\Cart;
 use App\Models\User;
 use Illuminate\Foundation\Inspiring;
@@ -17,3 +19,14 @@ Schedule::command('model:prune', ['--model' => [Cart::class, User::class]])->dai
 // reset tokens removed
 Schedule::command('queue:prune-failed', ['--hours' => 168])->daily()->onOneServer();
 Schedule::command('auth:clear-resets')->hourly()->onOneServer();
+
+// P10a monitoring: heartbeats read by /up (HEALTH_REQUIRE_WORKERS) and the e-mail monitor
+Schedule::call(fn () => app(Heartbeat::class)->beat(Heartbeat::SCHEDULER))->everyMinute()->name('heartbeat:scheduler')->onOneServer();
+Schedule::job(new QueueHeartbeat)->everyMinute()->name('heartbeat:queue')->onOneServer();
+Schedule::command('amoris:monitor')->everyFiveMinutes()->onOneServer()->withoutOverlapping();
+
+// P10a backups (config/backup.php): cleanup, then the encrypted DB + media backup, nightly in
+// Baghdad time; backup:monitor e-mails when the newest one is missing or older than a day
+Schedule::command('backup:clean')->dailyAt('03:00')->timezone((string) config('amoris.timezone'))->onOneServer();
+Schedule::command('backup:run')->dailyAt('03:30')->timezone((string) config('amoris.timezone'))->onOneServer()->withoutOverlapping();
+Schedule::command('backup:monitor')->dailyAt('09:00')->timezone((string) config('amoris.timezone'))->onOneServer();

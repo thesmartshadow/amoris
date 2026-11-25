@@ -51,3 +51,10 @@ yarn-error.log
 docs/design/perf/p08/traces/
 docs/design/perf/*/lighthouse/
 docs/design/perf/p08/ab/
+
+# P10a: production TLS material and local production test env
+/docker/prod/certs/*.pem
+/docker/prod/letsencrypt/
+
+# P10a: deploy state on the server (releases, pre-deploy dumps)
+/.deploy/

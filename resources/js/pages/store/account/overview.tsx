@@ -71,6 +71,8 @@ export default function Overview({
                     />
                     {!profile.verified && (
                         <form
+                            method="post"
+                            action={send.url({ locale })}
                             className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border border-sand-300 px-4 py-2"
                             onSubmit={(e) => {
                                 e.preventDefault();

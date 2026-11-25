@@ -22,6 +22,9 @@ return [
         // Dev: where the app container reaches the Vite dev server (compose: http://vite:5173).
         'hot_url' => env('INERTIA_SSR_HOT_URL'),
         // 'bundle' => base_path('bootstrap/ssr/ssr.mjs'),
+        // P10a production: the SSR server runs in its own container, so the app container has no
+        // bundle on disk to look for (INERTIA_SSR_ENSURE_BUNDLE=false in docker-compose.prod.yml)
+        'ensure_bundle_exists' => (bool) env('INERTIA_SSR_ENSURE_BUNDLE', true),
 
     ],
 

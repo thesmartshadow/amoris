@@ -65,6 +65,8 @@ export default function Profile({ profile, status }: Props) {
                         {t('store.account.profile.details')}
                     </SectionTitle>
                     <form
+                        method="post"
+                        action={updateProfile.url({ locale })}
                         noValidate
                         className="grid gap-5"
                         onSubmit={(e) => {
@@ -79,6 +81,7 @@ export default function Profile({ profile, status }: Props) {
                             });
                         }}
                     >
+                        <input type="hidden" name="_method" value="put" />
                         <Field
                             label={t('store.auth.field.name')}
                             error={details.errors.name}
@@ -190,6 +193,8 @@ export default function Profile({ profile, status }: Props) {
                         {t('store.account.password.title')}
                     </SectionTitle>
                     <form
+                        method="post"
+                        action={updatePassword.url({ locale })}
                         noValidate
                         className="grid gap-5"
                         onSubmit={(e) => {
@@ -204,6 +209,7 @@ export default function Profile({ profile, status }: Props) {
                             });
                         }}
                     >
+                        <input type="hidden" name="_method" value="put" />
                         {/* the password manager pairs the new password with this account */}
                         <input
                             type="text"

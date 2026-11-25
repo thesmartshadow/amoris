@@ -60,6 +60,15 @@ class AdminPolicy
         return $this->isOwner($actor) && $actor->isNot($admin) && $admin->role === AdminRole::Staff;
     }
 
+    /**
+     * P10a: ending every session and remembered device of an account — an owner for any account,
+     * anyone for their own (from the profile page; the current session stays).
+     */
+    public function signOutEverywhere(User|Admin $actor, Admin $admin): bool
+    {
+        return $actor instanceof Admin && $actor->is_active && ($this->isOwner($actor) || $actor->is($admin));
+    }
+
     public function changeRole(User|Admin $actor, Admin $admin): bool
     {
         return $this->isOwner($actor) && $actor->isNot($admin);

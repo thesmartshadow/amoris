@@ -74,6 +74,33 @@ return [
         'mfa_pending' => 'Required, not set up yet: the next sign-in asks for it.',
         'mfa_required' => 'Require an authenticator app',
         'mfa_required_help' => 'This person must set up an authenticator app (codes on the phone) before using the panel. Owners always need one.',
+        'sign_out_everywhere' => 'Sign out all devices',
+        'sign_out_everywhere_help' => 'Ends this account\'s sign-in on every other device and forgets its remembered devices; the next sign-in asks for the app code.',
+        'sign_out_everywhere_self' => 'Sign out my other devices',
+        'sign_out_everywhere_done' => 'Done: the other devices are signed out.',
+        'email_locked' => 'Set up your authenticator app first to change your email, or ask the store owner.',
+    ],
+
+    'mfa_enrolment' => [
+        'instruction' => 'To make sure it is you, we sent a 6-digit code to :email. It works once, for :minutes minutes.',
+        'code_label' => 'Code sent to your email',
+        'resend' => 'Send a new code',
+        'invalid' => 'The code is wrong or has expired. After :max wrong tries a new code is needed.',
+        'delivery' => [
+            'sent' => 'We sent a code to your email.',
+            'throttled' => 'Wait a minute before asking for a new code (5 emails an hour at most).',
+            'failed' => 'The email could not be sent right now. Try again shortly or tell the developer.',
+        ],
+        'mail' => [
+            'subject' => 'Two-step sign-in set-up code — AMORIS',
+            'line' => 'This code links an authenticator app to your AMORIS admin account. It works once, for :minutes minutes:',
+            'not_you' => 'If you did not ask for it, someone else knows your password: do not share the code, change your password now and tell the store owner.',
+        ],
+    ],
+
+    'mfa_device' => [
+        'remember' => 'Remember this device for :days days',
+        'remember_help' => 'Only on your own phone or computer. The password is always asked.',
     ],
 
     'security_notice' => [
@@ -108,6 +135,10 @@ return [
             'sign_in_failures_capped' => 'Many wrong passwords (from several addresses)',
             'profile_updated' => 'Own profile edited',
             'signed_in' => 'Signed in',
+            'mfa_enrolment_code_sent' => 'Authenticator set-up code sent',
+            'mfa_enrolment_code_failed' => 'Wrong set-up code',
+            'device_remembered' => 'Trusted device saved',
+            'signed_out_everywhere' => 'Signed out of all devices',
             'sign_in_failed' => 'Wrong password',
         ],
     ],

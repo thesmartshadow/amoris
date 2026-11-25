@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Gate;
 /**
  * New admin accounts are always active staff with the shared staff role; extra permissions are
  * granted one by one (only ones the actor holds). Owners are made with ChangeAdminRole.
+ * P10a (owner decision): new staff need an authenticator app unless an owner switches it off.
  */
 final class CreateAdmin
 {
@@ -21,12 +22,15 @@ final class CreateAdmin
     /**
      * @param  array{name: string, email: string, password: string}  $data
      * @param  list<AdminPermission>  $extraPermissions
+     * @param  bool  $mfaRequired  only an owner may pass false (anyone else creates with it on)
      */
-    public function __invoke(Admin $actor, array $data, array $extraPermissions = []): Admin
+    public function __invoke(Admin $actor, array $data, array $extraPermissions = [], bool $mfaRequired = true): Admin
     {
         Gate::forUser($actor)->authorize('create', Admin::class);
 
-        return DB::transaction(function () use ($actor, $data, $extraPermissions): Admin {
+        $mfaRequired = $mfaRequired || $actor->role !== AdminRole::Owner;
+
+        return DB::transaction(function () use ($actor, $data, $extraPermissions, $mfaRequired): Admin {
             $admin = new Admin;
             $admin->fill([
                 'name' => $data['name'],
@@ -34,10 +38,10 @@ final class CreateAdmin
                 'password' => $data['password'],
                 'is_active' => true,
             ]);
-            $admin->forceFill(['role' => AdminRole::Staff])->save();
+            $admin->forceFill(['role' => AdminRole::Staff, 'mfa_required' => $mfaRequired])->save();
             $admin->assignRole(AdminPermission::STAFF_ROLE);
 
-            $this->audit->record($actor, $admin, AdminAuditAction::Created, ['role' => AdminRole::Staff->value]);
+            $this->audit->record($actor, $admin, AdminAuditAction::Created, ['role' => AdminRole::Staff->value, 'mfa_required' => $mfaRequired]);
             ($this->syncPermissions)($actor, $admin, $extraPermissions);
 
             return $admin;

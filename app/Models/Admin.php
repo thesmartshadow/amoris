@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Domain\Auth\AdminAuditLog;
+use App\Domain\Auth\AdminDeviceTrust;
 use App\Domain\Auth\AdminPermission;
 use App\Enums\AdminAuditAction;
 use App\Enums\AdminRole;
@@ -20,6 +21,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+use LogicException;
 use SensitiveParameter;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -34,6 +37,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property AdminRole $role
  * @property bool $is_active
  * @property bool $mfa_required set by an owner on a staff account (owners always need MFA)
+ * @property int $device_epoch revocation counter: remembered devices and sessions made under another value are void (P10a)
  * @property string|null $app_authentication_secret
  * @property array<string>|null $app_authentication_recovery_codes
  * @property string|null $remember_token
@@ -52,6 +56,13 @@ class Admin extends Authenticatable implements FilamentUser, HasAppAuthenticatio
 
     /** Spatie permissions live on the `admin` guard. */
     protected string $guard_name = 'admin';
+
+    /**
+     * P10a: the column default, also on a model not read back from the database yet.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['device_epoch' => 0];
 
     /**
      * The owner holds every permission; staff hold what their roles/direct grants give them.
@@ -83,9 +94,29 @@ class Admin extends Authenticatable implements FilamentUser, HasAppAuthenticatio
     /** Set when an app was enrolled in this request: its first recovery codes are part of the set-up. */
     private bool $enrollingMultiFactor = false;
 
-    /** Filament's set-up / disable actions land here: the change is written to the audit trail. */
+    /** Set by MfaEnrolmentCode::consume when the e-mailed enrolment code was used in this request. */
+    private bool $enrolmentProofAccepted = false;
+
+    /**
+     * @internal MfaEnrolmentCode only: the e-mailed code was used up, one secret may be bound now.
+     */
+    public function acceptEnrolmentProof(): void
+    {
+        $this->enrolmentProofAccepted = true;
+    }
+
+    /**
+     * Filament's set-up / disable actions land here: the change is written to the audit trail.
+     * P10a: a new secret is accepted only right after the e-mailed enrolment code was used up —
+     * whatever screen or code path calls this, a password alone never binds an app.
+     */
     public function saveAppAuthenticationSecret(#[SensitiveParameter] ?string $secret): void
     {
+        if (filled($secret) && ! $this->enrolmentProofAccepted) {
+            throw new LogicException('An authenticator app is bound only with the e-mailed enrolment code (MfaEnrolmentCode).');
+        }
+
+        $this->enrolmentProofAccepted = false;
         $had = $this->hasMultiFactor();
         $this->storeAppAuthenticationSecret($secret);
 
@@ -132,6 +163,42 @@ class Admin extends Authenticatable implements FilamentUser, HasAppAuthenticatio
         app(AdminAuditLog::class)->record($actor instanceof self ? $actor : $this, $this, $action, $details);
     }
 
+    /**
+     * P10a: voids every remembered device, "remember me" cookie and other panel session of the
+     * account (AdminDeviceTrust) — saved by the caller. A fresh random non-zero value, never derived
+     * from the (possibly stale) loaded one: two revocations racing with a sign-in between them can
+     * never write the value that sign-in recorded (automated review of 86f62ac).
+     */
+    public function revokeDevices(): void
+    {
+        do {
+            $epoch = random_int(1, 2_147_483_647);
+        } while ($epoch === (int) $this->getOriginal('device_epoch'));
+
+        $this->device_epoch = $epoch;
+        $this->setRememberToken(Str::random(60));
+    }
+
+    /**
+     * P10a: a new password or a change of authenticator (set-up, removal, server reset) revokes
+     * the account's devices and sessions, whatever code path saves it; the admin who made the change
+     * keeps the session they made it in.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Admin $admin): void {
+            if ($admin->exists && $admin->isDirty(['password', 'app_authentication_secret']) && ! $admin->isDirty('device_epoch')) {
+                $admin->revokeDevices();
+            }
+        });
+
+        static::saved(function (Admin $admin): void {
+            if ($admin->wasChanged('device_epoch')) {
+                app(AdminDeviceTrust::class)->keepCurrentSession($admin);
+            }
+        });
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
         return $panel->getId() === 'admin' && $this->is_active;
@@ -149,6 +216,7 @@ class Admin extends Authenticatable implements FilamentUser, HasAppAuthenticatio
             'role' => AdminRole::class,
             'is_active' => 'boolean',
             'mfa_required' => 'boolean',
+            'device_epoch' => 'integer',
         ];
     }
 }

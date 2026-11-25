@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Domain\Auth\AccountSignInLimit;
 use App\Domain\Auth\AdminAuditLog;
+use App\Domain\Auth\MfaEnrolmentCode;
 use App\Enums\AdminAuditAction;
 use App\Models\Admin;
 use Illuminate\Console\Attributes\Description;
@@ -18,7 +19,9 @@ use Illuminate\Validation\Rules\Password;
  * the server only (shell access is the proof of identity); removes the account's app and codes,
  * drops its "remember me" token, sets a new password unless --keep-password (which also ends its
  * other sessions) and writes `mfa_reset` to the audit trail. The
- * account must enrol a new app at its next sign-in (owners, staff with the requirement on).
+ * account must enrol a new app at its next sign-in (owners, staff with the requirement on) — with a
+ * code e-mailed to its address (P10a; amoris:admin-mfa-enrol-code prints one when mail is down).
+ * The app change also voids its remembered devices and other sessions (Admin::booted).
  */
 #[Signature('amoris:admin-mfa-reset {email : The admin account\'s email} {--keep-password : Keep the current password (default: set a new one, asked here, hidden, which signs the account out everywhere)} {--force : Do not ask for confirmation}')]
 #[Description('Remove the authenticator app and recovery codes of one admin account (lost phone and codes)')]
@@ -72,6 +75,7 @@ class ResetAdminMultiFactor extends Command
             ])->save();
             $audit->record(null, $admin, AdminAuditAction::MfaReset, ['by' => 'console', 'new_password' => $password !== null]);
             app(AccountSignInLimit::class)->clear('admin', $admin->email);
+            app(MfaEnrolmentCode::class)->forget($admin);
         });
 
         $this->info("Done. {$admin->email} must set up a new authenticator app at the next sign-in.");

@@ -7,7 +7,7 @@ P00 Bootstrap+tooling ─▶ P01a Brand foundation ─▶ P01b Design directions
  ─▶ P01d AMORIS Night (cinematic WebGL) ★
  ─▶ P02 Domain+settings
  ─▶ P03 Admin ─▶ P04 Store shell+home ─▶ P05 Catalog+product ─▶ P06 Accounts ─▶ P07 Cart+checkout ★
- ─▶ P08 Integrate+harden P01c ─▶ P09 Hardening ─▶ P10 E2E+launch
+ ─▶ P08 Integrate+harden P01c ─▶ P09 Hardening ─▶ P10a Launch prep ─▶ P10b Staging + UAT ─▶ P10c Go-live
 ★ = hard gate (human approval)     ◆ Photo gate: when real product photos arrive, re-run P01b card screenshots (any phase)
 ```
 
@@ -84,8 +84,24 @@ P00 Bootstrap+tooling ─▶ P01a Brand foundation ─▶ P01b Design directions
 - Audit first (findings list), then fixes. Sitemap/hreflang/JSON-LD, caching, images, axe AR/EN, keyboard checkout, CSP/headers/rate limits/uploads/audits.
 **DoD:** Lighthouse mobile ≥ 90 / 100 / 100 (perf/a11y/SEO) on home, listing, product; axe zero serious; `security-auditor` zero High/Critical.
 
-## P10 — E2E and launch
-- Full Playwright journeys (both stock modes), production compose, deploy/rollback scripts, backups + **restore drill**, mail DNS, monitoring, Arabic handover doc, validated product import.
-- Product importer (owner decision, P04 start): `php artisan amoris:import-products <file> --dry-run` — rows = sizes, upsert by slug, opening stock through StockLedger (reason import), reindex search; no admin UI. Dry run prints the diff and errors, writes nothing.
-- Launch checklist: **delete the demo data before the real import** (sample catalog, `*@demo.amoris.test`, `demo-owner@amoris.test`, `test@example.com`); owner MFA enabled (P09, required).
-**DoD:** E2E green 3× in CI; restore drill documented; owner sign-off.
+## P10a — Launch prep (no server needed)
+- **Admin MFA, owner decisions:** enrolment (first time and after any reset) needs a one-time code e-mailed to the admin's own address (short TTL, single use, throttled, audited) — a password alone never binds an authenticator; "remember this device for 30 days" (signed, httpOnly, Secure cookie bound to admin + device; revoked on password change, MFA reset, owner "sign out all devices"); staff MFA per person, default ON for new staff; docs/owner/mfa-ar.md in simple Arabic.
+- `docker-compose.prod.yml`: nginx (TLS-ready, rotated access/error logs, no query strings logged), app (php-fpm, php.ini-production, opcache, optimize), queue worker, scheduler, Inertia SSR; Postgres + Redis not exposed; non-root, healthchecks, limits for 2 vCPU / 4 GB. **STAGING switch** (one env flag): HTTP basic auth on everything + `X-Robots-Tag: noindex` + robots `Disallow: /`, tested. `.env.production.example` documented.
+- Deploy + rollback scripts, `docs/RUNBOOK.md`; health endpoint, failed-jobs + disk alerts, uptime instructions.
+- Backups: DB + media to S3-compatible storage, encrypted, 14 daily / 8 weekly / 6 monthly, failure alerts; **restore drill** locally against MinIO into a fresh stack, documented.
+- Product importer (owner decision, P04 start): `php artisan amoris:import-products <file> --dry-run` — rows = sizes, idempotent by SKU, images from a folder, opening stock through StockLedger (reason import), row-by-row Arabic error report, ends with the search reindex; no admin UI. Client template `docs/client/amoris-catalog-template.xlsx` + `docs/client/CLIENT-CHECKLIST-AR.md`.
+- QA: `docs/QA-PLAN.md` + `docs/client/UAT-CHECKLIST-AR.xlsx` (devices, flows, edge cases, severity, exit criteria); `docs/HANDOVER-AR.md`.
+- Full Playwright journeys AR + EN, phone + desktop, both stock modes — 3 runs, zero flakes.
+- `amoris:delete-demo-data` (dev only); production seeding creates only the owner.
+**DoD:** gates + CI green; restore drill documented; E2E 3× without a flake; merged, tag `p10a-done`.
+
+## P10b — Staging + UAT (on the VPS)
+- Deploy as **password-protected, noindex STAGING** on the VPS (STAGING flag on); TLS; mail DNS (SPF, DKIM, DMARC); off-host backups live + one restore from the real bucket.
+- Staging starts clean (production seed: owner + reference data only). Mail works first; the owner signs in and enrols (e-mailed code; `amoris:admin-mfa-enrol-code` as fallback); import the real catalog (`--dry-run`, fix, import, reindex, og images).
+- Manual UAT with the owner/staff on real devices (UAT-CHECKLIST-AR); fix blockers and majors; real-network phone measurement (×3 telemetry incl. menu/filter sheet INP).
+**DoD:** UAT exit criteria met (zero blockers, zero majors in checkout/orders); owner sign-off.
+
+## P10c — Go-live
+- STAGING flag off (indexable), final DNS, HSTS; Search Console (domain property, sitemap); WhatsApp link preview check.
+- First-week monitoring: uptime, failed jobs, disk, error log, backups, order flow; daily check-in then hand over.
+**DoD:** live store, sitemap accepted, one week without a blocker, handover signed.

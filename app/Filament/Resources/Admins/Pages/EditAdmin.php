@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Admins\Pages;
 use App\Actions\Admins\ChangeAdminRole;
 use App\Actions\Admins\DeleteAdmin;
 use App\Actions\Admins\SetAdminMfaRequirement;
+use App\Actions\Admins\SignOutAdminEverywhere;
 use App\Actions\Admins\UpdateAdmin;
 use App\Domain\Auth\AdminPermission;
 use App\Domain\Auth\Exceptions\LastActiveOwner;
@@ -12,7 +13,9 @@ use App\Enums\AdminRole;
 use App\Filament\Resources\Admins\AdminResource;
 use App\Filament\Support\Panel;
 use App\Models\Admin;
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +43,17 @@ class EditAdmin extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            // P10a: the owner ends every session and remembered device of this account
+            Action::make('signOutEverywhere')
+                ->label(__('admin.admins.sign_out_everywhere'))
+                ->modalDescription(__('admin.admins.sign_out_everywhere_help'))
+                ->color('gray')
+                ->requiresConfirmation()
+                ->visible(fn (Admin $record): bool => Gate::forUser(Panel::admin())->allows('signOutEverywhere', $record))
+                ->action(function (Admin $record): void {
+                    app(SignOutAdminEverywhere::class)(Panel::admin(), $record);
+                    Notification::make()->title(__('admin.admins.sign_out_everywhere_done'))->success()->send();
+                }),
             DeleteAction::make()
                 ->using(function (Admin $record): bool {
                     app(DeleteAdmin::class)(Panel::admin(), $record);

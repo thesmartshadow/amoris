@@ -68,6 +68,7 @@ test('ar phone: register → sign out → sign in → address → wishlist', asy
 
     // a wrong password: an Arabic message on the field, focus moved to it
     await page.goto('/ar/login');
+    await waitForInteractive(page);
     await page.getByLabel('البريد الإلكتروني').fill(email);
     await page
         .getByLabel('كلمة المرور', { exact: true })
@@ -84,6 +85,9 @@ test('ar phone: register → sign out → sign in → address → wishlist', asy
 
     // add an address (recipient prefilled with the account name; phone in Arabic-Indic digits)
     await page.goto('/ar/account/addresses/new');
+    await waitForInteractive(page);
+    // P10a: before hydration a submit is a native POST, never a GET carrying the address
+    await expect(page.locator('main form')).toHaveAttribute('method', 'post');
     await expect(page.getByLabel('اسم المستلم')).toHaveValue('زبون التجربة');
     await expect(page.getByLabel('رقم موبايل المستلم')).toHaveAttribute(
         'inputmode',
@@ -103,12 +107,16 @@ test('ar phone: register → sign out → sign in → address → wishlist', asy
 
     // heart a perfume on its page, find it in the wishlist, remove it there
     await page.goto('/ar/products/taif-rose');
+    // the store's JS starts after the first paint: a tap on server HTML before React has
+    // hydrated reaches no handler (P08, support/interactive.ts)
+    await waitForInteractive(page);
     const heart = page.getByRole('button', { name: 'أضف إلى المفضلة' });
     await heart.click();
     await expect(
         page.getByRole('button', { name: 'أزل من المفضلة' }),
     ).toBeVisible();
     await page.goto('/ar/wishlist');
+    await waitForInteractive(page);
     const cards = page.locator('main ul > li article');
     await expect(cards).toHaveCount(1);
     await cards

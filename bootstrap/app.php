@@ -3,6 +3,7 @@
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\StagingGate;
 use App\Http\Middleware\TrustProxies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,7 +21,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // P09: security headers + the per-request CSP nonce on every response (store, admin, errors)
+        // P10a: APP_STAGING=true → basic auth on everything but /up, noindex on every response
+        $middleware->prepend(StagingGate::class);
+        // P09: security headers + the per-request CSP nonce on every response (store, admin, errors;
+        // outermost, so the staging 401 carries them too)
         $middleware->prepend(SecurityHeaders::class);
         // P09 (audit S4): proxies from config; only APP_URL's host (and subdomains) answered in
         // production (TrustHosts skips local and tests)

@@ -99,6 +99,10 @@ return [
             'sslmode' => env('DB_SSLMODE', 'prefer'),
             // P09 (audit S7): query bindings (names, phones, addresses) never in exception messages
             'mask_bindings_in_exception_messages' => (bool) env('DB_MASK_BINDINGS', true),
+            // P10a backups: a dump that restores into any fresh database and role
+            'dump' => [
+                'add_extra_option' => '--no-owner --no-privileges',
+            ],
         ],
 
         'sqlsrv' => [

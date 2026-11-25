@@ -1,0 +1,37 @@
+# Production image build context (docker/prod/Dockerfile). Dependencies and build output are made
+# inside the image; local state, secrets and dev-only material never enter it.
+.git
+.github
+.claude
+.serena
+.agents
+.mcp.json
+.env
+.env.*
+!.env.example
+.phpunit.result.cache
+.phpunit.cache
+node_modules
+vendor
+public/build
+public/hot
+public/storage
+public/css/filament
+public/js/filament
+public/fonts/filament
+bootstrap/ssr
+bootstrap/cache/*.php
+storage/app/*
+!storage/app/.gitignore
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/framework/testing/*
+storage/logs/*
+storage/playwright
+storage/pail
+storage/inertia-devtools
+docs
+prompts
+tests
+*.md

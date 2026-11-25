@@ -41,12 +41,39 @@ return [
     ],
 
     /*
-    | P09 SEO: false on a copy that must stay out of search engines (staging): /robots.txt then
-    | disallows everything.
+    | P10a STAGING: one switch for a copy that must stay private and out of search engines — HTTP
+    | basic auth on every request except /up (App\Http\Middleware\StagingGate, and nginx for static
+    | files), `X-Robots-Tag: noindex, nofollow` on every response and /robots.txt "Disallow: /".
+    */
+
+    'staging' => [
+        'enabled' => (bool) env('APP_STAGING', false),
+        'user' => env('STAGING_USER'),
+        'password' => env('STAGING_PASSWORD'),
+    ],
+
+    /*
+    | P09 SEO: false on a copy that must stay out of search engines: /robots.txt then disallows
+    | everything. Always false while STAGING is on.
     */
 
     'seo' => [
-        'indexable' => (bool) env('SEO_INDEXABLE', true),
+        'indexable' => (bool) env('SEO_INDEXABLE', true) && ! (bool) env('APP_STAGING', false),
+    ],
+
+    /*
+    | P10a monitoring. /up checks the database and Redis; with `require_workers` (production) also
+    | that the scheduler (≤ 3 min) and the queue worker (≤ 15 min) left a heartbeat, so an uptime
+    | monitor on /up notices a stopped worker too. amoris:monitor (every 5 minutes) e-mails
+    | `alert_emails` about new failed jobs, low disk space and a stuck queue.
+    */
+
+    'monitoring' => [
+        'require_workers' => (bool) env('HEALTH_REQUIRE_WORKERS', false),
+        'alert_emails' => array_values(array_filter(array_map('trim', explode(',', (string) env('OPS_ALERT_EMAILS', ''))))),
+        'disk_min_free_percent' => (int) env('DISK_ALERT_PERCENT', 15),
+        'disk_min_free_gb' => (int) env('DISK_ALERT_GB', 3),
+        'queue_max_backlog' => (int) env('QUEUE_ALERT_BACKLOG', 200),
     ],
 
 ];

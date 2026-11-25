@@ -105,9 +105,14 @@ scripts/deploy/rollback.sh --to <sha>         # a specific earlier release (its 
 scripts/deploy/rollback.sh --restore-db       # ALSO restore the database dump taken before the bad deploy
 ```
 
-`--restore-db` asks you to type RESTORE. **Every order, customer and change since that deploy is
-lost** — use it only when the new release's migrations damaged data. Otherwise roll the code back
-and fix forward. Old images are pruned to the newest three per service; an older release is
+`--restore-db` asks you to type RESTORE before it changes anything. **Every order, customer and
+change since that deploy is lost from the store** — use it only when the new release's migrations
+damaged data. Otherwise roll the code back and fix forward. The dump is restored into a fresh
+database that then takes the store's database name, so tables the bad release created do not stay
+behind (they would make its fixed version's migrations fail). The database it replaced is **kept**
+as `amoris_pre_rollback_<UTC time>` — orders placed since the deploy can still be read from it
+(`dc exec postgres psql -U amoris -d amoris_pre_rollback_<…>`). Drop it once nothing more is
+needed from it: `dc exec postgres dropdb -U amoris amoris_pre_rollback_<…>`. Old images are pruned to the newest three per service; an older release is
 rebuilt with `deploy.sh --ref <tag>`.
 
 ## 4. TLS (Let's Encrypt)

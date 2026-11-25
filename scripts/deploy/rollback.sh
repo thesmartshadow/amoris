@@ -31,23 +31,41 @@ for image in app web ssr; do
 done
 export AMORIS_TAG="$TARGET"
 
-say "Rolling back ${CURRENT:-?} → $TARGET"
-dc exec -T app php artisan down --retry=15 --refresh=15 || true
-
+# Ask before anything changes. Docker calls below never read this script's stdin (</dev/null):
+# `docker compose exec` forwards stdin, and once swallowed the RESTORE typed for this prompt.
 if [ "$RESTORE" = 1 ]; then
     dump="$STATE_DIR/predeploy-$CURRENT.dump"
     [ -f "$dump" ] || die "no pre-deploy dump for $CURRENT ($dump)"
     printf 'Type RESTORE to replace the database with %s: ' "$dump"
-    read -r answer
-    [ "$answer" = "RESTORE" ] || die "cancelled"
-    say "Restoring the database from $dump"
-    dc stop app queue scheduler
-    dc exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner --no-privileges --single-transaction' < "$dump"
+    answer=""
+    read -r answer || true
+    [ "$answer" = "RESTORE" ] || die "cancelled — nothing was changed"
 fi
 
-dc up -d --wait --remove-orphans app queue scheduler ssr nginx
-dc run --rm --no-deps -e AMORIS_OPTIMIZE=0 app php artisan settings:clear-cache
-dc exec -T app php artisan up || true
+say "Rolling back ${CURRENT:-?} → $TARGET"
+dc exec -T app php artisan down --retry=15 --refresh=15 </dev/null || true
+
+if [ "$RESTORE" = 1 ]; then
+    # Into a fresh database, then swap names: `pg_restore --clean` drops only what the dump holds,
+    # so a table the failed release created stayed behind and its migration failed on the next
+    # deploy ("relation already exists"). The database as it was is kept, not dropped.
+    db="$(env_value DB_DATABASE)"; db="${db:-amoris}"
+    kept="${db}_pre_rollback_$(date -u +%Y%m%d%H%M%S)"
+    say "Restoring $dump into a fresh database"
+    dc stop app queue scheduler
+    dc exec -T postgres sh -c 'dropdb -U "$POSTGRES_USER" --if-exists amoris_restore && createdb -U "$POSTGRES_USER" -O "$POSTGRES_USER" amoris_restore' </dev/null
+    dc exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d amoris_restore --no-owner --no-privileges --single-transaction --exit-on-error' < "$dump"
+    dc exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 -q' >/dev/null <<SQL
+SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$db' AND pid <> pg_backend_pid();
+ALTER DATABASE "$db" RENAME TO "$kept";
+ALTER DATABASE amoris_restore RENAME TO "$db";
+SQL
+    ok "Database restored; the one it replaced is kept as $kept (RUNBOOK §3: drop it when no longer needed)"
+fi
+
+dc up -d --wait --remove-orphans app queue scheduler ssr nginx </dev/null
+dc run --rm --no-deps -e AMORIS_OPTIMIZE=0 app php artisan settings:clear-cache </dev/null
+dc exec -T app php artisan up </dev/null || true
 
 smoke
 

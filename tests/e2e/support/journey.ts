@@ -271,6 +271,9 @@ export async function cancelOwnOrder(
     locale: Locale,
 ): Promise<void> {
     const w = words(locale);
+    // callers may have just reloaded the page (CI run 45617398368: the tap landed on the server
+    // HTML after a reload, the dialog never opened) — tap the hydrated page
+    await waitForInteractive(page);
     await page.getByRole('button', { name: w.cancel, exact: true }).click();
     await page
         .getByRole('dialog')

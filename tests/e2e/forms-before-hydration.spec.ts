@@ -13,36 +13,39 @@ import { expect, test } from '@playwright/test';
 
 test.use({ javaScriptEnabled: false });
 
-const forms: { path: string; fields: Record<string, string> }[] = [
+// a fresh address per test: the store throttles sign-ins and reset links per e-mail (5 a minute,
+// 1 a minute, a failure cap an hour), so a fixed one is refused (429) on the next run
+const nobody = () =>
+    `nobody-early-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.test`;
+
+const forms: { path: string; fields: () => Record<string, string> }[] = [
     {
         path: '/ar/login',
-        fields: {
-            email: 'nobody-early@example.test',
-            password: 'typed-early-1',
-        },
+        fields: () => ({ email: nobody(), password: 'typed-early-1' }),
     },
     {
         path: '/en/login',
-        fields: {
-            email: 'nobody-early@example.test',
-            password: 'typed-early-2',
-        },
+        fields: () => ({ email: nobody(), password: 'typed-early-2' }),
     },
     // no account has this address: no reset e-mail is sent
-    {
-        path: '/ar/forgot-password',
-        fields: { email: 'nobody-early@example.test' },
-    },
+    { path: '/ar/forgot-password', fields: () => ({ email: nobody() }) },
 ];
 
-for (const { path, fields } of forms) {
+for (const { path, fields: make } of forms) {
     test(`${path}: sent before hydration it is a POST and no field reaches a URL`, async ({
         page,
     }) => {
+        const fields = make();
         const navigations: { method: string; url: string }[] = [];
+        const statuses: number[] = [];
         page.on('request', (r) => {
             if (r.isNavigationRequest()) {
                 navigations.push({ method: r.method(), url: r.url() });
+            }
+        });
+        page.on('response', (r) => {
+            if (r.request().isNavigationRequest()) {
+                statuses.push(r.status());
             }
         });
         await page.goto(path);
@@ -56,6 +59,8 @@ for (const { path, fields } of forms) {
         expect(navigations.length).toBeGreaterThanOrEqual(2);
         expect(navigations[1].method).toBe('POST');
         expect(new URL(navigations[1].url).pathname).toBe(path);
+        // handled, not refused: a redirect back with the outcome (a 419 would be a refusal)
+        expect(statuses[1]).toBe(302);
         for (const { url } of navigations) {
             expect(new URL(url).search).toBe('');
             for (const value of Object.values(fields)) {

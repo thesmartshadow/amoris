@@ -1,0 +1,23 @@
+12:54:25.683 AFTER REGISTER url= http://192.168.0.120:8080/ar/register/check-email
+12:54:25.823 --- click sign in
+12:54:26.076 CONSOLE warning Encryption is not supported in this environment. SSL is required.
+12:54:26.076 PAGEERROR Unable to encrypt history
+12:54:31.862 AFTER LOGIN url= http://192.168.0.120:8080/ar/login
+12:54:31.862 COOKIES [{"n":"appearance","secure":false,"ss":"Lax","d":"192.168.0.120"},{"n":"XSRF-TOKEN","secure":false,"ss":"Lax","d":"192.168.0.120"},{"n":"amoris-fragrance-session","secure":false,"ss":"Lax","d":"192.168.0.120"}]
+12:54:32.028 CONSOLE warning Encryption is not supported in this environment. SSL is required.
+12:54:32.029 PAGEERROR Unable to encrypt history
+12:54:32.082 --- tap طلباتي
+12:54:36.113 after tap طلباتي http://192.168.0.120:8080/ar/account -> http://192.168.0.120:8080/ar/account
+12:54:36.115 --- tap العناوين
+12:54:40.144 after tap العناوين http://192.168.0.120:8080/ar/account -> http://192.168.0.120:8080/ar/account
+12:54:40.145 --- tap المفضلة
+12:54:44.176 after tap المفضلة http://192.168.0.120:8080/ar/account -> http://192.168.0.120:8080/ar/account
+12:54:44.316 --- signed-in nav from /ar tap /ar/collections/men
+12:55:14.319 click failed locator.click: Timeout 30000ms exceeded.
+12:55:22.325 nav result /ar -> http://192.168.0.120:8080/ar 38009ms
+12:55:22.427 CONSOLE warning Encryption is not supported in this environment. SSL is required.
+12:55:22.428 PAGEERROR Unable to encrypt history
+12:55:22.480 --- signed-in nav from /ar/account tap /ar
+12:55:30.512 nav result /ar/account -> http://192.168.0.120:8080/ar/account 8032ms
+12:55:30.514 TOASTS []
+12:55:30.515 isSecureContext false subtle undefined

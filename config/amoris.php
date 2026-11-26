@@ -38,6 +38,12 @@ return [
         // P09 (audit S4): the reverse proxy / CDN in front of the app, comma-separated IPs or CIDRs
         // ('*' = any, only when nothing else can reach the app). Empty = trust no proxy.
         'trusted_proxies' => env('TRUSTED_PROXIES', ''),
+        // P10a-fixes: the LAN phone preview (compose.lan.yaml, scripts/design/lan-serve.sh) is plain
+        // http on a LAN address, which browsers do not treat as a secure context: no crypto.subtle,
+        // so Inertia cannot encrypt history and every signed-in page hangs. The preview turns that
+        // encryption off (App\Http\Middleware\EncryptSignedInHistory). Never in production: the
+        // flag is ignored there, whatever the environment says (ProductionConfigTest).
+        'lan_preview' => (bool) env('AMORIS_LAN_PREVIEW', false) && env('APP_ENV', 'production') !== 'production',
     ],
 
     /*

@@ -1,0 +1,84 @@
+// LAN repro: register → sign in → account links, on a phone profile, against BASE.
+const { chromium, devices } = require('@playwright/test');
+const BASE = process.env.BASE || 'http://192.168.0.120:8080';
+const log = (...a) => console.log(new Date().toISOString().slice(11, 23), ...a);
+
+(async () => {
+    const browser = await chromium.launch();
+    const ctx = await browser.newContext({ ...devices['Pixel 7'] });
+    await ctx.addInitScript(() => {
+        new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) {
+            if (n.nodeType === 1 && (n.matches?.('[data-sonner-toast]') || n.querySelector?.('[data-sonner-toast]'))) console.log('TOAST-SHOWN ' + location.pathname + ' :: ' + n.textContent);
+        } }).observe(document, { childList: true, subtree: true });
+    });
+    const page = await ctx.newPage();
+    page.on('console', (m) => log('CONSOLE', m.type(), m.text().slice(0, 400)));
+    page.on('pageerror', (e) => log('PAGEERROR', e.message.slice(0, 400)));
+    page.on('requestfailed', (r) => log('REQFAILED', r.method(), r.url(), r.failure()?.errorText));
+    page.on('response', async (r) => {
+        const req = r.request();
+        const t = req.resourceType();
+        if (t === 'document' || t === 'xhr' || t === 'fetch' || r.status() >= 300) {
+            const h = r.headers();
+            log('RESP', r.status(), req.method(), t, r.url(),
+                'x-inertia=' + (h['x-inertia'] || ''), 'loc=' + (h['location'] || h['x-inertia-location'] || ''),
+                'set-cookie=' + (h['set-cookie'] || '').replace(/=[^;\n]{8,}/g, '=…'));
+        }
+    });
+    const email = `lan-${Date.now()}@example.test`;
+    const password = `lan-${Math.random().toString(36).slice(2, 12)}`;
+
+    await page.goto(BASE + '/ar/register');
+    const csp = (await (await ctx.request.get(BASE + '/ar/login')).headersArray()).filter((h) => /security|strict|content-sec/i.test(h.name));
+    log('LOGIN HEADERS', JSON.stringify(csp));
+    await page.waitForSelector('html[data-motion]', { timeout: 20000 });
+    await page.getByLabel('الاسم').fill('زبون LAN');
+    await page.getByLabel('البريد الإلكتروني').fill(email);
+    await page.getByLabel('كلمة المرور', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'أنشئ الحساب' }).click();
+    await page.waitForTimeout(4000);
+    log('AFTER REGISTER url=', page.url());
+
+    await page.goto(BASE + '/ar/login');
+    await page.waitForSelector('html[data-motion]', { timeout: 20000 });
+    await page.getByLabel('البريد الإلكتروني').fill(email);
+    await page.getByLabel('كلمة المرور', { exact: true }).fill(password);
+    log('--- click sign in');
+    await page.getByRole('button', { name: 'دخول' }).click();
+    await page.waitForTimeout(6000);
+    log('AFTER LOGIN url=', page.url());
+    log('COOKIES', JSON.stringify((await ctx.cookies()).map((c) => ({ n: c.name, secure: c.secure, ss: c.sameSite, d: c.domain }))));
+    await page.screenshot({ path: '/scratch/after-login.png' });
+
+    // account links
+    await page.goto(BASE + '/ar/account');
+    await page.waitForSelector('html[data-motion]', { timeout: 20000 });
+    log('ACCOUNT url=', page.url());
+    const links = await page.locator('a[href*="/ar/account"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+    log('ACCOUNT LINKS', JSON.stringify(links));
+    for (const name of ['طلباتي', 'العناوين', 'المفضلة']) {
+        const l = page.getByRole('link', { name }).first();
+        if (!(await l.count())) { log('no link', name); continue; }
+        log('--- tap', name);
+        const before = page.url();
+        await l.click();
+        await page.waitForTimeout(4000);
+        log('after tap', name, before, '->', page.url());
+    }
+    // signed in, guest pages: home -> a collection link; account (full load) -> home link
+    for (const [start, sel] of [['/ar', 'a[href$="/ar/men"], a[href*="/ar/collections"], a[href*="/ar/shop"]'], ['/ar/account', 'header a[href$="/ar"]']]) {
+        await page.goto(BASE + start);
+        await page.waitForSelector('html[data-motion]', { timeout: 20000 });
+        const l = page.locator(sel).first();
+        const href = await l.getAttribute('href').catch(() => null);
+        log('--- signed-in nav from', start, 'tap', href);
+        const t0 = Date.now();
+        await l.click().catch((e) => log('click failed', e.message.slice(0, 120)));
+        await page.waitForURL((u) => u.toString() !== BASE + start, { timeout: 8000 }).catch(() => {});
+        log('nav result', start, '->', page.url(), (Date.now() - t0) + 'ms');
+    }
+    const toasts = await page.locator('[data-sonner-toast]').allInnerTexts();
+    log('TOASTS', JSON.stringify(toasts));
+    log('isSecureContext', await page.evaluate(() => window.isSecureContext), 'subtle', await page.evaluate(() => typeof crypto.subtle));
+    await browser.close();
+})().catch((e) => { console.error('FATAL', e); process.exit(1); });

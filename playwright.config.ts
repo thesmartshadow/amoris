@@ -24,7 +24,8 @@ export default defineConfig({
             name: 'chromium',
             use: { ...devices['Desktop Chrome'] },
             dependencies: ['admin-setup'],
-            testIgnore: /(settings-storefront|journeys)\.spec\.ts/,
+            testIgnore:
+                /(settings-storefront|journeys)\.spec\.ts|\.lan\.spec\.ts/,
         },
         // P08: this spec changes the owner's store-wide settings (intro off, reduced motion,
         // Arabic digits, 3D off) in the admin. Beside other specs it hid the home's S0 cover and
@@ -45,5 +46,20 @@ export default defineConfig({
             testMatch: /journeys\.spec\.ts/,
             dependencies: ['settings'],
         },
+        // P10a-fixes: the core flows on a plain-http LAN address (not a secure context), against
+        // the LAN-preview profile. Only when PLAYWRIGHT_LAN_URL is set (lan-serve.sh locally, a
+        // second server on the runner's own address in CI); localhost would prove nothing.
+        ...(process.env.PLAYWRIGHT_LAN_URL
+            ? [
+                  {
+                      name: 'lan',
+                      use: {
+                          ...devices['Desktop Chrome'],
+                          baseURL: process.env.PLAYWRIGHT_LAN_URL,
+                      },
+                      testMatch: /\.lan\.spec\.ts/,
+                  },
+              ]
+            : []),
     ],
 });

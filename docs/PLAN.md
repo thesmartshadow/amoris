@@ -99,6 +99,7 @@ P00 Bootstrap+tooling ─▶ P01a Brand foundation ─▶ P01b Design directions
 - Deploy as **password-protected, noindex STAGING** on the VPS (STAGING flag on); TLS; mail DNS (SPF, DKIM, DMARC); off-host backups live + one restore from the real bucket.
 - Staging starts clean (production seed: owner + reference data only). Mail works first; the owner signs in and enrols (e-mailed code; `amoris:admin-mfa-enrol-code` as fallback); import the real catalog (`--dry-run`, fix, import, reindex, og images).
 - Manual UAT with the owner/staff on real devices (UAT-CHECKLIST-AR); fix blockers and majors; real-network phone measurement (×3 telemetry incl. menu/filter sheet INP).
+- **Core flows over HTTPS on the real staging domain (P10a-fixes):** the flows of `tests/e2e/lan-preview.lan.spec.ts` — sign in from the sign-in page and from checkout, every account section by tapping the strip (overview, orders, addresses, wishlist, profile), sign out, add to cart, place an order — pass against the staging URL (basic auth) with the production profile: `window.isSecureContext === true`, account pages arrive with `encryptHistory` on (history entries stored encrypted), no page errors, no network-error toast. Adapt the product slug to the real catalog; `AMORIS_LAN_PREVIEW` must be unset (it is ignored in production anyway). Every automated run before staging used localhost or a LAN address, never the real domain over TLS.
 **DoD:** UAT exit criteria met (zero blockers, zero majors in checkout/orders); owner sign-off.
 
 ## P10c — Go-live

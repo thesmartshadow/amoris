@@ -1,0 +1,10 @@
+const { chromium, devices } = require('@playwright/test');
+(async () => {
+  const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['Pixel 7'] });
+  await ctx.addInitScript(() => { new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) {
+    if (n.nodeType === 1 && (n.matches?.('[data-sonner-toast]') || n.querySelector?.('[data-sonner-toast]'))) console.log('TOAST-SHOWN ' + n.textContent); } }).observe(document, { childList: true, subtree: true }); });
+  const p = await ctx.newPage(); p.on('console', (m) => m.text().startsWith('TOAST') && console.log(m.text()));
+  await p.goto(process.env.BASE + '/ar'); await p.waitForSelector('html[data-motion]');
+  await p.evaluate(() => document.dispatchEvent(new CustomEvent('inertia:networkError', { cancelable: true, detail: { error: new Error('ctl') } })));
+  await p.waitForTimeout(1500); await b.close();
+})();

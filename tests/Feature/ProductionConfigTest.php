@@ -31,6 +31,13 @@ test('session cookies are Secure in production unless explicitly turned off, Htt
         ->and(productionConfig('app', 'debug'))->toBeFalse();
 });
 
+test('the LAN-preview profile can never switch off history encryption in production (P10a-fixes)', function () {
+    expect(productionConfig('amoris', 'security', ['AMORIS_LAN_PREVIEW' => 'true'])['lan_preview'])->toBeFalse()
+        ->and(productionConfig('amoris', 'security', ['AMORIS_LAN_PREVIEW' => 'true', 'APP_ENV' => false])['lan_preview'])->toBeFalse()
+        ->and(productionConfig('amoris', 'security')['lan_preview'])->toBeFalse()
+        ->and(productionConfig('amoris', 'security', ['AMORIS_LAN_PREVIEW' => 'true', 'APP_ENV' => 'local'])['lan_preview'])->toBeTrue();
+});
+
 test('forwarded headers count only from the configured proxies', function () {
     $request = Request::create('http://amoris.test/ar', server: ['REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '203.0.113.9']);
 

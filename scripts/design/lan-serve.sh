@@ -7,6 +7,9 @@
 #                                          is left out of production builds unless VITE_DESIGN_LAB=1)
 #   scripts/design/lan-serve.sh --no-build restart SSR and print (assets already built)
 #
+# The app container runs with the LAN-preview profile (compose.lan.yaml, P10a-fixes): the phone's
+# http://<LAN IP> page is not a secure context, so signed-in pages skip history encryption there.
+#
 # nginx already publishes 0.0.0.0:${APP_PORT:-8080}. The Vite dev server must be stopped and
 # public/hot removed, or pages would point their assets at localhost:5173.
 set -euo pipefail
@@ -18,7 +21,15 @@ lan_ip="$(python3 -c 'import socket;s=socket.socket(socket.AF_INET,socket.SOCK_D
 
 docker compose stop vite >/dev/null 2>&1 || true
 rm -f public/hot
-docker compose up -d --wait app nginx postgres redis >/dev/null
+# P10a-fixes: the LAN-preview profile (compose.lan.yaml) — plain http on a LAN address is not a
+# secure context, so signed-in pages are served without history encryption. `docker compose up -d
+# app` (without the override) returns to the normal stack.
+docker compose -f compose.yaml -f compose.lan.yaml up -d --wait app nginx postgres redis >/dev/null
+if [[ "$(docker compose exec -T app php artisan config:show amoris.security.lan_preview 2>/dev/null)" != *true* ]]; then
+    echo "FAIL: the LAN-preview profile is not active (amoris.security.lan_preview is off;" >&2
+    echo "      APP_ENV=production ignores it, or bootstrap/cache/config.php is stale)" >&2
+    exit 1
+fi
 
 lab=0
 [[ "${1:-}" == "--lab" ]] && lab=1
@@ -45,5 +56,7 @@ grep -q 'data-page\|"component"' <<<"$html" || { echo "FAIL: no Inertia page" >&
 grep -q '<main' <<<"$html" && echo "SSR: ok (server-rendered markup present)" || echo "SSR: WARNING no <main> in the HTML"
 
 echo
+echo "Profile: LAN preview (compose.lan.yaml: history encryption off; everything else as local)"
 echo "Phone URL (same Wi-Fi): $url"
+echo "e2e over this address: PLAYWRIGHT_LAN_URL=http://${lan_ip}:${port} docker compose run --rm playwright npx playwright test --project=lan"
 qrencode -t ansiutf8 "$url"

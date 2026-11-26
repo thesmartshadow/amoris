@@ -102,6 +102,8 @@ services:
         environment:
             HOME: /tmp
             PLAYWRIGHT_BASE_URL: ${PLAYWRIGHT_BASE_URL:-http://localhost:8080}
+            # the `lan` project (P10a-fixes): a plain-http LAN address, empty = project off
+            PLAYWRIGHT_LAN_URL: ${PLAYWRIGHT_LAN_URL:-}
         volumes:
             - .:/work
         command: ['npx', 'playwright', 'test']

@@ -33,5 +33,8 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- P10a-fixes: the suite never inherits the LAN-preview profile of a running stack -->
+        <env name="AMORIS_LAN_PREVIEW" value="false" force="true"/>
+        <server name="AMORIS_LAN_PREVIEW" value="false"/>
     </php>
 </phpunit>

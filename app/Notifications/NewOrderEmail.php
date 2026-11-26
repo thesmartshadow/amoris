@@ -37,11 +37,11 @@ class NewOrderEmail extends Notification implements ShouldBeEncrypted, ShouldQue
         $order = $this->order->fresh() ?? $this->order;
         $total = Number::format($order->total).' '.__('admin.money.iqd');
 
-        return (new MailMessage)
-            ->subject(__('admin.notifications.new_order_title', ['number' => $order->number]))
-            ->greeting(__('admin.notifications.new_order_title', ['number' => $order->number]))
-            ->line(__('admin.notifications.new_order_body', ['total' => $total]))
-            ->line(__('admin.notifications.items_count', ['count' => $order->items()->sum('qty')]))
-            ->action(__('admin.notifications.open'), OrderResource::getUrl('view', ['record' => $order], panel: 'admin'));
+        $title = __('admin.notifications.new_order_title', ['number' => $order->number]);
+
+        return StaffMail::make($title, $title, [
+            __('admin.notifications.new_order_body', ['total' => $total]),
+            __('admin.notifications.items_count', ['count' => $order->items()->sum('qty')]),
+        ], button: __('admin.notifications.open'), url: OrderResource::getUrl('view', ['record' => $order], panel: 'admin'));
     }
 }

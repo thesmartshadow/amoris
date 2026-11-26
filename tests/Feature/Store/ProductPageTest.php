@@ -141,3 +141,22 @@ test('similar: a fragrance family entered only in Arabic still matches', functio
     $this->get('/en/products/woody')->assertInertia(fn (Assert $page) => $page
         ->where('similar.0.id', $sameFamily->id));
 });
+
+// P10a-QA D-2: the admin form saves the SEO fields as JSON even when left empty ({"en": null});
+// the page read them through the translatable accessor (a string) where it expected the array —
+// every perfume created or edited in /admin answered 500
+test('a perfume saved from the admin with empty SEO fields opens, and filled ones are used per language', function () {
+    $product = perfume(['slug' => 'from-admin', 'name' => ['ar' => 'عطر اللوحة', 'en' => 'Panel Perfume']]);
+    $product->forceFill(['seo_title' => ['en' => null], 'seo_description' => ['en' => null]])->save();
+
+    $this->get('/ar/products/from-admin')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('seo.title', fn (string $title) => str_starts_with($title, 'عطر اللوحة — ')));
+
+    $product->forceFill(['seo_title' => ['ar' => 'عنوان مخصص', 'en' => null], 'seo_description' => ['ar' => 'وصف مخصص']])->save();
+
+    $this->get('/ar/products/from-admin')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('seo.title', 'عنوان مخصص')
+        ->where('seo.description', 'وصف مخصص'));
+    $this->get('/en/products/from-admin')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('seo.title', fn (string $title) => str_starts_with($title, 'Panel Perfume — ')));
+});

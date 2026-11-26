@@ -171,6 +171,16 @@
     opacity: 1;
 }
 
+/* P10a-QA D-4: the keyboard focus ring. In Tailwind v4 `outline-none` sets
+   --tw-outline-style: none, and `focus-visible:outline` / `outline-1` / `outline-2` draw with
+   `outline-style: var(--tw-outline-style)` — so every control written `outline-none
+   focus-visible:outline-1 …` (buttons, header links, cards, steppers) showed no ring at all.
+   Unlayered, this beats the utility layer for the variable only while focus is visible; an
+   explicit `focus-visible:outline-none` still sets outline-style: none itself. */
+:focus-visible {
+    --tw-outline-style: solid;
+}
+
 /* round 4 (critic r4 N6): focus and anchors never land under the fixed header or the phone
    thumb bar */
 html:has(#main) {

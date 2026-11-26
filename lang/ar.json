@@ -488,5 +488,6 @@
     "store.seo.brand_description": "عطور :name الأصلية في أموريس: كل الأحجام والأسعار، والدفع عند الاستلام في كل العراق.",
     "store.seo.category_description": "عطور :name في أموريس: عطور أصلية، والدفع عند الاستلام في كل العراق.",
     "store.cart.remove_named": "إزالة :name من السلة",
-    "store.cart.removed": "أُزيل :name من السلة."
+    "store.cart.removed": "أُزيل :name من السلة.",
+    "store.network.offline": "تعذّر الاتصال بالمتجر. تحقّق من اتصالك بالإنترنت ثم حاول مرة أخرى."
 }

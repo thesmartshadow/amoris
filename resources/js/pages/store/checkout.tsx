@@ -23,6 +23,8 @@ import {
     Field,
     Input,
     Textarea,
+    useKeepCheckedRadio,
+    useKeepChosenValue,
 } from '@/components/store/ui/field';
 import { focusFirstInvalid } from '@/lib/focus-first-invalid';
 import { useFormat } from '@/lib/format-price';
@@ -100,6 +102,24 @@ export default function Checkout({
         save_address: !addressBookFull,
         customer_note: '',
     });
+    // a governorate chosen before the page hydrated is kept (P10a-QA D-5)
+    useKeepChosenValue('governorate_id', form.data.governorate_id, (value) =>
+        form.setData('governorate_id', value),
+    );
+    // a saved / new address tapped before the page hydrated is the one used (P10a-QA D-7)
+    const addressChoice = useRef<HTMLFieldSetElement>(null);
+    useKeepCheckedRadio(
+        addressChoice,
+        useSaved ? form.data.address_id : 'new',
+        (choice) => {
+            if (choice === 'new') {
+                setUseSaved(false);
+            } else {
+                setUseSaved(true);
+                form.setData('address_id', choice);
+            }
+        },
+    );
     const alert = useRef<HTMLDivElement>(null);
 
     const savedAddress =
@@ -319,6 +339,7 @@ export default function Checkout({
                             </SectionTitle>
                             {addresses.length > 0 && (
                                 <fieldset
+                                    ref={addressChoice}
                                     className="grid gap-2"
                                     aria-describedby={
                                         errors.address_id
@@ -352,6 +373,7 @@ export default function Checkout({
                                             <input
                                                 type="radio"
                                                 name="address_choice"
+                                                data-choice={address.id}
                                                 aria-invalid={
                                                     errors.address_id
                                                         ? true
@@ -403,6 +425,7 @@ export default function Checkout({
                                         <input
                                             type="radio"
                                             name="address_choice"
+                                            data-choice="new"
                                             className="size-5 accent-navy-900"
                                             checked={!useSaved}
                                             onChange={() => setUseSaved(false)}

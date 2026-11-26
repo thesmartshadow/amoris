@@ -1,7 +1,8 @@
 // Dieline size selector (DESIGN §6/§8): each size is a dimension annotation;
 // sold-out sizes stay visible, disabled, labelled «نفد».
 import { usePage } from '@inertiajs/react';
-import { useId } from 'react';
+import { useId, useRef } from 'react';
+import { useKeepCheckedRadio } from '@/components/store/ui/field';
 import { formatNumber } from '@/lib/format-price';
 import type { DigitStyle } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
@@ -23,9 +24,12 @@ export function SizeSelector({
     const t = useT();
     const { locale } = usePage().props;
     const name = useId();
+    const group = useRef<HTMLFieldSetElement>(null);
+    // a size tapped before the page hydrated is the one chosen (P10a-QA D-7)
+    useKeepCheckedRadio(group, String(value), (ml) => onChange(Number(ml)));
 
     return (
-        <fieldset className="grid gap-3">
+        <fieldset ref={group} className="grid gap-3">
             <legend className="mb-3 text-sm font-medium text-ink-900">
                 {t('store.size.label')}
             </legend>
@@ -51,6 +55,7 @@ export function SizeSelector({
                                 id={id}
                                 type="radio"
                                 name={name}
+                                data-choice={s.ml}
                                 className="sr-only"
                                 checked={checked}
                                 disabled={!s.inStock}

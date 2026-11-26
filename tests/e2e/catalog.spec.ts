@@ -233,3 +233,70 @@ test('card → product runs a View Transition; the bottle keeps its name across 
     );
     await expect(named).toHaveCount(1);
 });
+
+// P10a-QA D-3: a phone losing its connection while adding to the cart was told nothing (and the
+// page threw an uncaught "Network error"); now a message in the page's language, nothing added,
+// and the next tap once online adds exactly one
+for (const [locale, message, add] of [
+    [
+        'ar',
+        'تعذّر الاتصال بالمتجر. تحقّق من اتصالك بالإنترنت ثم حاول مرة أخرى.',
+        'أضف إلى السلة',
+    ],
+    [
+        'en',
+        'Could not connect to the store. Check your connection and try again.',
+        'Add to cart',
+    ],
+] as const) {
+    test(`${locale}: add to cart offline says so, adds nothing; online it adds one`, async ({
+        page,
+        context,
+    }) => {
+        const errors: string[] = [];
+        page.on('pageerror', (e) => errors.push(e.message));
+        await page.goto(`/${locale}/products/white-musk`);
+        await waitForInteractive(page);
+        // the idle prefetches (search overlay) are done before the connection drops
+        await page.waitForLoadState('networkidle');
+        const button = page
+            .getByRole('button', { name: add, exact: true })
+            .first();
+        await context.setOffline(true);
+        await button.click();
+        await expect(page.getByText(message)).toBeVisible();
+        await expect(button).toBeEnabled();
+        await expect(page.getByTestId('cart-count')).toHaveCount(0);
+        await context.setOffline(false);
+        await button.click();
+        await expect(page.getByTestId('cart-count')).toHaveText('1');
+        expect(errors).toEqual([]);
+    });
+}
+
+// P10a-QA D-7: a size tapped before the page hydrated stayed checked in the page while the store
+// kept the first size — the old size went to the cart and tapping the new one again fired
+// nothing. The app script is held until the tap.
+test('a size tapped before hydration is the size added to the cart', async ({
+    page,
+}) => {
+    let release: () => void = () => undefined;
+    const tapped = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/\/build\/assets\/app-[^/]+\.js$/, async (route) => {
+        await tapped;
+        await route.continue();
+    });
+    await page.goto('/ar/products/tuberose-satin', { waitUntil: 'commit' });
+    await page.locator('label', { hasText: /100 مل/ }).click();
+    release();
+    await waitForInteractive(page);
+
+    await expect(page.locator('main .price').first()).toContainText('113,000');
+    await page
+        .getByRole('button', { name: 'أضف إلى السلة', exact: true })
+        .first()
+        .click();
+    await expect(page.getByTestId('cart-count')).toHaveText('1');
+    await page.goto('/ar/cart');
+    await expect(page.locator('main li').first()).toContainText('100 مل');
+});

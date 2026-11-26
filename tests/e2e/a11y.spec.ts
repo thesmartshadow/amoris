@@ -192,3 +192,42 @@ test('ar phone home with the film (full motion): no serious or critical axe viol
     await visit(page, '/ar');
     report('ar phone full-motion home', await scan(page, '/ar (film)'));
 });
+
+// P10a-QA D-4: a control reached with Tab shows its focus ring. Tailwind v4's `outline-none`
+// set --tw-outline-style: none, so `focus-visible:outline-1` drew nothing on the store's
+// buttons, header links and steppers (axe does not see focus styles).
+test('a control reached with Tab shows a visible focus ring', async ({
+    page,
+}) => {
+    await page.goto('/ar/products/cardamom-coffee');
+    await waitForInteractive(page);
+    const ring = async (target: import('@playwright/test').Locator) => {
+        for (let i = 0; i < 80; i++) {
+            if (await target.evaluate((el) => el === document.activeElement)) {
+                break;
+            }
+            await page.keyboard.press('Tab');
+        }
+        return target.evaluate((el) => {
+            const s = getComputedStyle(el);
+            return (
+                el.matches(':focus-visible') &&
+                s.outlineStyle !== 'none' &&
+                parseFloat(s.outlineWidth) >= 1
+            );
+        });
+    };
+    expect(await ring(page.getByRole('link', { name: 'رجالي' }).first())).toBe(
+        true,
+    );
+    expect(await ring(page.getByRole('button', { name: 'زيادة الكمية' }))).toBe(
+        true,
+    );
+    expect(
+        await ring(
+            page
+                .getByRole('button', { name: 'أضف إلى السلة', exact: true })
+                .first(),
+        ),
+    ).toBe(true);
+});

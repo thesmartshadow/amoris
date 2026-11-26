@@ -6,6 +6,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import { pageTransitionDefaults } from '@/lib/motion/page-transition';
 import { cn } from '@/lib/utils';
+import { rememberChosenBeforeHydration } from '@/lib/pre-hydration';
 import { nextTask } from '@/lib/yield';
 
 const appName = import.meta.env.VITE_APP_NAME || 'AMORIS';
@@ -59,6 +60,8 @@ void createInertiaApp({
             // a part not hydrated yet are replayed once it is)
             startTransition(() => {
                 if (el.hasAttribute('data-server-rendered')) {
+                    // a select chosen before now would be reset by hydration (P10a-QA D-5)
+                    rememberChosenBeforeHydration(el);
                     hydrateRoot(el, app);
                 } else {
                     createRoot(el).render(app);

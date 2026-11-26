@@ -27,9 +27,12 @@ export function SearchHost() {
         // fetch the chunk while idle, so keys typed right after `/` are not lost
         // (Safari has no requestIdleCallback: a timer there)
         const ric = typeof window.requestIdleCallback === 'function';
+        // a prefetch that fails (the phone offline for a moment) is simply fetched again on the
+        // first open — not an uncaught error (P10a-QA)
+        const prefetch = () => void load().catch(() => undefined);
         const idle = ric
-            ? window.requestIdleCallback(() => void load(), { timeout: 4000 })
-            : window.setTimeout(() => void load(), 2000);
+            ? window.requestIdleCallback(prefetch, { timeout: 4000 })
+            : window.setTimeout(prefetch, 2000);
 
         return () => {
             if (ric) {

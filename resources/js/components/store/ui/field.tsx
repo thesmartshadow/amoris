@@ -1,6 +1,7 @@
 // Form field: label above, 1px boxed input (2px radius), hint or plain-language error.
 import type { ChangeEvent, ComponentProps, ReactNode, Ref } from 'react';
 import { useId, useLayoutEffect, useRef } from 'react';
+import { takeChosenBeforeHydration } from '@/lib/pre-hydration';
 import { cn } from '@/lib/utils';
 
 export const controlClass =
@@ -117,4 +118,49 @@ export function Textarea({
             {...props}
         />
     );
+}
+
+/**
+ * P10a-QA D-5: a <select> keeps what was chosen before hydration (React's hydration resets it to
+ * the form state). Call once in the form's component with the select's name; on mount the choice
+ * recorded by app.tsx, if any, is handed to the form.
+ */
+export function useKeepChosenValue(
+    name: string,
+    value: string,
+    onChange: (value: string) => void,
+): void {
+    useLayoutEffect(() => {
+        const chosen = takeChosenBeforeHydration(name);
+        if (chosen !== undefined && chosen !== value) {
+            onChange(chosen);
+        }
+        // mount only: the hydrating render
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+}
+
+/**
+ * P10a-QA D-7: a radio tapped before hydration stays checked in the page (React keeps a radio's
+ * native `checked` when it hydrates) while the state keeps the old choice — the size looked chosen
+ * but the old one went to the cart, and tapping it again fired nothing (it was already checked).
+ * On mount, the checked radio (`data-choice`) inside `container` that differs from `selected` is
+ * handed to the component.
+ */
+export function useKeepCheckedRadio(
+    container: { current: HTMLElement | null },
+    selected: string,
+    onChange: (choice: string) => void,
+): void {
+    useLayoutEffect(() => {
+        const checked = container.current?.querySelector<HTMLInputElement>(
+            'input[type="radio"][data-choice]:checked',
+        );
+        const choice = checked?.dataset.choice;
+        if (choice !== undefined && choice !== selected) {
+            onChange(choice);
+        }
+        // mount only: the hydrating render
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 }

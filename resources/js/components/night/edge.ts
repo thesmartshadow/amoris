@@ -15,13 +15,13 @@ export function isPhoneWidth(viewportWidth: number): boolean {
 
 export const OMBRE_GEOMETRY = {
     /** the ombré band's height, CSS px */
-    band: { phone: 72, desktop: 96 },
+    band: { phone: 64, desktop: 96 },
     /** the floor between the bottle's base and the band (its reflection lives here), CSS px */
-    gap: { phone: 32, desktop: 56 },
+    gap: { phone: 20, desktop: 56 },
     /** the floor's back edge (the horizon) above the bottle's base, CSS px */
     horizon: 16,
     /** header heights, svh: men / women (a bottle on its floor) and unisex (no bottle) */
-    header: { phone: 48, desktop: 78 },
+    header: { phone: 46, desktop: 78 },
     headerUnisex: { phone: 38, desktop: 52 },
 } as const;
 

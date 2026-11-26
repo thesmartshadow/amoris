@@ -14,10 +14,22 @@ const sizes = [
     { name: '1440', width: 1440, height: 900 },
 ] as const;
 
-for (const tier of ['mid', 'high'] as const) {
+// scroll: 0, and 150 px (the band and the paper move with the page over the still stage)
+const cases = [
+    ...(['mid', 'high'] as const).flatMap((tier) =>
+        (['men', 'women'] as const).map((gender) => ({
+            tier,
+            gender,
+            scroll: 0,
+        })),
+    ),
+    { tier: 'mid', gender: 'women', scroll: 150 },
+] as const;
+
+for (const { tier, gender, scroll } of cases) {
     for (const size of sizes) {
-        for (const gender of ['men', 'women'] as const) {
-            test(`no mud live: ${gender} ${tier} ${size.name} (${edge})`, async ({
+        {
+            test(`no mud live: ${gender} ${tier} ${size.name}${scroll ? ` scrolled ${scroll}` : ''} (${edge})`, async ({
                 browser,
             }) => {
                 test.setTimeout(180_000);
@@ -32,6 +44,10 @@ for (const tier of ['mid', 'high'] as const) {
                     .locator('[data-night-canvas][data-ready]')
                     .waitFor({ state: 'attached', timeout: 120_000 });
                 await page.waitForTimeout(1500);
+                if (scroll) {
+                    await page.mouse.wheel(0, scroll);
+                    await page.waitForTimeout(800);
+                }
                 const header = page.locator(
                     `[data-gender="${gender}"] > header`,
                 );
@@ -60,14 +76,16 @@ for (const tier of ['mid', 'high'] as const) {
                     columns,
                 );
                 console.log(
-                    `${edge} live ${tier} ${gender} ${size.name}: ${r.rows} rows × ${columns.length} cols, ${r.violations.length} off-curve px` +
+                    `${edge} live ${tier} ${gender} ${size.name}${scroll ? ` scrolled ${scroll}` : ''}: ${r.rows} rows × ${columns.length} cols, ${r.violations.length} off-curve px` +
                         (r.seam === null
                             ? ''
                             : `, seam ΔE ${r.seam.toFixed(4)}`),
                 );
                 await context.close();
                 expect(r.violations, describe(r.violations)).toEqual([]);
-                if (edge !== 'fade') {
+                // at rest the band starts on the floor's colour; scrolled, its top edge rises over
+                // the still stage (the paper's leading edge)
+                if (edge !== 'fade' && !scroll) {
                     expect(r.seam ?? 0).toBeLessThan(0.02);
                 }
             });

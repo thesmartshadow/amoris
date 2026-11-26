@@ -103,15 +103,16 @@ const easeOut = (t) => 1 - (1 - t) ** 2.2;
 /** chroma holds, then eases down (ease-in-out): the middle stays saturated, never grey */
 const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
-/** the warm ramps start from a near-neutral ink: a lift of chroma through the middle keeps
- *  their midtones sand, never warm grey (0 for the navy and wine ramps) */
-function ramp(from, to, lift = 0) {
-    // one hue, the gender's: `from`'s; `to` is reached in L and C only. The end stops are the
-    // exact token colours they meet (the floor / field above, the paper below): no seam.
+/**
+ * One hue (`from`'s); `to` is reached in L and C only, and no stop's chroma exceeds the larger of
+ * the two ends (never a chroma bump: the midtones only ever lose colour as they gain light). The
+ * end stops are the exact token colours they meet (the floor / field above, the paper below).
+ * `hold`: the band keeps `from` over its first part (a card's heart icon sits there).
+ */
+function ramp(from, to, { hold = 0 } = {}) {
     const [L0, C0, H] = from;
     const [L1, C1] = to;
-
-    return Array.from({ length: STOPS }, (_, i) => {
+    const stops = Array.from({ length: STOPS }, (_, i) => {
         const t = i / (STOPS - 1);
         const lch =
             i === 0
@@ -120,14 +121,20 @@ function ramp(from, to, lift = 0) {
                   ? to
                   : gamutMap([
                         L0 + (L1 - L0) * easeOut(t),
-                        C0 +
-                            (C1 - C0) * easeInOut(t) +
-                            lift * Math.sin(Math.PI * t),
+                        C0 + (C1 - C0) * easeInOut(t),
                         H,
                     ]);
 
-        return { at: t, lch, hex: toHex(lch) };
+        return { at: hold + (1 - hold) * t, lch, hex: toHex(lch) };
     });
+    const cap = Math.max(C0, C1) + 1e-9;
+    if (stops.some((s) => s.lch[1] > cap)) {
+        throw new Error('a stop is more chromatic than both ends');
+    }
+
+    return hold > 0
+        ? [{ at: 0, lch: from, hex: toHex(from) }, ...stops]
+        : stops;
 }
 
 // ── the systems ───────────────────────────────────────────────────────────────────────────
@@ -154,15 +161,22 @@ function tokens() {
 }
 
 /** paper and card tints at the gender's hue. Chosen so a flat 8-bit fill keeps its per-pixel
- *  hue within ±7° under ±1 rounding in every channel (half the no-mud test's ±12°): the blue
- *  and rose papers sit a touch below ivory's lightness, where sRGB has the chroma for it */
+ *  hue within ±10° under ±1 rounding in every channel (the no-mud test allows ±12°): the blue
+ *  and rose papers sit a touch below ivory's lightness, where sRGB has the chroma for it. The
+ *  unisex paper has the warm ink's own chroma, so its ramp never gains colour */
 const PAPER = {
     men: [0.94, 0.026],
     women: [0.95, 0.026],
-    unisex: [0.95, 0.03],
+    unisex: [0.95, 0.022],
 };
-const WARM_LIFT = 0.024;
-const CARD = { men: [0.9, 0.04], women: [0.9, 0.048], unisex: [0.91, 0.046] };
+const WARM_INK_C = 0.022;
+const CARD = {
+    men: [0.91, 0.028],
+    women: [0.91, 0.028],
+    unisex: [0.91, 0.028],
+};
+/** a card keeps the full field over this part of its band (the ivory heart's 3:1) */
+const CARD_HOLD = 0.22;
 
 function build() {
     const t = tokens();
@@ -171,10 +185,10 @@ function build() {
     // unisex: a slightly warm ink — the ink's lightness, a whisper of chroma at a hue between
     // the foil (61°) and the paper (77°), so its ombré can land on ivory itself (home band)
     const unisexHue = (foilHue + ivory[2]) / 2;
-    const warmInk = gamutMap([hexToOklch(t.ink900)[0], 0.014, unisexHue]);
+    const warmInk = gamutMap([hexToOklch(t.ink900)[0], WARM_INK_C, unisexHue]);
     const warmInkDeep = gamutMap([
         hexToOklch(t.ink900)[0] - 0.035,
-        0.012,
+        WARM_INK_C,
         unisexHue,
     ]);
 
@@ -195,18 +209,26 @@ function build() {
             paper: { lch: paper, hex: toHex(paper) },
             card: { lch: card, hex: toHex(card) },
             // header band: from the floor (men / women) or the field (unisex) to the paper
-            header: ramp(
-                g === 'unisex' ? field : floor,
-                paper,
-                g === 'unisex' ? WARM_LIFT : 0,
-            ),
+            header: ramp(g === 'unisex' ? field : floor, paper),
             // card backdrop band: from the field to the card tint
-            cardBand: ramp(field, card, g === 'unisex' ? WARM_LIFT : 0),
+            cardBand: ramp(field, card, { hold: CARD_HOLD }),
+            // the floor's gloss: the field's light caught at its back edge, in the floor's hue
+            sheen: {
+                hex: toHex([
+                    floor[0] + (field[0] - floor[0]) * 0.55,
+                    floor[1] + (field[1] - floor[1]) * 0.55,
+                    floor[2],
+                ]),
+            },
+            // a hairline on the paper (dividers): the paper's hue, a step darker
+            rule: {
+                hex: toHex(gamutMap([paper[0] - 0.08, paper[1] * 1.4, hue])),
+            },
         };
     }
     // the home's paper sections are neutral ivory: the warm (unisex-hue) ink is the only ramp
     // that reaches ivory-50 within ±12° of its own hue
-    const home = ramp(warmInk, ivory, WARM_LIFT);
+    const home = ramp(warmInk, ivory);
 
     return { systems, home, unisexHue };
 }
@@ -223,6 +245,8 @@ function cssBlock({ systems, home }) {
             `    --c-floor-${g}: ${s.floor.hex};`,
             `    --c-paper-${g}: ${s.paper.hex};`,
             `    --c-card-${g}: ${s.card.hex};`,
+            `    --c-rule-${g}: ${s.rule.hex};`,
+            `    --c-floor-sheen-${g}: linear-gradient(180deg, ${s.sheen.hex} 0%, ${s.floor.hex} 70%, ${s.floor.hex} 100%);`,
             `    --ombre-c-${g}: ${gradient(s.header)};`,
             // the card band runs over the card's shoulder (--card-band-end), then the tint
             `    --ombre-c-${g}-card: ${gradient(s.cardBand, (t) => `calc(var(--card-band-end) * ${Number(t.toFixed(4))})`)};`,
@@ -258,6 +282,7 @@ function tsModule({ systems, home }) {
                     floor: s.floor.hex,
                     paper: s.paper.hex,
                     card: s.card.hex,
+                    sheen: s.sheen.hex,
                     header: ramp(s.header),
                     cardBand: ramp(s.cardBand),
                 },
@@ -276,6 +301,7 @@ export type OmbreSystem = {
     floor: string;
     paper: string;
     card: string;
+    sheen: string;
     header: OmbreStop[];
     cardBand: OmbreStop[];
 };

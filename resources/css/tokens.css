@@ -456,7 +456,14 @@ html {
     --c-field-men: #162443;
     --c-floor-men: #0e1830;
     --c-paper-men: #e2ebfd;
-    --c-card-men: #d1def9;
+    --c-card-men: #d8e2f5;
+    --c-rule-men: #c5d1ea;
+    --c-floor-sheen-men: linear-gradient(
+        180deg,
+        #131e3a 0%,
+        #0e1830 70%,
+        #0e1830 100%
+    );
     --ombre-c-men: linear-gradient(
         180deg,
         #0e1830 0%,
@@ -475,22 +482,30 @@ html {
     --ombre-c-men-card: linear-gradient(
         180deg,
         #162443 calc(var(--card-band-end) * 0),
-        #334365 calc(var(--card-band-end) * 0.0909),
-        #506183 calc(var(--card-band-end) * 0.1818),
-        #6b7c9f calc(var(--card-band-end) * 0.2727),
-        #8394b7 calc(var(--card-band-end) * 0.3636),
-        #98a9ca calc(var(--card-band-end) * 0.4545),
-        #aabada calc(var(--card-band-end) * 0.5455),
-        #b9c8e6 calc(var(--card-band-end) * 0.6364),
-        #c4d3ef calc(var(--card-band-end) * 0.7273),
-        #ccdaf5 calc(var(--card-band-end) * 0.8182),
-        #d0ddf9 calc(var(--card-band-end) * 0.9091),
-        #d1def9 calc(var(--card-band-end) * 1)
+        #162443 calc(var(--card-band-end) * 0.22),
+        #344465 calc(var(--card-band-end) * 0.2909),
+        #516284 calc(var(--card-band-end) * 0.3618),
+        #6d7da0 calc(var(--card-band-end) * 0.4327),
+        #8696b7 calc(var(--card-band-end) * 0.5036),
+        #9cabca calc(var(--card-band-end) * 0.5745),
+        #afbdd8 calc(var(--card-band-end) * 0.6455),
+        #bfcbe3 calc(var(--card-band-end) * 0.7164),
+        #cad6ec calc(var(--card-band-end) * 0.7873),
+        #d2ddf1 calc(var(--card-band-end) * 0.8582),
+        #d7e0f4 calc(var(--card-band-end) * 0.9291),
+        #d8e2f5 calc(var(--card-band-end) * 1)
     );
     --c-field-women: #6d103c;
     --c-floor-women: #3d0821;
     --c-paper-women: #fee8ee;
-    --c-card-women: #fad1de;
+    --c-card-women: #f2dae1;
+    --c-rule-women: #eacbd4;
+    --c-floor-sheen-women: linear-gradient(
+        180deg,
+        #570d30 0%,
+        #3d0821 70%,
+        #3d0821 100%
+    );
     --ombre-c-women: linear-gradient(
         180deg,
         #3d0821 0%,
@@ -509,65 +524,74 @@ html {
     --ombre-c-women-card: linear-gradient(
         180deg,
         #6d103c calc(var(--card-band-end) * 0),
-        #8e3258 calc(var(--card-band-end) * 0.0909),
-        #aa4f71 calc(var(--card-band-end) * 0.1818),
-        #c26989 calc(var(--card-band-end) * 0.2727),
-        #d5819e calc(var(--card-band-end) * 0.3636),
-        #e296b0 calc(var(--card-band-end) * 0.4545),
-        #eca9bf calc(var(--card-band-end) * 0.5455),
-        #f2b9cb calc(var(--card-band-end) * 0.6364),
-        #f6c4d3 calc(var(--card-band-end) * 0.7273),
-        #f9ccd9 calc(var(--card-band-end) * 0.8182),
-        #fad0dd calc(var(--card-band-end) * 0.9091),
-        #fad1de calc(var(--card-band-end) * 1)
+        #6d103c calc(var(--card-band-end) * 0.22),
+        #8e3358 calc(var(--card-band-end) * 0.2909),
+        #ab5072 calc(var(--card-band-end) * 0.3618),
+        #c26b8a calc(var(--card-band-end) * 0.4327),
+        #d484a0 calc(var(--card-band-end) * 0.5036),
+        #e19bb2 calc(var(--card-band-end) * 0.5745),
+        #e8afc1 calc(var(--card-band-end) * 0.6455),
+        #edc0cd calc(var(--card-band-end) * 0.7164),
+        #f0ccd7 calc(var(--card-band-end) * 0.7873),
+        #f2d4dd calc(var(--card-band-end) * 0.8582),
+        #f2d9e0 calc(var(--card-band-end) * 0.9291),
+        #f2dae1 calc(var(--card-band-end) * 1)
     );
-    --c-field-unisex: #1f1a14;
-    --c-floor-unisex: #17120d;
-    --c-paper-unisex: #fcebda;
-    --c-card-unisex: #f6dcc1;
+    --c-field-unisex: #221910;
+    --c-floor-unisex: #191108;
+    --c-paper-unisex: #f9ecdf;
+    --c-card-unisex: #eedece;
+    --c-rule-unisex: #e2d1bf;
+    --c-floor-sheen-unisex: linear-gradient(
+        180deg,
+        #1e150c 0%,
+        #191108 70%,
+        #191108 100%
+    );
     --ombre-c-unisex: linear-gradient(
         180deg,
-        #1f1a14 0%,
-        #443b31 9.09%,
-        #695b4d 18.18%,
-        #8b7967 27.27%,
-        #a9947e 36.36%,
-        #c3ac93 45.45%,
-        #d9c0a4 54.55%,
-        #ead0b4 63.64%,
-        #f5dcc1 72.73%,
-        #fce4cb 81.82%,
-        #fee9d4 90.91%,
-        #fcebda 100%
+        #221910 0%,
+        #453b31 9.09%,
+        #665c51 18.18%,
+        #867b6f 27.27%,
+        #a2968a 36.36%,
+        #baaea2 45.45%,
+        #cec2b6 54.55%,
+        #dfd2c6 63.64%,
+        #ebded2 72.73%,
+        #f3e7da 81.82%,
+        #f7ebde 90.91%,
+        #f9ecdf 100%
     );
     --ombre-c-unisex-card: linear-gradient(
         180deg,
-        #1f1a14 calc(var(--card-band-end) * 0),
-        #42392f calc(var(--card-band-end) * 0.0909),
-        #655749 calc(var(--card-band-end) * 0.1818),
-        #867360 calc(var(--card-band-end) * 0.2727),
-        #a38c74 calc(var(--card-band-end) * 0.3636),
-        #bda285 calc(var(--card-band-end) * 0.4545),
-        #d2b493 calc(var(--card-band-end) * 0.5455),
-        #e3c3a0 calc(var(--card-band-end) * 0.6364),
-        #efceab calc(var(--card-band-end) * 0.7273),
-        #f5d6b4 calc(var(--card-band-end) * 0.8182),
-        #f8dbbc calc(var(--card-band-end) * 0.9091),
-        #f6dcc1 calc(var(--card-band-end) * 1)
+        #221910 calc(var(--card-band-end) * 0),
+        #221910 calc(var(--card-band-end) * 0.22),
+        #43392f calc(var(--card-band-end) * 0.2909),
+        #62584d calc(var(--card-band-end) * 0.3618),
+        #807569 calc(var(--card-band-end) * 0.4327),
+        #9b8e82 calc(var(--card-band-end) * 0.5036),
+        #b2a597 calc(var(--card-band-end) * 0.5745),
+        #c5b7a9 calc(var(--card-band-end) * 0.6455),
+        #d5c6b7 calc(var(--card-band-end) * 0.7164),
+        #e1d2c2 calc(var(--card-band-end) * 0.7873),
+        #e8d9c9 calc(var(--card-band-end) * 0.8582),
+        #edddcd calc(var(--card-band-end) * 0.9291),
+        #eedece calc(var(--card-band-end) * 1)
     );
     --ombre-c-home: linear-gradient(
         180deg,
-        #1f1a14 0%,
-        #453c32 9.09%,
-        #695d4f 18.18%,
-        #8b7b6a 27.27%,
-        #a99784 36.36%,
-        #c3af9a 45.45%,
-        #d7c4af 54.55%,
-        #e7d4c1 63.64%,
-        #f1e1cf 72.73%,
-        #f7eadb 81.82%,
-        #f9efe4 90.91%,
+        #221910 0%,
+        #453b31 9.09%,
+        #675d52 18.18%,
+        #867c72 27.27%,
+        #a2988e 36.36%,
+        #bab1a7 45.45%,
+        #cec6bd 54.55%,
+        #ded6ce 63.64%,
+        #e9e2db 72.73%,
+        #f1ebe4 81.82%,
+        #f6efe9 90.91%,
         #f6f1ea 100%
     );
     --c-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .04 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -584,6 +608,9 @@ html {
     --ombre-c: var(--ombre-c-men);
     --g-ombre-soft: var(--ombre-c-men-card);
     --g-tint: var(--c-card-men);
+    --c-floor-sheen: var(--c-floor-sheen-men);
+    /* dividers on the tinted paper: the paper's own hue, not the warm sand */
+    --sand-300: var(--c-rule-men);
 }
 [data-ombre='c'] [data-gender='women'] {
     --c-field: var(--c-field-women);
@@ -592,6 +619,9 @@ html {
     --ombre-c: var(--ombre-c-women);
     --g-ombre-soft: var(--ombre-c-women-card);
     --g-tint: var(--c-card-women);
+    --c-floor-sheen: var(--c-floor-sheen-women);
+    /* dividers on the tinted paper: the paper's own hue, not the warm sand */
+    --sand-300: var(--c-rule-women);
 }
 [data-ombre='c'] [data-gender='unisex'] {
     /* the slightly warm ink: the whole field, so no cool ink sits above a warm band */
@@ -602,6 +632,9 @@ html {
     --ombre-c: var(--ombre-c-unisex);
     --g-ombre-soft: var(--ombre-c-unisex-card);
     --g-tint: var(--c-card-unisex);
+    --c-floor-sheen: var(--c-floor-sheen-unisex);
+    /* dividers on the tinted paper: the paper's own hue, not the warm sand */
+    --sand-300: var(--c-rule-unisex);
 }
 /* the band itself: ≤ 2 % neutral grain over the pre-computed stops (no banding) */
 @utility ombre-c-band {

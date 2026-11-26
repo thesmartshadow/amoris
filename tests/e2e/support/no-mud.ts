@@ -10,6 +10,9 @@ import type { OmbreStop } from '../../../resources/js/components/night/ombre.gen
 export const HUE_TOLERANCE = 12;
 /** a pixel's chroma may sit this far under the curve before it counts as grey */
 export const CHROMA_FLOOR = 0.6;
+/** and its lightness stays this close to the ramp (a band drawn in the wrong rows — the field or
+ *  the paper where the band should be — fails here, even when its hue is right) */
+export const LIGHTNESS_TOLERANCE = 0.1;
 
 export type Gender = 'men' | 'women' | 'unisex';
 type Rgb = [number, number, number];
@@ -20,7 +23,7 @@ export type Violation = {
     hue: number;
     chroma: number;
     floor: number;
-    why: 'hue' | 'grey';
+    why: 'hue' | 'grey' | 'off-ramp';
 };
 
 const toLin = (c: number) =>
@@ -42,12 +45,30 @@ export function oklch([r8, g8, b8]: Rgb): [number, number, number] {
     ];
 }
 
-/** the designed chroma at t (0..1 down the band), between the two nearest stops */
+/** the designed chroma at t (0..1 down the band), between the two stops around it (stops
+ *  carry their own positions: a card's band holds the field over its first part) */
 function curveChroma(stops: OmbreStop[], t: number): number {
-    const f = Math.min(Math.max(t, 0), 1) * (stops.length - 1);
-    const i = Math.min(Math.floor(f), stops.length - 2);
+    const x = Math.min(Math.max(t, 0), 1);
+    let i = 0;
+    while (i < stops.length - 2 && stops[i + 1].at < x) {
+        i++;
+    }
+    const span = stops[i + 1].at - stops[i].at || 1;
+    const f = Math.min(Math.max((x - stops[i].at) / span, 0), 1);
 
-    return stops[i].lch[1] + (stops[i + 1].lch[1] - stops[i].lch[1]) * (f - i);
+    return stops[i].lch[1] + (stops[i + 1].lch[1] - stops[i].lch[1]) * f;
+}
+
+function curveLightness(stops: OmbreStop[], t: number): number {
+    const x = Math.min(Math.max(t, 0), 1);
+    let i = 0;
+    while (i < stops.length - 2 && stops[i + 1].at < x) {
+        i++;
+    }
+    const span = stops[i + 1].at - stops[i].at || 1;
+    const f = Math.min(Math.max((x - stops[i].at) / span, 0), 1);
+
+    return stops[i].lch[0] + (stops[i + 1].lch[0] - stops[i].lch[0]) * f;
 }
 
 const hueDistance = (a: number, b: number) =>
@@ -106,8 +127,18 @@ export async function sampleBand(
         const floor = CHROMA_FLOOR * curveChroma(stops, t);
         for (const x of columns) {
             const rgb = at(x, y);
-            const [, chroma, h] = oklch(rgb);
-            if (chroma < floor) {
+            const [L, chroma, h] = oklch(rgb);
+            if (Math.abs(L - curveLightness(stops, t)) > LIGHTNESS_TOLERANCE) {
+                violations.push({
+                    y,
+                    x,
+                    rgb,
+                    hue: h,
+                    chroma,
+                    floor,
+                    why: 'off-ramp',
+                });
+            } else if (chroma < floor) {
                 violations.push({
                     y,
                     x,

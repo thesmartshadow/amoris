@@ -31,6 +31,8 @@ uniform float uSeamGrow;    // S1 hand-off: the foil lines grow from the floor u
 uniform float uEdge;
 uniform float uHorizon2;    // the floor's back edge, CSS px from the top (the foot − 16)
 uniform vec3 uFloor;        // the floor: navy-950 / wine-950, tone-mapped like the paper
+uniform vec3 uSheen;        // its gloss at the back edge (the field's light, the floor's hue)
+uniform float uSheenH;      // CSS px the gloss takes to settle into the floor
 varying vec2 vUv;
 
 vec3 night(float y) {
@@ -83,7 +85,9 @@ void main() {
         // C: a flat field down to the floor's back edge, the floor below it (CSS px; the band
         // and paper are painted over the floor's lower part by the ombré pass)
         float ypx = yt * uResolution.y;
-        header = ypx < uHorizon2 ? mid : uFloor;
+        header = ypx < uHorizon2
+            ? mid
+            : mix(uSheen, uFloor, smoothstep(0.0, uSheenH, ypx - uHorizon2));
     }
     col = mix(col, header, uCollection);
 

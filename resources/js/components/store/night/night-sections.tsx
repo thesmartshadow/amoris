@@ -630,10 +630,14 @@ export function CollectionPageBody({
         const ro = new ResizeObserver(measure);
         ro.observe(el);
         window.addEventListener('resize', measure);
+        // the canvas's band scrolls with the page: draw a frame on every scroll
+        const wake = () => store.wake();
+        window.addEventListener('scroll', wake, { passive: true });
 
         return () => {
             ro.disconnect();
             window.removeEventListener('resize', measure);
+            window.removeEventListener('scroll', wake);
             store.band = null;
         };
     }, [c, store]);
@@ -654,35 +658,24 @@ export function CollectionPageBody({
                     gender === 'unisex' &&
                         !c &&
                         'border-b-[1.5px] border-foil-500/70',
-                    // C (edge.ts): phones 48 svh so the bottle and its floor stay on the dark
-                    // field; the title stays above the floor (band 72 + floor 48 px)
+                    // C (edge.ts): phones 46 svh so the bottle and its floor stay on the dark
+                    // field; the title stays above the floor (band 64 + floor 36 px)
                     c &&
                         gender !== 'unisex' &&
-                        'max-lg:h-[48svh] max-lg:pb-[128px]',
+                        'max-lg:h-[46svh] max-lg:pb-[108px]',
                     // unisex has no bottle: no floor, a shorter header (38 / 52 svh)
                     c &&
                         gender === 'unisex' &&
-                        'max-lg:pb-[calc(72px+4svh)] lg:h-[52svh] lg:pb-[calc(96px+6svh)]',
+                        'max-lg:pb-[calc(64px+4svh)] lg:h-[52svh] lg:pb-[calc(96px+6svh)]',
                     c && !live && 'bg-(--c-field)',
                 )}
             >
                 {c && !live && gender !== 'unisex' && (
-                    // the dark floor the bottle stands on: from 16 px behind its base to the band
+                    // the glossy dark floor the bottle stands on: from 16 px behind its base to the
+                    // band, the field's light caught at its back edge (same hue, no midtone)
                     <div
                         aria-hidden
-                        className="pointer-events-none absolute inset-x-0 bottom-[72px] h-12 bg-(--c-floor) lg:bottom-[96px] lg:h-[72px]"
-                    />
-                )}
-                {c && (
-                    // the ombré band (72 / 96 px): drawn here without a canvas, measured with one
-                    <div
-                        ref={band}
-                        aria-hidden
-                        data-ombre-band=""
-                        className={cn(
-                            'pointer-events-none absolute inset-x-0 bottom-0 h-[72px] lg:h-24',
-                            live ? 'invisible' : 'ombre-c-band',
-                        )}
+                        className="pointer-events-none absolute inset-x-0 bottom-16 h-9 [background:var(--c-floor-sheen)] lg:bottom-24 lg:h-[72px]"
                     />
                 )}
                 {!live && gender !== 'unisex' && (
@@ -691,9 +684,9 @@ export function CollectionPageBody({
                         className={cn(
                             'pointer-events-none absolute',
                             c
-                                ? // as the canvas's: its base 104 / 152 px above the header's end
+                                ? // as the canvas's: its base 84 / 152 px above the header's end
                                   // (band + floor gap); the image's base is 2 % above its bottom
-                                  'end-[22.5vw] bottom-[calc(152px-0.98svh)] h-[49svh] max-lg:end-[3vw] max-lg:bottom-[calc(104px-0.54svh)] max-lg:h-[27svh]'
+                                  'end-[22.5vw] bottom-[calc(152px-0.98svh)] h-[49svh] max-lg:end-[3vw] max-lg:bottom-[calc(84px-0.54svh)] max-lg:h-[27svh]'
                                 : 'end-[8vw] bottom-[24svh] h-[46svh] max-lg:end-[5vw] max-lg:bottom-[9svh] max-lg:h-[26svh]',
                         )}
                     >
@@ -705,17 +698,30 @@ export function CollectionPageBody({
                             className="relative h-full w-auto"
                         />
                         {c && (
-                            // its soft reflection on the glossy floor (flipped at the base, the
-                            // first 12 % only: it ends inside the floor, never on the band)
+                            // its soft reflection on the glossy floor (flipped at the base;
+                            // the band, painted after it, covers whatever reaches past the floor)
                             <img
                                 src={`/images/amoris/bottle-${gender}-front-640.avif`}
                                 alt=""
                                 width={640}
                                 height={1560}
-                                className="absolute start-0 top-[96%] h-full w-auto -scale-y-100 [mask-image:linear-gradient(to_top,black,transparent_12%)] opacity-20"
+                                className="absolute start-0 top-[96%] h-full w-auto -scale-y-100 [mask-image:linear-gradient(to_top,black,transparent_30%)] opacity-35"
                             />
                         )}
                     </span>
+                )}
+                {c && (
+                    // the ombré band (64 / 96 px), after the bottle (its reflection ends under it);
+                    // drawn without a canvas, measured with one
+                    <div
+                        ref={band}
+                        aria-hidden
+                        data-ombre-band=""
+                        className={cn(
+                            'pointer-events-none absolute inset-x-0 bottom-0 h-16 lg:h-24',
+                            live ? 'invisible' : 'ombre-c-band',
+                        )}
+                    />
                 )}
                 {context && (
                     <a
@@ -744,7 +750,7 @@ export function CollectionPageBody({
             <div
                 className={cn(
                     'relative px-4 pt-6 pb-24 lg:px-12',
-                    c ? 'bg-(--c-paper)' : 'bg-ivory-50',
+                    c ? 'bg-(--c-paper) lg:pt-10' : 'bg-ivory-50',
                 )}
             >
                 <ListingBody {...listing} headingId="collection-products" />

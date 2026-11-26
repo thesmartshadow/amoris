@@ -88,7 +88,8 @@ for (const size of sizes) {
                 browser,
                 gender,
                 'cardBand',
-                { top: cb.y, bottom: cb.y + bandEnd },
+                // below the 1px gender hairline on the card's top edge (border-t border-g-line)
+                { top: cb.y + 1, bottom: cb.y + bandEnd },
                 cardCols,
             );
             console.log(

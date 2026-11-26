@@ -250,6 +250,10 @@ function useWorldsBackdrop(store: NightStore) {
                     uFloor: {
                         value: inverseNeutral(tokenColor('--navy-950')),
                     },
+                    uSheen: {
+                        value: inverseNeutral(tokenColor('--navy-950')),
+                    },
+                    uSheenH: { value: 50 },
                 },
             }),
         [store.rtl],
@@ -273,6 +277,7 @@ function useOmbreOverlay() {
         const toned = (hex: string) => inverseNeutral(new Color(hex));
         const system = (g: 'men' | 'women') => ({
             floor: toned(OMBRE.systems[g].floor),
+            sheen: toned(OMBRE.systems[g].sheen),
             stops: OMBRE.systems[g].header.map((s) => toned(s.hex)),
             paper: toned(OMBRE.systems[g].paper),
         });
@@ -861,11 +866,18 @@ function Night({
                 ((1 - tmp.v.y) / 2) * size.height - OMBRE_GEOMETRY.horizon;
             const sys = ombre.systems[store.collection];
             u.uFloor.value = sys.floor;
+            u.uSheen.value = sys.sheen;
+            const g = OMBRE_GEOMETRY;
+            u.uSheenH.value =
+                0.7 *
+                (g.gap[size.width < 1024 ? 'phone' : 'desktop'] + g.horizon);
             ov.uStops.value = sys.stops;
             ov.uPaper.value = sys.paper;
             if (store.band) {
-                ov.uBandTop.value = store.band.top;
-                ov.uBandBottom.value = store.band.bottom;
+                // the band and the paper scroll with the page; the stage (field, floor,
+                // bottle) holds still behind them, as the listing slides over it
+                ov.uBandTop.value = store.band.top - window.scrollY;
+                ov.uBandBottom.value = store.band.bottom - window.scrollY;
             }
         }
         u.uWorlds.value = f.worlds;

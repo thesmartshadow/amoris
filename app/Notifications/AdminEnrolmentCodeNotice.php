@@ -26,11 +26,12 @@ final class AdminEnrolmentCodeNotice extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
-            ->subject(__('admin.mfa_enrolment.mail.subject'))
-            ->greeting(__('admin.mfa_enrolment.mail.subject'))
-            ->line(__('admin.mfa_enrolment.mail.line', ['minutes' => MfaEnrolmentCode::TTL_MINUTES]))
-            ->line('**'.$this->code.'**')
-            ->line(__('admin.mfa_enrolment.mail.not_you'));
+        return StaffMail::make(
+            __('admin.mfa_enrolment.mail.subject'),
+            __('admin.mfa_enrolment.mail.subject'),
+            [__('admin.mfa_enrolment.mail.line', ['minutes' => MfaEnrolmentCode::TTL_MINUTES])],
+            code: $this->code,
+            note: __('admin.mfa_enrolment.mail.not_you'),
+        );
     }
 }

@@ -29,10 +29,11 @@ final class OpsAlert extends Notification
     {
         $what = __("ops.{$this->kind}.what", $this->values);
 
-        return (new MailMessage)
-            ->subject(__('ops.subject', ['what' => $what]))
-            ->line(__("ops.{$this->kind}.line", $this->values))
-            ->line(__("ops.{$this->kind}.action"))
-            ->line(__('ops.footer'));
+        $title = __('ops.subject', ['what' => $what]);
+
+        return StaffMail::make($title, $title, [
+            __("ops.{$this->kind}.line", $this->values),
+            __("ops.{$this->kind}.action"),
+        ], note: __('ops.footer'));
     }
 }

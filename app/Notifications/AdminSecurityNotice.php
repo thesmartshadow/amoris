@@ -36,11 +36,11 @@ final class AdminSecurityNotice extends Notification implements ShouldBeEncrypte
     {
         $what = $this->action->getLabel();
 
-        return (new MailMessage)
-            ->subject(__('admin.security_notice.subject', ['what' => $what]))
-            ->greeting(__('admin.security_notice.subject', ['what' => $what]))
-            ->line(__('admin.security_notice.line', ['what' => $what, 'email' => $this->accountEmail, 'at' => now(config('amoris.timezone'))->format('Y-m-d H:i')]))
-            ->line(__('admin.security_notice.note'))
-            ->action(__('admin.security_notice.open'), AdminAuditLog::getUrl(panel: 'admin'));
+        $title = __('admin.security_notice.subject', ['what' => $what]);
+
+        return StaffMail::make($title, $title, [
+            __('admin.security_notice.line', ['what' => $what, 'email' => $this->accountEmail, 'at' => now(config('amoris.timezone'))->format('Y-m-d H:i')]),
+            __('admin.security_notice.note'),
+        ], button: __('admin.security_notice.open'), url: AdminAuditLog::getUrl(panel: 'admin'));
     }
 }

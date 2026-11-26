@@ -12,6 +12,7 @@ import {
     Field,
     Input,
     Textarea,
+    useKeepChosenValue,
 } from '@/components/store/ui/field';
 import { useFormat } from '@/lib/format-price';
 import { useT } from '@/lib/i18n';
@@ -48,6 +49,10 @@ export default function AddressForm({
         notes: address?.notes ?? '',
         is_default: address?.isDefault ?? first,
     });
+    // a governorate chosen before the page hydrated is kept (P10a-QA D-5)
+    useKeepChosenValue('governorate_id', form.data.governorate_id, (value) =>
+        form.setData('governorate_id', value),
+    );
     const title = t(
         address
             ? 'store.account.address.edit_title'

@@ -23,6 +23,7 @@ import {
     Field,
     Input,
     Textarea,
+    useKeepChosenValue,
 } from '@/components/store/ui/field';
 import { focusFirstInvalid } from '@/lib/focus-first-invalid';
 import { useFormat } from '@/lib/format-price';
@@ -100,6 +101,10 @@ export default function Checkout({
         save_address: !addressBookFull,
         customer_note: '',
     });
+    // a governorate chosen before the page hydrated is kept (P10a-QA D-5)
+    useKeepChosenValue('governorate_id', form.data.governorate_id, (value) =>
+        form.setData('governorate_id', value),
+    );
     const alert = useRef<HTMLDivElement>(null);
 
     const savedAddress =

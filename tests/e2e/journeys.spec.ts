@@ -230,3 +230,49 @@ test.describe('stock taken when staff confirm', () => {
         await context.close();
     });
 });
+
+// P10a-QA D-5: a governorate chosen on checkout before the page hydrated (a slow phone) was reset
+// by React's hydration to «Choose a governorate», leaving «Place order» disabled without a word.
+// The app script is held until the address is filled into the server-rendered form. No order is
+// placed (the journey customer's cart is emptied again): stock-neutral like the journeys.
+test('en desktop · a governorate chosen before hydration is kept and the order can be placed', async ({
+    browser,
+}) => {
+    const context = await shopperContext(browser, 'desktop');
+    const page = await context.newPage();
+    const w = words('en');
+    await page.goto('/en/products/vanilla-smoke');
+    await addSize(page, 'en', 100, 1);
+    // the journeys' own customer (registered on a fresh database, as J1 does)
+    await checkoutSignedIn(page, 'en', 'en-desktop', 'Journey Customer');
+
+    let release: () => void = () => undefined;
+    const chosen = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/\/build\/assets\/app-[^/]+\.js$/, async (route) => {
+        await chosen;
+        await route.continue();
+    });
+    await page.goto('/en/checkout', { waitUntil: 'commit' });
+    const governorate = page.locator('select[name="governorate_id"]');
+    await governorate.selectOption({ index: 2 });
+    const picked = await governorate.inputValue();
+    release();
+    await waitForInteractive(page);
+
+    await expect(governorate).toHaveValue(picked);
+    await expect(summaryValue(page, w.delivery)).toHaveText(w.feePending);
+    await page.getByLabel(w.phone).fill('07701234567');
+    await page.getByLabel(w.area).fill('Karrada');
+    await page.getByLabel(w.line).fill('Street 62, near the square');
+    await expect(page.getByRole('button', { name: w.place })).toBeEnabled();
+
+    // stock-neutral: no order, the cart emptied again
+    await page.goto('/en/cart');
+    await waitForInteractive(page);
+    await page
+        .getByRole('button', { name: /^Remove .+ from the cart$/ })
+        .first()
+        .click();
+    await expect(page.getByText('Your cart is empty')).toBeVisible();
+    await context.close();
+});

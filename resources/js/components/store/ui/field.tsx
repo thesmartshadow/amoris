@@ -1,6 +1,7 @@
 // Form field: label above, 1px boxed input (2px radius), hint or plain-language error.
 import type { ChangeEvent, ComponentProps, ReactNode, Ref } from 'react';
 import { useId, useLayoutEffect, useRef } from 'react';
+import { takeChosenBeforeHydration } from '@/lib/pre-hydration';
 import { cn } from '@/lib/utils';
 
 export const controlClass =
@@ -117,4 +118,24 @@ export function Textarea({
             {...props}
         />
     );
+}
+
+/**
+ * P10a-QA D-5: a <select> keeps what was chosen before hydration (React's hydration resets it to
+ * the form state). Call once in the form's component with the select's name; on mount the choice
+ * recorded by app.tsx, if any, is handed to the form.
+ */
+export function useKeepChosenValue(
+    name: string,
+    value: string,
+    onChange: (value: string) => void,
+): void {
+    useLayoutEffect(() => {
+        const chosen = takeChosenBeforeHydration(name);
+        if (chosen !== undefined && chosen !== value) {
+            onChange(chosen);
+        }
+        // mount only: the hydrating render
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 }

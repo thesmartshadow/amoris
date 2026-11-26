@@ -1,6 +1,6 @@
 // Where the night starts (owner decision, 2026-11-16 — "3D first, measure live"). LOW only for
-// hard reasons known up front: no WebGL2 or Save-Data (reduced motion and the owner's 3D switch
-// are decided by the motion gate before this runs). Otherwise phones start at MID and desktops
+// hard reasons known up front: no WebGL2, a software (CPU-only) WebGL renderer, or Save-Data
+// (reduced motion and the owner's 3D switch are decided by the motion gate before this runs). Otherwise phones start at MID and desktops
 // at HIGH; detect-gpu may only lower the STARTING rung (a weak GPU starts one or two rungs
 // down), never pick LOW on its own. The canvas then measures real frame times and steps down
 // (quality.ts). A forced ?tier= (lab / local debug only) pins a rung: no live stepping.
@@ -41,6 +41,14 @@ export async function detectNightStart(
             .connection?.saveData === true;
     if (!probe) {
         return { kind: 'low', reason: 'no-webgl2' };
+    }
+    // P10a-QA: a CPU-only WebGL renderer (no usable GPU: a blocklisted driver, a VM, a machine
+    // without drivers) runs the scene's shader compiles and frames on the main thread — 3.8–5 s
+    // long tasks on 2 cores, the page frozen (taps ignored, hydration late). It is no GPU at all.
+    if (isSoftwareRenderer(probe)) {
+        probe.getExtension('WEBGL_lose_context')?.loseContext();
+
+        return { kind: 'low', reason: 'software-gl' };
     }
     if (saveData) {
         probe.getExtension('WEBGL_lose_context')?.loseContext();
@@ -83,4 +91,18 @@ export async function detectNightStart(
             reason: 'gpu-unknown',
         };
     }
+}
+
+/** Known CPU-only WebGL implementations — never a GPU's name (no bare "software"). */
+const SOFTWARE_RENDERERS =
+    /swiftshader|llvmpipe|softpipe|microsoft basic render/i;
+
+export function isSoftwareRenderer(gl: WebGL2RenderingContext): boolean {
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const renderer = String(
+        gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ??
+            '',
+    );
+
+    return SOFTWARE_RENDERERS.test(renderer);
 }

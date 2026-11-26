@@ -49,6 +49,8 @@ services:
 
     queue:
         <<: *app
+        # as in production: `php artisan queue:restart` ends the worker and Docker starts a fresh one
+        restart: unless-stopped
         command: ['php', 'artisan', 'queue:work', '--tries=3', '--timeout=90']
         healthcheck:
             test: ['CMD-SHELL', "grep -qa 'queue:work' /proc/1/cmdline"]

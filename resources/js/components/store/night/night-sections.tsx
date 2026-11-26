@@ -20,6 +20,7 @@ import type {
     StoreCard as Card,
     StorySection,
 } from '@/types/store';
+import { FieldEdge, useHeaderEdge } from './header-edge';
 import type { NightPageContext } from './night-page';
 import { useNightStore } from './stage';
 
@@ -603,38 +604,71 @@ export function CollectionPageBody({
     context: NightPageContext | null;
 }) {
     const t = useT();
-    // without a canvas (LOW / reduced / unisex) the header draws its own ombré over paper
+    const edge = useHeaderEdge();
+    // without a canvas (LOW / reduced / unisex) the header draws its own field over paper
     const live = context?.live === true && gender !== 'unisex';
+    const fade = edge === 'fade';
 
     return (
         <div data-gender={gender} className={cn(!live && 'bg-ivory-50')}>
             <header
                 className={cn(
                     // P06 step 0: 38 svh below lg (was 55) so the first products show in the first
-                    // screen; the title sits
-                    // in the coloured part above the ombré's clear end either way
-                    'flex h-[78svh] flex-col justify-end gap-4 px-4 pb-[30svh] max-lg:h-[38svh] max-lg:pb-[14svh] lg:px-12',
-                    !live && 'relative ombre',
+                    // screen; the title sits in the field, clear of its edge (P10a-fixes: the
+                    // field ends at EDGE.at = 70 %, the title's bottom at 62–63 %)
+                    'relative flex h-[78svh] flex-col justify-end gap-4 px-4 pb-[30svh] max-lg:h-[38svh] max-lg:pb-[14svh] lg:px-12',
+                    !live && fade && 'ombre',
                     // §7 unisex = ink field + foil line: the box's foil lip where the pour
-                    // meets the paper (critic P04 D6)
+                    // meets the paper (critic P04 D6); the edge's own hairline replaces it
                     gender === 'unisex' &&
+                        fade &&
                         'border-b-[1.5px] border-foil-500/70',
                 )}
             >
-                {!live && gender !== 'unisex' && (
-                    <img
-                        src={`/images/amoris/bottle-${gender}-front-640.avif`}
-                        alt=""
-                        width={640}
-                        height={1560}
-                        className="pointer-events-none absolute end-[8vw] bottom-[24svh] h-[46svh] w-auto max-lg:end-[5vw] max-lg:bottom-[9svh] max-lg:h-[26svh]"
+                {!live && !fade && (
+                    <FieldEdge
+                        edge={edge}
+                        className={
+                            // unisex has no bottle to stand on the paper: its field fills the
+                            // header (the flap's depth left free above the listing)
+                            gender !== 'unisex'
+                                ? 'bottom-[30%]'
+                                : edge === 'flap'
+                                  ? 'bottom-4 lg:bottom-7'
+                                  : 'bottom-0'
+                        }
                     />
+                )}
+                {!live && gender !== 'unisex' && (
+                    <span
+                        aria-hidden
+                        className={cn(
+                            'pointer-events-none absolute',
+                            fade
+                                ? 'end-[8vw] bottom-[24svh] h-[46svh] max-lg:end-[5vw] max-lg:bottom-[9svh] max-lg:h-[26svh]'
+                                : // the bottle crosses the edge and stands on the paper (as the
+                                  // canvas's: its foot ≈ 61 % of the screen, phones ≈ 35 %)
+                                  'end-[8vw] bottom-[16svh] h-[46svh] max-lg:end-[5vw] max-lg:bottom-[3svh] max-lg:h-[26svh]',
+                        )}
+                    >
+                        {!fade && (
+                            // the contact shadow: where the glass base meets the paper
+                            <span className="absolute inset-x-[14%] -bottom-[0.3em] h-[0.7em] rounded-full bg-ink-900/35 blur-[5px] max-lg:blur-[3px]" />
+                        )}
+                        <img
+                            src={`/images/amoris/bottle-${gender}-front-640.avif`}
+                            alt=""
+                            width={640}
+                            height={1560}
+                            className="relative h-full w-auto"
+                        />
+                    </span>
                 )}
                 {context && (
                     <a
                         href={context.hrefs.night}
                         onClick={(e) => context.go(e, 'night')}
-                        className="inline-flex min-h-11 w-max items-center text-sm text-ivory-50 underline-offset-4 outline-none hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-foil-500"
+                        className="relative inline-flex min-h-11 w-max items-center text-sm text-ivory-50 underline-offset-4 outline-none hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-foil-500"
                     >
                         {/* points back toward the start side: flips in RTL */}
                         <ArrowLeftIcon
@@ -649,7 +683,7 @@ export function CollectionPageBody({
                     data-night-title=""
                     // phones: the bottle stands at the end side of the header; the title keeps
                     // clear of its column (critic r4c D4: EN ran into it)
-                    className="max-w-[18ch] font-display text-[clamp(1.75rem,4vw,3.5rem)] leading-[1.25] font-medium text-ivory-50 outline-none max-lg:max-w-[calc(100%-9.5rem)]"
+                    className="relative max-w-[18ch] font-display text-[clamp(1.75rem,4vw,3.5rem)] leading-[1.25] font-medium text-ivory-50 outline-none max-lg:max-w-[calc(100%-9.5rem)]"
                 >
                     <TitleWords text={t(`store.night.${gender}.collection`)} />
                 </h1>

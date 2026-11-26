@@ -42,8 +42,12 @@ class HandleInertiaRequests extends Middleware
     {
         // Local env only (owner, P04): ?tier=high|mid|low|auto pins the night's quality on any
         // store page so a phone can compare tiers; production never shares the key.
+        // P10a-fixes A/B: ?edge=cut|flap draws that header edge (design-lab/edge links them).
         $nightDev = app()->isLocal()
-            ? ['nightDev' => ['tier' => in_array($request->query('tier'), ['high', 'mid', 'low', 'auto'], true) ? $request->query('tier') : null]]
+            ? ['nightDev' => [
+                'tier' => in_array($request->query('tier'), ['high', 'mid', 'low', 'auto'], true) ? $request->query('tier') : null,
+                'edge' => in_array($request->query('edge'), ['cut', 'flap'], true) ? $request->query('edge') : null,
+            ]]
             : [];
 
         return [

@@ -43,6 +43,7 @@ import {
 } from '../config';
 import fullscreenVert from '../shaders/fullscreen.vert.glsl?raw';
 import worldsFrag from '../shaders/worlds.frag.glsl?raw';
+import { EDGE, flapDepth } from '../edge';
 import { COLLECTION_HEADER, collectionHeader } from '../store';
 import type { NightStore, NightTier } from '../store';
 import { AmorisBox, BOX, BOX_WIDTH, preparePinstripeMaps } from './box';
@@ -83,6 +84,8 @@ const REST_TURN = (18 * Math.PI) / 180;
 const AWAY_TURN = (22 * Math.PI) / 180;
 const FOCUS_TURN = (6 * Math.PI) / 180;
 const BOTTLE_X = 0.8;
+/** half the bottle body's width (BOTTLE.w = 1): the contact shadow's half width at its foot */
+const BOTTLE_HALF_W = 0.5;
 const STAMP_HEIGHT = 0.31;
 const MONO_RATIO = (() => {
     const [, , w, h] = monogram.viewBox.split(' ').map(Number);
@@ -240,6 +243,19 @@ function useWorldsBackdrop(store: NightStore) {
                     uFoilShadow: { value: tokenColor('--foil-shadow') },
                     uFoil500: { value: tokenColor('--foil-500') },
                     uInk900: { value: tokenColor('--ink-900') },
+                    // P10a-fixes: the header edge (edge.ts), set every frame
+                    uEdge: { value: 0 },
+                    uEdgeAt: { value: EDGE.at },
+                    uFlapDepth: { value: EDGE.flap.depth.desktop },
+                    uShoulder: { value: EDGE.flap.shoulder },
+                    uDpr: { value: 1 },
+                    uFoot: { value: new Vector3(-9999, -9999, 1) },
+                    uInk900Paper: {
+                        value: inverseNeutral(tokenColor('--ink-900')),
+                    },
+                    uFoilLine: {
+                        value: inverseNeutral(tokenColor('--foil-500')),
+                    },
                 },
             }),
         [store.rtl],
@@ -700,6 +716,9 @@ function Night({
         const stage = storyStage(store.story);
         u.uResolution.value.set(size.width, size.height);
         u.uHeader.value = collectionHeader(size.width);
+        u.uEdge.value = store.edge;
+        u.uFlapDepth.value = flapDepth(size.width);
+        u.uDpr.value = gl.getPixelRatio();
 
         // camera: crane off the stamp → dolly into the rest framing (S1), then rest (S2)
         if (filming) {
@@ -785,6 +804,19 @@ function Night({
         }
         u.uCollection.value = store.phase === 'collection' ? 1 : 0;
         u.uCollectionMen.value = store.collection === 'men' ? 1 : 0;
+        if (store.phase === 'collection' && store.edge > 0) {
+            // the chosen bottle's foot on the paper (CSS px from the top-left) and its half
+            // width there: the contact shadow under it
+            tmp.v.set(rest.collX, 0, 0).project(camera);
+            const fx = ((tmp.v.x + 1) / 2) * size.width;
+            const fy = ((1 - tmp.v.y) / 2) * size.height;
+            tmp.v.set(rest.collX + BOTTLE_HALF_W, 0, 0).project(camera);
+            u.uFoot.value.set(
+                fx,
+                fy,
+                Math.abs(((tmp.v.x + 1) / 2) * size.width - fx),
+            );
+        }
         u.uWorlds.value = f.worlds;
         u.uSeamGrow.value = f.seamLines;
 

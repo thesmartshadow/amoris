@@ -3,6 +3,7 @@
 // foil lip, exit edge = a hard foil lip; one row only (phones: a 1¼-card swipe row; wide: a
 // two-column first card + three), so the film resumes within a swipe.
 import { Link } from '@inertiajs/react';
+import { FieldEdge, useHeaderEdge } from '@/components/store/night/header-edge';
 import { SectionOpener } from '@/components/store/section-opener';
 import { StoreCard } from '@/components/store/store-card';
 import { useT } from '@/lib/i18n';
@@ -28,6 +29,8 @@ function PaperEdges({
     labelledBy: string;
     deferred?: boolean;
 }) {
+    const edge = useHeaderEdge();
+
     return (
         <section
             aria-labelledby={labelledBy}
@@ -37,11 +40,27 @@ function PaperEdges({
             )}
         >
             {/* the box edge: the same foil lip as the exit edge, so the paper reads as a fold
-                of the box sliding over the night, not a crop (critic r4c D3) */}
-            <div
-                aria-hidden
-                className="h-28 border-t-[1.5px] border-foil-500/70 [background:var(--ombre-men)] max-lg:h-20"
-            />
+                of the box sliding over the night, not a crop (critic r4c D3). P10a-fixes: the
+                navy band ends on the header edge (cut / flap), never fading onto the paper */}
+            {edge === 'fade' ? (
+                <div
+                    aria-hidden
+                    data-paper-edge=""
+                    className="h-28 border-t-[1.5px] border-foil-500/70 [background:var(--ombre-men)] max-lg:h-20"
+                />
+            ) : (
+                <div
+                    aria-hidden
+                    data-paper-edge=""
+                    data-gender="men"
+                    className={cn(
+                        'relative h-14 border-t-[1.5px] border-foil-500/70 max-lg:h-10',
+                        edge === 'flap' && 'mb-4 lg:mb-7',
+                    )}
+                >
+                    <FieldEdge edge={edge} />
+                </div>
+            )}
             {children}
             <div
                 aria-hidden

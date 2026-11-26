@@ -82,8 +82,28 @@ test('lan (plain http): cart → sign in → checkout → account sections → s
     await openSection(page, 'بياناتي', /\/ar\/account\/profile$/);
     await openSection(page, 'نظرة عامة', /\/ar\/account$/);
 
-    // sign out (overview button on phones) → home, then a guest visit still works
-    await page.getByRole('button', { name: 'تسجيل الخروج' }).click();
+    // the header's menu sheet (phones): wishlist, account, then sign out from there → home
+    const menu = async () => {
+        await page.getByRole('button', { name: 'القائمة' }).click();
+        return page.getByRole('dialog');
+    };
+    await (
+        await menu()
+    )
+        .getByRole('link', { name: 'المفضلة', exact: true })
+        .click();
+    await page.waitForURL(/\/ar\/wishlist$/, { timeout: 10_000 });
+    await (
+        await menu()
+    )
+        .getByRole('link', { name: 'الحساب', exact: true })
+        .click();
+    await page.waitForURL(/\/ar\/account$/, { timeout: 10_000 });
+    await (
+        await menu()
+    )
+        .getByRole('button', { name: 'تسجيل الخروج', exact: true })
+        .click();
     await page.waitForURL(/\/ar$/, { timeout: 10_000 });
 
     // sign in from the sign-in page itself → the account, without a refresh

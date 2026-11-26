@@ -26,6 +26,16 @@ uniform vec3 uHeadNavy;
 uniform vec3 uHeadWine950;
 uniform vec3 uHeadWine900;
 uniform float uSeamGrow;    // S1 hand-off: the foil lines grow from the floor up, 0..1
+// P10a-fixes: the header's edge (components/store/night/header-edge.tsx: one geometry for the
+// DOM and the canvas). 0 = the ombré fade, 1 = a straight cut, 2 = a tuck flap
+uniform float uEdge;
+uniform float uEdgeAt;      // the field ends at this fraction of the header
+uniform float uFlapDepth;   // CSS px the flap hangs below the edge
+uniform float uShoulder;    // each flap shoulder spans this fraction of the width
+uniform float uDpr;         // drawing-buffer px per CSS px (anti-aliasing width)
+uniform vec3 uFoot;         // the bottle's foot: CSS px (x, y from the top) + half width
+uniform vec3 uInk900Paper;  // the contact shadow's ink, tone-mapped like the paper
+uniform vec3 uFoilLine;     // the hairline's foil-500, tone-mapped like the paper
 varying vec2 vUv;
 
 vec3 night(float y) {
@@ -70,8 +80,34 @@ void main() {
     // men: the field continues the chrome's navy-900 (no darker band under the header)
     vec3 top = mix(uHeadWine950, uHeadNavy, uCollectionMen);
     vec3 mid = mix(uHeadWine900, uHeadNavy, uCollectionMen);
-    vec3 header = mix(top, mid, smoothstep(0.0, 0.3 * uHeader, yt));
-    header = mix(header, uIvory50, smoothstep(0.62 * uHeader, 0.86 * uHeader, yt));
+    vec3 header;
+    if (uEdge < 0.5) {
+        header = mix(top, mid, smoothstep(0.0, 0.3 * uHeader, yt));
+        header = mix(header, uIvory50, smoothstep(0.62 * uHeader, 0.86 * uHeader, yt));
+    } else {
+        // a flat field (no midtones) ending on a hard edge with a 1 CSS px foil hairline,
+        // the paper below; the bottle stands on it over a soft contact shadow. Units: CSS px
+        // (uResolution is the CSS size); anti-aliasing is one drawing-buffer px (1 / uDpr).
+        float ypx = yt * uResolution.y;                     // CSS px from the top
+        float edge = uEdgeAt * uHeader * uResolution.y;
+        float slope = 0.0;
+        if (uEdge > 1.5) {
+            float sw = uShoulder * uResolution.x;
+            float fromSide = min(px.x, uResolution.x - px.x);
+            edge += uFlapDepth * clamp(fromSide / sw, 0.0, 1.0);
+            slope = fromSide < sw ? uFlapDepth / sw : 0.0;
+        }
+        // signed distance to the edge, across it (the shoulders are slanted)
+        float dist = (ypx - edge) / sqrt(1.0 + slope * slope);
+        float aa = 0.5 / uDpr;
+        header = mix(mid, uIvory50, smoothstep(-aa, aa, dist));
+        float foot = exp(-pow((px.x - uFoot.x) / (uFoot.z * 0.9), 2.0)
+            - pow((ypx - uFoot.y) / 4.0, 2.0));
+        header = mix(header, uInk900Paper, 0.42 * foot * step(aa, dist));
+        // the hairline is the field's last CSS px (as the DOM's border-bottom)
+        float hair = smoothstep(-1.0 - aa, -1.0 + aa, dist) * (1.0 - smoothstep(-aa, aa, dist));
+        header = mix(header, uFoilLine, hair);
+    }
     col = mix(col, header, uCollection);
 
     // before the worlds are lit (S0/S1) the frame is the navy void

@@ -56,7 +56,10 @@ test('store: the CSP is enforced, the 3D scenes reach ready and a shop link cros
     const problems = await watch(page);
     await page.setViewportSize({ width: 1440, height: 900 });
 
-    const response = await page.goto('/ar');
+    // the live scene on purpose: CI's headless Chromium has only SwiftShader (CPU WebGL), which
+    // the store now sends to LOW (P10a-QA) — `?tier=mid` (local environment only) pins it live,
+    // and the session keeps it for the collection below
+    const response = await page.goto('/ar?tier=mid');
     expect(response?.headers()['content-security-policy']).toContain(
         "'strict-dynamic'",
     );

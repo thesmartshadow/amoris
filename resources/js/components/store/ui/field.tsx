@@ -139,3 +139,28 @@ export function useKeepChosenValue(
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 }
+
+/**
+ * P10a-QA D-7: a radio tapped before hydration stays checked in the page (React keeps a radio's
+ * native `checked` when it hydrates) while the state keeps the old choice — the size looked chosen
+ * but the old one went to the cart, and tapping it again fired nothing (it was already checked).
+ * On mount, the checked radio (`data-choice`) inside `container` that differs from `selected` is
+ * handed to the component.
+ */
+export function useKeepCheckedRadio(
+    container: { current: HTMLElement | null },
+    selected: string,
+    onChange: (choice: string) => void,
+): void {
+    useLayoutEffect(() => {
+        const checked = container.current?.querySelector<HTMLInputElement>(
+            'input[type="radio"][data-choice]:checked',
+        );
+        const choice = checked?.dataset.choice;
+        if (choice !== undefined && choice !== selected) {
+            onChange(choice);
+        }
+        // mount only: the hydrating render
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+}

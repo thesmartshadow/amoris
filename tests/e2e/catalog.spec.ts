@@ -271,3 +271,30 @@ for (const [locale, message, add] of [
         expect(errors).toEqual([]);
     });
 }
+
+// P10a-QA D-7: a size tapped before the page hydrated stayed checked in the page while the store
+// kept the first size — the old size went to the cart and tapping the new one again fired
+// nothing. The app script is held until the tap.
+test('a size tapped before hydration is the size added to the cart', async ({
+    page,
+}) => {
+    let release: () => void = () => undefined;
+    const tapped = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/\/build\/assets\/app-[^/]+\.js$/, async (route) => {
+        await tapped;
+        await route.continue();
+    });
+    await page.goto('/ar/products/tuberose-satin', { waitUntil: 'commit' });
+    await page.locator('label', { hasText: /100 مل/ }).click();
+    release();
+    await waitForInteractive(page);
+
+    await expect(page.locator('main .price').first()).toContainText('113,000');
+    await page
+        .getByRole('button', { name: 'أضف إلى السلة', exact: true })
+        .first()
+        .click();
+    await expect(page.getByTestId('cart-count')).toHaveText('1');
+    await page.goto('/ar/cart');
+    await expect(page.locator('main li').first()).toContainText('100 مل');
+});

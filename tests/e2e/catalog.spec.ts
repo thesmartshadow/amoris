@@ -257,6 +257,8 @@ for (const [locale, message, add] of [
         page.on('pageerror', (e) => errors.push(e.message));
         await page.goto(`/${locale}/products/white-musk`);
         await waitForInteractive(page);
+        // the idle prefetches (search overlay) are done before the connection drops
+        await page.waitForLoadState('networkidle');
         const button = page
             .getByRole('button', { name: add, exact: true })
             .first();

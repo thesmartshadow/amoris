@@ -3,7 +3,7 @@
 Automated coverage already in place (run before every release): Pest (unit, feature, policies,
 IDOR, real-concurrency checkout suite), Playwright journeys (AR + EN, phone + desktop, both stock
 modes — `tests/e2e/journeys.spec.ts`), axe (0 findings), CSP (0 violations), Lighthouse (mobile
-92–97 / 100 / 100). This plan covers what only people on real devices and networks can judge.
+92–97 / 100 / 100). This plan covers what only people on real devices and networks can judge. The machine run of the same sheet (P10a-QA, `docs/QA-RUN-1.md`) is the baseline the tester starts from.
 
 The tester's sheet is `docs/client/UAT-CHECKLIST-AR.xlsx` (Arabic; cases, device matrix, defect log,
 summary with the exit criteria computed). This document is the plan behind it.
@@ -37,10 +37,10 @@ Arabic and on AND + DCH in English; admin cases on DCH (owner) and AND (owner on
 | AC — account | AC-01…AC-07 | register, e-mail verification, sign in/out, forgotten password, profile + phone, addresses, wishlist, Back after sign-out on a shared phone |
 | CO — checkout | CO-01…CO-10 | each delivery-fee mode (per governorate, governorate without a fee, flat, by phone), saved / new address, confirmation page and e-mail, double tap = one order, cash-on-delivery wording |
 | OR — customer orders | OR-01…OR-04 | order list and detail, cancel within the policy, cancel refused after confirmation, paid orders never cancellable |
-| AD — admin (owner) | AD-01…AD-14 | sign-in with app code, remember device, products + sizes + photos, stock adjust, order lifecycle, delivery fee on an order, mark / unmark paid, cancel restores stock, print, settings reach the store, home sections / banners / announcement, customers, account log |
+| AD — admin (owner) | AD-01…AD-14 | sign-in with app code, remember device, products + sizes + photos (shown with «ظاهر في المتجر»), stock adjust, order lifecycle, delivery fee on an order, mark / unmark paid, cancel restores stock, print, settings reach the store, home sections / banners / announcement, customers, account log |
 | ST — staff | ST-01…ST-05 | set-up code by e-mail, permissions (no settings / money without the grant), owner signs a staff account out everywhere |
 | ED — edge cases | ED-01…ED-08 | sold out while in checkout, price changed while in checkout, unknown delivery fee, unverified e-mail (when required), session expired (419), slow / offline network, very long names, Arabic-digit setting |
-| EM — e-mail | EM-01…EM-06 | order confirmation, new-order alert to the store, verification, password reset, admin set-up code, status change — **inbox, not spam**, in Gmail and Outlook, correct language |
+| EM — e-mail | EM-01…EM-06 | order confirmation, new-order alert to the store, verification, password reset, admin set-up code, the order e-mail in the customer's language (no e-mail is sent on a status change — not in the spec) — **inbox, not spam**, in Gmail and Outlook, correct language |
 | PF — performance (real 4G) | PF-01…PF-04 | home first content, product page, menu / filter sheet taps feel instant, 3D phone telemetry ×3 (P08/P09 open item) |
 
 ## 4. Severity

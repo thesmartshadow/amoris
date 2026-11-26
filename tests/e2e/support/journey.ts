@@ -189,8 +189,22 @@ export async function checkoutSignedIn(
         await page.getByLabel(w.name).fill(name);
         await page.getByLabel(w.email).fill(email);
         await page.getByLabel(w.password, { exact: true }).fill(password);
-        await page.getByRole('button', { name: w.register }).click();
-        await page.waitForURL(`**/${locale}/register/check-email`);
+        // the store allows 3 registrations a minute per address and the specs before the journeys
+        // register too (a fast local run fits them all in one minute): a refusal waits the minute
+        // out and tries again — the limit is never raised (P10a-QA)
+        const sent = page.waitForURL(`**/${locale}/register/check-email`);
+        for (let attempt = 0; attempt < 3; attempt++) {
+            await page.getByRole('button', { name: w.register }).click();
+            const done = await Promise.race([
+                sent.then(() => true),
+                page.waitForTimeout(10_000).then(() => false),
+            ]);
+            if (done) {
+                break;
+            }
+            await page.waitForTimeout(61_000);
+        }
+        await sent;
         await page.getByRole('link', { name: w.toSignIn, exact: true }).click();
         await page.waitForURL(`**/${locale}/login`);
         await page.getByLabel(w.password, { exact: true }).fill(password);

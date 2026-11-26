@@ -26,13 +26,12 @@ uniform vec3 uHeadNavy;
 uniform vec3 uHeadWine950;
 uniform vec3 uHeadWine900;
 uniform float uSeamGrow;    // S1 hand-off: the foil lines grow from the floor up, 0..1
-// P10a-fixes #2, variant C: the bottle on its dark floor (components/night/edge.ts). The band
-// and the paper below are drawn after the floor by ombre.frag.glsl. 0 = the old fade, 1 = C
+// P10a-fixes #2 (lab): 0 = the old fade, 1 = C' (the ombré band is the ombré pass's), 2 = D.
+// C' and D: a flat field; the bottle's soft reflection on it (its body mirrored under its base)
 uniform float uEdge;
-uniform float uHorizon2;    // the floor's back edge, CSS px from the top (the foot − 16)
-uniform vec3 uFloor;        // the floor: navy-950 / wine-950, tone-mapped like the paper
-uniform vec3 uSheen;        // its gloss at the back edge (the field's light, the floor's hue)
-uniform float uSheenH;      // CSS px the gloss takes to settle into the floor
+uniform vec3 uFoot;         // the chosen bottle's foot: CSS px (x, y from the top) + half width
+uniform float uReflH;       // CSS px the reflection takes to vanish
+uniform vec3 uGlass;        // the reflected glass: a light tone in the field's own hue (no grey)
 varying vec2 vUv;
 
 vec3 night(float y) {
@@ -82,12 +81,12 @@ void main() {
         header = mix(top, mid, smoothstep(0.0, 0.3 * uHeader, yt));
         header = mix(header, uIvory50, smoothstep(0.62 * uHeader, 0.86 * uHeader, yt));
     } else {
-        // C: a flat field down to the floor's back edge, the floor below it (CSS px; the band
-        // and paper are painted over the floor's lower part by the ombré pass)
         float ypx = yt * uResolution.y;
-        header = ypx < uHorizon2
-            ? mid
-            : mix(uSheen, uFloor, smoothstep(0.0, uSheenH, ypx - uHorizon2));
+        float dy = ypx - uFoot.y;
+        // soft sides: the glass's edge blurs on the floor
+        float inX = 1.0 - smoothstep(uFoot.z - 10.0, uFoot.z + 2.0, abs(px.x - uFoot.x));
+        float fade = clamp(1.0 - dy / max(uReflH, 1.0), 0.0, 1.0);
+        header = mix(mid, uGlass, 0.3 * inX * fade * step(0.0, dy));
     }
     col = mix(col, header, uCollection);
 

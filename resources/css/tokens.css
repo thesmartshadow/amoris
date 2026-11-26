@@ -455,29 +455,22 @@ html {
 :root {
     --c-field-men: #162443;
     --c-floor-men: #0e1830;
-    --c-paper-men: #e2ebfd;
+    --c-paper-men: #f6f1ea;
     --c-card-men: #d8e2f5;
-    --c-rule-men: #c5d1ea;
-    --c-floor-sheen-men: linear-gradient(
-        180deg,
-        #131e3a 0%,
-        #0e1830 70%,
-        #0e1830 100%
-    );
     --ombre-c-men: linear-gradient(
         180deg,
-        #0e1830 0%,
-        #2e3a55 9.09%,
-        #4f5b77 18.18%,
-        #6d7a96 27.27%,
-        #8996b1 36.36%,
-        #a1aec8 45.45%,
-        #b6c2d9 54.55%,
-        #c7d2e7 63.64%,
-        #d4def2 72.73%,
-        #dde6f9 81.82%,
-        #e1eafc 90.91%,
-        #e2ebfd 100%
+        #162443 0%,
+        #364668 9.09%,
+        #566789 18.18%,
+        #7585a6 27.27%,
+        #91a0be 36.36%,
+        #aab7d1 45.45%,
+        #bfcadf 54.55%,
+        #d1d9ea 63.64%,
+        #dfe5f1 72.73%,
+        #e8edf6 81.82%,
+        #edf1f9 90.91%,
+        #f6f1ea 100%
     );
     --ombre-c-men-card: linear-gradient(
         180deg,
@@ -497,29 +490,22 @@ html {
     );
     --c-field-women: #6d103c;
     --c-floor-women: #3d0821;
-    --c-paper-women: #fee8ee;
+    --c-paper-women: #f6f1ea;
     --c-card-women: #f2dae1;
-    --c-rule-women: #eacbd4;
-    --c-floor-sheen-women: linear-gradient(
-        180deg,
-        #570d30 0%,
-        #3d0821 70%,
-        #3d0821 100%
-    );
     --ombre-c-women: linear-gradient(
         180deg,
-        #3d0821 0%,
-        #642d43 9.09%,
-        #874e63 18.18%,
-        #a56d81 27.27%,
-        #bf899c 36.36%,
-        #d3a3b3 45.45%,
-        #e2b9c6 54.55%,
-        #edcbd6 63.64%,
-        #f6d8e1 72.73%,
-        #fbe1e9 81.82%,
-        #fde6ed 90.91%,
-        #fee8ee 100%
+        #6d103c 0%,
+        #91365b 9.09%,
+        #b05678 18.18%,
+        #c97492 27.27%,
+        #dd8fa9 36.36%,
+        #eaa9be 45.45%,
+        #f1bfcf 54.55%,
+        #f5d1dc 63.64%,
+        #f8dfe6 72.73%,
+        #f9e8ed 81.82%,
+        #f9edf1 90.91%,
+        #f6f1ea 100%
     );
     --ombre-c-women-card: linear-gradient(
         180deg,
@@ -539,29 +525,22 @@ html {
     );
     --c-field-unisex: #221910;
     --c-floor-unisex: #191108;
-    --c-paper-unisex: #f9ecdf;
+    --c-paper-unisex: #f6f1ea;
     --c-card-unisex: #eedece;
-    --c-rule-unisex: #e2d1bf;
-    --c-floor-sheen-unisex: linear-gradient(
-        180deg,
-        #1e150c 0%,
-        #191108 70%,
-        #191108 100%
-    );
     --ombre-c-unisex: linear-gradient(
         180deg,
         #221910 0%,
         #453b31 9.09%,
-        #665c51 18.18%,
-        #867b6f 27.27%,
-        #a2968a 36.36%,
-        #baaea2 45.45%,
-        #cec2b6 54.55%,
-        #dfd2c6 63.64%,
-        #ebded2 72.73%,
-        #f3e7da 81.82%,
-        #f7ebde 90.91%,
-        #f9ecdf 100%
+        #675d52 18.18%,
+        #867c72 27.27%,
+        #a2988e 36.36%,
+        #bab1a7 45.45%,
+        #cec6bd 54.55%,
+        #ded6ce 63.64%,
+        #e9e2db 72.73%,
+        #f1ebe4 81.82%,
+        #f6efe9 90.91%,
+        #f6f1ea 100%
     );
     --ombre-c-unisex-card: linear-gradient(
         180deg,
@@ -598,9 +577,9 @@ html {
 }
 /* @ombre:end */
 
-/* P10a-fixes #2, variant C: under [data-ombre='c'] (the store root, lab switch until the owner
-   chooses) every gender surface takes the generated OKLCH ombré: the collection header's field,
-   floor, band and paper, the card / gallery backdrop band and its tint. No color-mix here. */
+/* P10a-fixes #2, variant C' (comparison): under [data-ombre='c'] (the store root, lab switch until
+   the owner chooses) every gender surface takes the generated OKLCH ombré, landing on ivory: the
+   collection header's band, the card / gallery backdrop band and its tint. No color-mix here. */
 [data-ombre='c'] [data-gender='men'] {
     --c-field: var(--c-field-men);
     --c-floor: var(--c-floor-men);
@@ -608,9 +587,6 @@ html {
     --ombre-c: var(--ombre-c-men);
     --g-ombre-soft: var(--ombre-c-men-card);
     --g-tint: var(--c-card-men);
-    --c-floor-sheen: var(--c-floor-sheen-men);
-    /* dividers on the tinted paper: the paper's own hue, not the warm sand */
-    --sand-300: var(--c-rule-men);
 }
 [data-ombre='c'] [data-gender='women'] {
     --c-field: var(--c-field-women);
@@ -619,9 +595,6 @@ html {
     --ombre-c: var(--ombre-c-women);
     --g-ombre-soft: var(--ombre-c-women-card);
     --g-tint: var(--c-card-women);
-    --c-floor-sheen: var(--c-floor-sheen-women);
-    /* dividers on the tinted paper: the paper's own hue, not the warm sand */
-    --sand-300: var(--c-rule-women);
 }
 [data-ombre='c'] [data-gender='unisex'] {
     /* the slightly warm ink: the whole field, so no cool ink sits above a warm band */
@@ -632,9 +605,6 @@ html {
     --ombre-c: var(--ombre-c-unisex);
     --g-ombre-soft: var(--ombre-c-unisex-card);
     --g-tint: var(--c-card-unisex);
-    --c-floor-sheen: var(--c-floor-sheen-unisex);
-    /* dividers on the tinted paper: the paper's own hue, not the warm sand */
-    --sand-300: var(--c-rule-unisex);
 }
 /* the band itself: ≤ 2 % neutral grain over the pre-computed stops (no banding) */
 @utility ombre-c-band {
@@ -642,4 +612,10 @@ html {
 }
 [data-ombre='c'] .ombre-soft {
     background-image: var(--c-grain), var(--g-ombre-soft);
+}
+
+/* P10a-fixes #2, variant D (lab until the owner chooses): no page gradient. Card and gallery
+   backdrops are the flat gender tint (DESIGN §8 --g-tint) under the gender top hairline. */
+[data-ombre='d'] .ombre-soft {
+    background-image: none;
 }

@@ -46,11 +46,13 @@ function PaperEdges({
                 aria-hidden
                 data-paper-edge=""
                 className={cn(
-                    'h-28 border-t-[1.5px] border-foil-500/70 max-lg:h-20',
-                    // C: the warm ink ombré (the one hue that lands on ivory within ±12°)
-                    edge === 'ombre'
-                        ? '[background-image:var(--c-grain),var(--ombre-c-home)]'
-                        : '[background:var(--ombre-men)]',
+                    'border-t-[1.5px] border-foil-500/70',
+                    // D: the hero ends on the foil lip, the paper starts at once — no band
+                    edge === 'flat' ? 'h-10 lg:h-14' : 'h-28 max-lg:h-20',
+                    edge === 'fade' && '[background:var(--ombre-men)]',
+                    // C': the warm ink ombré (the one hue that lands on ivory within ±12°)
+                    edge === 'ombre' &&
+                        '[background-image:var(--c-grain),var(--ombre-c-home)]',
                 )}
             />
             {children}

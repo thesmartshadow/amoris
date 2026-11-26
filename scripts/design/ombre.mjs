@@ -160,15 +160,8 @@ function tokens() {
     };
 }
 
-/** paper and card tints at the gender's hue. Chosen so a flat 8-bit fill keeps its per-pixel
- *  hue within ±10° under ±1 rounding in every channel (the no-mud test allows ±12°): the blue
- *  and rose papers sit a touch below ivory's lightness, where sRGB has the chroma for it. The
- *  unisex paper has the warm ink's own chroma, so its ramp never gains colour */
-const PAPER = {
-    men: [0.94, 0.026],
-    women: [0.95, 0.026],
-    unisex: [0.95, 0.022],
-};
+/** card tints at the gender's hue (the page itself is ivory). Chosen so a flat 8-bit fill keeps
+ *  its per-pixel hue within ±10° under ±1 rounding in every channel */
 const WARM_INK_C = 0.022;
 const CARD = {
     men: [0.91, 0.028],
@@ -199,7 +192,8 @@ function build() {
         ['unisex', warmInk, warmInkDeep],
     ]) {
         const hue = field[2];
-        const paper = gamutMap([PAPER[g][0], PAPER[g][1], hue]);
+        // C' (owner, round 2): the page stays ivory — the ramp lands on ivory-50 itself
+        const paper = ivory;
         const card = gamutMap([CARD[g][0], CARD[g][1], hue]);
         systems[g] = {
             hue,
@@ -209,21 +203,9 @@ function build() {
             paper: { lch: paper, hex: toHex(paper) },
             card: { lch: card, hex: toHex(card) },
             // header band: from the floor (men / women) or the field (unisex) to the paper
-            header: ramp(g === 'unisex' ? field : floor, paper),
+            header: ramp(field, paper),
             // card backdrop band: from the field to the card tint
             cardBand: ramp(field, card, { hold: CARD_HOLD }),
-            // the floor's gloss: the field's light caught at its back edge, in the floor's hue
-            sheen: {
-                hex: toHex([
-                    floor[0] + (field[0] - floor[0]) * 0.55,
-                    floor[1] + (field[1] - floor[1]) * 0.55,
-                    floor[2],
-                ]),
-            },
-            // a hairline on the paper (dividers): the paper's hue, a step darker
-            rule: {
-                hex: toHex(gamutMap([paper[0] - 0.08, paper[1] * 1.4, hue])),
-            },
         };
     }
     // the home's paper sections are neutral ivory: the warm (unisex-hue) ink is the only ramp
@@ -245,8 +227,6 @@ function cssBlock({ systems, home }) {
             `    --c-floor-${g}: ${s.floor.hex};`,
             `    --c-paper-${g}: ${s.paper.hex};`,
             `    --c-card-${g}: ${s.card.hex};`,
-            `    --c-rule-${g}: ${s.rule.hex};`,
-            `    --c-floor-sheen-${g}: linear-gradient(180deg, ${s.sheen.hex} 0%, ${s.floor.hex} 70%, ${s.floor.hex} 100%);`,
             `    --ombre-c-${g}: ${gradient(s.header)};`,
             // the card band runs over the card's shoulder (--card-band-end), then the tint
             `    --ombre-c-${g}-card: ${gradient(s.cardBand, (t) => `calc(var(--card-band-end) * ${Number(t.toFixed(4))})`)};`,
@@ -282,7 +262,6 @@ function tsModule({ systems, home }) {
                     floor: s.floor.hex,
                     paper: s.paper.hex,
                     card: s.card.hex,
-                    sheen: s.sheen.hex,
                     header: ramp(s.header),
                     cardBand: ramp(s.cardBand),
                 },
@@ -301,7 +280,6 @@ export type OmbreSystem = {
     floor: string;
     paper: string;
     card: string;
-    sheen: string;
     header: OmbreStop[];
     cardBand: OmbreStop[];
 };

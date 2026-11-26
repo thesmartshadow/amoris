@@ -197,3 +197,64 @@ export function describe(v: Violation[]): string {
         )
         .join('\n');
 }
+
+/** D (no page gradient): every sampled pixel within this OKLab distance of the surface's colour */
+export const FLAT_TOLERANCE = 0.02;
+
+/** samples [top, bottom) at the columns and returns the pixels farther than FLAT_TOLERANCE from
+ *  the expected sRGB colour (a flat surface: no ramp anywhere in it) */
+export async function sampleFlat(
+    page: Page,
+    browser: Browser,
+    rect: { top: number; bottom: number },
+    columns: number[],
+    expected: Rgb,
+): Promise<{
+    off: { y: number; x: number; rgb: Rgb; de: number }[];
+    rows: number;
+}> {
+    const shot = await decode(browser, await page.screenshot());
+    const lab = (rgb: Rgb) => {
+        const [L, C, H] = oklch(rgb);
+        return [
+            L,
+            C * Math.cos((H * Math.PI) / 180),
+            C * Math.sin((H * Math.PI) / 180),
+        ];
+    };
+    const want = lab(expected);
+    const off: { y: number; x: number; rgb: Rgb; de: number }[] = [];
+    const top = Math.ceil(rect.top);
+    const bottom = Math.min(Math.floor(rect.bottom), shot.height - 1);
+    for (let y = top; y < bottom; y++) {
+        for (const x of columns) {
+            const i = (y * shot.width + Math.round(x)) * 4;
+            const rgb: Rgb = [
+                shot.pixels[i],
+                shot.pixels[i + 1],
+                shot.pixels[i + 2],
+            ];
+            const got = lab(rgb);
+            const de = Math.hypot(
+                got[0] - want[0],
+                got[1] - want[1],
+                got[2] - want[2],
+            );
+            if (de > FLAT_TOLERANCE) {
+                off.push({ y, x, rgb, de });
+            }
+        }
+    }
+
+    return { off, rows: Math.max(0, bottom - top) };
+}
+
+/** "rgb(r, g, b)" → [r, g, b] */
+export function parseRgb(css: string): Rgb {
+    const m = css.match(/\d+(\.\d+)?/g);
+    if (!m || m.length < 3) {
+        throw new Error(`not an rgb colour: ${css}`);
+    }
+
+    return [Number(m[0]), Number(m[1]), Number(m[2])];
+}

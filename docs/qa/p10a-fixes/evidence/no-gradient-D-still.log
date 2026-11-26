@@ -1,0 +1,7 @@
+flat unisex 390: header 39 rows, 0 off; card 62 rows, 0 off; heart 12.70:1
+flat women 390: header 39 rows, 0 off; card 62 rows, 0 off; heart 8.63:1
+flat men 390: header 39 rows, 0 off; card 62 rows, 0 off; heart 11.18:1
+flat unisex 1440: header 40 rows, 0 off; card 149 rows, 0 off; heart 12.70:1
+flat men 1440: header 40 rows, 0 off; card 149 rows, 0 off; heart 11.18:1
+flat women 1440: header 40 rows, 0 off; card 149 rows, 0 off; heart 8.63:1
+  6 passed (29.0s)

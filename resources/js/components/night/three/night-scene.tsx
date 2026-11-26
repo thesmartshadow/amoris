@@ -44,7 +44,6 @@ import {
 } from '../config';
 import fullscreenVert from '../shaders/fullscreen.vert.glsl?raw';
 import worldsFrag from '../shaders/worlds.frag.glsl?raw';
-import { OMBRE_GEOMETRY } from '../edge';
 import { OMBRE } from '../ombre.generated';
 import ombreFrag from '../shaders/ombre.frag.glsl?raw';
 import { COLLECTION_HEADER, collectionHeader } from '../store';
@@ -87,6 +86,8 @@ const REST_TURN = (18 * Math.PI) / 180;
 const AWAY_TURN = (22 * Math.PI) / 180;
 const FOCUS_TURN = (6 * Math.PI) / 180;
 const BOTTLE_X = 0.8;
+/** the house bottle's full height, cap included (signature/three/bottle.tsx BOTTLE.total) */
+const BOTTLE_TOTAL = 2.62;
 const STAMP_HEIGHT = 0.31;
 const MONO_RATIO = (() => {
     const [, , w, h] = monogram.viewBox.split(' ').map(Number);
@@ -244,16 +245,13 @@ function useWorldsBackdrop(store: NightStore) {
                     uFoilShadow: { value: tokenColor('--foil-shadow') },
                     uFoil500: { value: tokenColor('--foil-500') },
                     uInk900: { value: tokenColor('--ink-900') },
-                    // P10a-fixes #2 C (edge.ts): the floor under the collection's bottle
+                    // P10a-fixes #2 (edge.ts): the lab variant, the bottle's reflection
                     uEdge: { value: 0 },
-                    uHorizon2: { value: 1e5 },
-                    uFloor: {
-                        value: inverseNeutral(tokenColor('--navy-950')),
+                    uFoot: { value: new Vector3(-1e5, -1e5, 1) },
+                    uReflH: { value: 100 },
+                    uGlass: {
+                        value: inverseNeutral(tokenColor('--bottle-glass-men')),
                     },
-                    uSheen: {
-                        value: inverseNeutral(tokenColor('--navy-950')),
-                    },
-                    uSheenH: { value: 50 },
                 },
             }),
         [store.rtl],
@@ -276,8 +274,9 @@ function useOmbreOverlay() {
     const value = useMemo(() => {
         const toned = (hex: string) => inverseNeutral(new Color(hex));
         const system = (g: 'men' | 'women') => ({
-            floor: toned(OMBRE.systems[g].floor),
-            sheen: toned(OMBRE.systems[g].sheen),
+            // the reflection's tone: the field's hue at mid lightness (the generated ramp's
+            // 4th stop), so the floor reads lit, never grey or pink-washed
+            glass: toned(OMBRE.systems[g].header[3].hex),
             stops: OMBRE.systems[g].header.map((s) => toned(s.hex)),
             paper: toned(OMBRE.systems[g].paper),
         });
@@ -850,7 +849,7 @@ function Night({
         const ov = ombre.material.uniforms;
         const ombreOn =
             store.phase === 'collection' &&
-            store.edge > 0 &&
+            store.edge === 1 &&
             store.pour === null &&
             store.band !== null &&
             store.collection !== null;
@@ -861,16 +860,19 @@ function Night({
             store.edge > 0 &&
             store.collection
         ) {
+            // the chosen bottle's foot, half width and height on screen: its soft reflection
+            // (C', D) is its body mirrored, fading over ¼ of its height
             tmp.v.set(rest.collX, 0, 0).project(camera);
-            u.uHorizon2.value =
-                ((1 - tmp.v.y) / 2) * size.height - OMBRE_GEOMETRY.horizon;
+            const fx = ((tmp.v.x + 1) / 2) * size.width;
+            const fy = ((1 - tmp.v.y) / 2) * size.height;
+            tmp.v.set(rest.collX + 0.5, 0, 0).project(camera);
+            const half = Math.abs(((tmp.v.x + 1) / 2) * size.width - fx);
+            tmp.v.set(rest.collX, BOTTLE_TOTAL, 0).project(camera);
+            const height = fy - ((1 - tmp.v.y) / 2) * size.height;
+            u.uFoot.value.set(fx, fy, half);
+            u.uReflH.value = 0.24 * height;
             const sys = ombre.systems[store.collection];
-            u.uFloor.value = sys.floor;
-            u.uSheen.value = sys.sheen;
-            const g = OMBRE_GEOMETRY;
-            u.uSheenH.value =
-                0.7 *
-                (g.gap[size.width < 1024 ? 'phone' : 'desktop'] + g.horizon);
+            u.uGlass.value = sys.glass;
             ov.uStops.value = sys.stops;
             ov.uPaper.value = sys.paper;
             if (store.band) {

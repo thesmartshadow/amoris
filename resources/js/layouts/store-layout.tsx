@@ -83,8 +83,10 @@ export function StoreLayout({
         <ExperienceProvider initial={initial} storage={experienceStorage}>
             <div
                 ref={root}
-                // P10a-fixes #2 (lab until the owner chooses): the OKLCH ombré, variant C
-                data-ombre={edge === 'ombre' ? 'c' : undefined}
+                // P10a-fixes #2 (lab until the owner chooses): C' (OKLCH ombré) / D (flat)
+                data-ombre={
+                    edge === 'ombre' ? 'c' : edge === 'flat' ? 'd' : undefined
+                }
                 className="min-h-screen bg-navy-950 text-ivory-50"
                 style={
                     {

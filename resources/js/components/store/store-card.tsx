@@ -58,8 +58,9 @@ export function shownSize(product: Card): Card['sizes'][number] | null {
         : product.sizes.reduce((a, b) => (b.price < a.price ? b : a));
 }
 
+// P10a-fixes D (lab): on the flat light tint the heart takes the field's colour (≥ 3:1)
 const heartClass =
-    'absolute end-1 top-1 z-10 grid size-11 place-items-center text-ivory-50 outline-none hover:text-foil-300 focus-visible:outline focus-visible:outline-1 focus-visible:outline-foil-500';
+    'absolute end-1 top-1 z-10 grid size-11 place-items-center text-ivory-50 outline-none hover:text-foil-300 focus-visible:outline focus-visible:outline-1 focus-visible:outline-foil-500 in-data-[ombre=d]:text-g-field in-data-[ombre=d]:hover:text-foil-ink';
 
 export function StoreCard({
     product,
@@ -117,15 +118,35 @@ export function StoreCard({
                     >
                         <div ref={morph} className="relative h-full">
                             {product.image ? (
-                                <img
-                                    src={product.image.src}
-                                    srcSet={product.image.srcset}
-                                    sizes="(min-width: 1024px) 22vw, 70vw"
-                                    alt=""
-                                    loading={eager ? 'eager' : 'lazy'}
-                                    decoding="async"
-                                    className={cn(bottle, 'object-contain')}
-                                />
+                                <>
+                                    {/* D (lab): photos stand on the same floor ellipse as the
+                                        house bottle and the placeholders */}
+                                    <svg
+                                        aria-hidden
+                                        viewBox="0 0 120 10"
+                                        className="absolute inset-x-0 -bottom-[2%] hidden w-full text-g-field in-data-[ombre=d]:block"
+                                    >
+                                        <ellipse
+                                            cx="60"
+                                            cy="5"
+                                            rx="46"
+                                            ry="5"
+                                            fill="currentColor"
+                                            fillOpacity="0.14"
+                                            // D (lab): a firmer floor under clear glass on a light tint
+                                            className="in-data-[ombre=d]:[fill-opacity:0.24]"
+                                        />
+                                    </svg>
+                                    <img
+                                        src={product.image.src}
+                                        srcSet={product.image.srcset}
+                                        sizes="(min-width: 1024px) 22vw, 70vw"
+                                        alt=""
+                                        loading={eager ? 'eager' : 'lazy'}
+                                        decoding="async"
+                                        className={cn(bottle, 'object-contain')}
+                                    />
+                                </>
                             ) : product.house && product.gender !== 'unisex' ? (
                                 <>
                                     {/* the placeholders' floor ellipse, so every image source
@@ -142,6 +163,8 @@ export function StoreCard({
                                             ry="5"
                                             fill="currentColor"
                                             fillOpacity="0.14"
+                                            // D (lab): a firmer floor under clear glass on a light tint
+                                            className="in-data-[ombre=d]:[fill-opacity:0.24]"
                                         />
                                     </svg>
                                     <BottleStill

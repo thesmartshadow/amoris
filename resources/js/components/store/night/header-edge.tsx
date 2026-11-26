@@ -12,7 +12,7 @@ import {
 import type { HeaderEdge } from '@/components/night/edge';
 import { OMBRE } from '@/components/night/ombre.generated';
 
-/** the store's edge until Ali's choice; the lab compares with ?edge=ombre (local only) */
+/** the store's edge until Ali's choice; the lab compares ?edge=ombre (C') / flat (D), local only */
 const DEFAULT_EDGE: HeaderEdge = 'fade';
 
 /** the edge this page draws (the server shares the lab's ?edge= in the local environment) */
@@ -34,7 +34,9 @@ export function curtainBackground(
     edge: HeaderEdge,
     viewportWidth: number,
 ): string {
-    if (edge === 'fade') {
+    // OLD and D: the pour is the ombré itself (in D the ombré lives only in the bottle and in
+    // this motion); C': the destination header
+    if (edge !== 'ombre') {
         return `var(--ombre-${to})`;
     }
     const phone = isPhoneWidth(viewportWidth);
@@ -43,13 +45,12 @@ export function curtainBackground(
         phone ? 'phone' : 'desktop'
     ];
     const band = bandHeight(viewportWidth);
-    const floor =
-        to === 'unisex' ? 0 : g.gap[phone ? 'phone' : 'desktop'] + g.horizon;
+    const floor = 0;
     const s = OMBRE.systems[to];
     const at = (px: number) => `calc(${header}svh - ${px}px)`;
     const stops = s.header.map(
         (stop) => `${stop.hex} ${at(band * (1 - stop.at))}`,
     );
 
-    return `linear-gradient(180deg, ${s.field} 0, ${s.field} ${at(band + floor)}, ${s.floor} ${at(band + floor)}, ${s.floor} ${at(band)}, ${stops.join(', ')}, ${s.paper} ${header}svh)`;
+    return `linear-gradient(180deg, ${s.field} 0, ${s.field} ${at(band + floor)}, ${stops.join(', ')}, ${s.paper} ${header}svh)`;
 }

@@ -591,9 +591,10 @@ export function CollectionScene({
     );
 }
 
-/** The collection a pour lands on: its ombré header is drawn by the canvas (the pour becomes
- *  it); paper below. Shop surface: calm motion only. P10a-fixes C: the bottle stands wholly on
- *  the dark field, on a floor; the ombré starts below it and flows into the listing's paper. */
+/** The collection a pour lands on: its header is drawn by the canvas (the pour becomes it);
+ *  paper below. Shop surface: calm motion only. P10a-fixes #2 (lab until the owner chooses):
+ *  OLD = the ombré fade · C' = an OKLCH ombré band onto ivory · D = no page gradient — a flat
+ *  field, the bottle on a same-hue floor with a soft reflection, a straight cut + foil hairline. */
 export function CollectionPageBody({
     gender,
     listing,
@@ -610,9 +611,11 @@ export function CollectionPageBody({
     // without a canvas (LOW / reduced / unisex) the header draws its own field over paper
     const live = context?.live === true && gender !== 'unisex';
     const c = edge === 'ombre';
+    const d = edge === 'flat';
+    const bottle = gender !== 'unisex';
     const band = useRef<HTMLDivElement>(null);
 
-    // the canvas draws the band where the DOM's is (page px at scroll 0)
+    // C': the canvas draws the band where the DOM's is (page px at scroll 0)
     useLayoutEffect(() => {
         const el = band.current;
         if (!c || !store || !el) {
@@ -642,52 +645,82 @@ export function CollectionPageBody({
         };
     }, [c, store]);
 
+    // D: the live stage scrolls with its header (a plain header: the cut never crosses the
+    // bottle); OLD / C' keep the paper sliding over the still night
+    useLayoutEffect(() => {
+        if (!d || !live) {
+            return;
+        }
+        // the canvas mounts with the stage (after this page's effects): find it on each frame
+        const canvas = () =>
+            document.querySelector<HTMLElement>('[data-night-canvas]');
+        let frame = 0;
+        const follow = () => {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(() => {
+                const el = canvas();
+                if (el) {
+                    el.style.transform = `translate3d(0, ${-window.scrollY}px, 0)`;
+                }
+            });
+        };
+        follow();
+        window.addEventListener('scroll', follow, { passive: true });
+
+        return () => {
+            cancelAnimationFrame(frame);
+            window.removeEventListener('scroll', follow);
+            const el = canvas();
+            if (el) {
+                el.style.transform = '';
+            }
+        };
+    }, [d, live]);
+
     return (
-        <div
-            data-gender={gender}
-            className={cn(!live && (c ? 'bg-(--c-paper)' : 'bg-ivory-50'))}
-        >
+        <div data-gender={gender} className={cn(!live && 'bg-ivory-50')}>
             <header
                 className={cn(
                     // P06 step 0: 38 svh below lg (was 55) so the first products show in the first
                     // screen; the title sits in the coloured part above the ombré's clear end
                     'relative flex h-[78svh] flex-col justify-end gap-4 px-4 pb-[30svh] max-lg:h-[38svh] max-lg:pb-[14svh] lg:px-12',
-                    !live && !c && 'ombre',
+                    edge === 'fade' && !live && 'ombre',
                     // §7 unisex = ink field + foil line: the box's foil lip where the pour
                     // meets the paper (critic P04 D6)
-                    gender === 'unisex' &&
-                        !c &&
+                    edge === 'fade' &&
+                        !bottle &&
                         'border-b-[1.5px] border-foil-500/70',
-                    // C (edge.ts): phones 46 svh so the bottle and its floor stay on the dark
-                    // field; the title stays above the floor (band 64 + floor 36 px)
+                    // C': the bottle on the field, the band (64 / 96 px) below it
+                    c && bottle && 'max-lg:h-[46svh] max-lg:pb-[108px]',
                     c &&
-                        gender !== 'unisex' &&
-                        'max-lg:h-[46svh] max-lg:pb-[108px]',
-                    // unisex has no bottle: no floor, a shorter header (38 / 52 svh)
-                    c &&
-                        gender === 'unisex' &&
+                        !bottle &&
                         'max-lg:pb-[calc(64px+4svh)] lg:h-[52svh] lg:pb-[calc(96px+6svh)]',
                     c && !live && 'bg-(--c-field)',
+                    // D (edge.ts FLAT_GEOMETRY): the field ends under the bottle's floor, on the
+                    // box's straight cut and a 1px foil hairline; the reflection stays above it
+                    d && 'overflow-hidden border-b border-foil-500',
+                    d &&
+                        bottle &&
+                        'h-[66svh] pb-[18svh] max-lg:h-[39svh] max-lg:pb-[15svh]',
+                    d &&
+                        !bottle &&
+                        'h-[36svh] pb-[8svh] max-lg:h-[26svh] max-lg:pb-[5svh]',
+                    d && !live && 'bg-g-field',
                 )}
             >
-                {c && !live && gender !== 'unisex' && (
-                    // the glossy dark floor the bottle stands on: from 16 px behind its base to the
-                    // band, the field's light caught at its back edge (same hue, no midtone)
-                    <div
-                        aria-hidden
-                        className="pointer-events-none absolute inset-x-0 bottom-16 h-9 [background:var(--c-floor-sheen)] lg:bottom-24 lg:h-[72px]"
-                    />
-                )}
-                {!live && gender !== 'unisex' && (
+                {!live && bottle && (
                     <span
                         aria-hidden
                         className={cn(
                             'pointer-events-none absolute',
                             c
                                 ? // as the canvas's: its base 84 / 152 px above the header's end
-                                  // (band + floor gap); the image's base is 2 % above its bottom
+                                  // (band + gap); the image's base is 2 % above its bottom
                                   'end-[22.5vw] bottom-[calc(152px-0.98svh)] h-[49svh] max-lg:end-[3vw] max-lg:bottom-[calc(84px-0.54svh)] max-lg:h-[27svh]'
-                                : 'end-[8vw] bottom-[24svh] h-[46svh] max-lg:end-[5vw] max-lg:bottom-[9svh] max-lg:h-[26svh]',
+                                : d
+                                  ? // as the canvas's: its base ≈ 5 / 3.5 svh above the cut
+                                    'end-[22.5vw] bottom-[4svh] h-[49svh] max-lg:end-[3vw] max-lg:bottom-[3svh] max-lg:h-[27svh]'
+                                  : 'end-[8vw] bottom-[24svh] h-[46svh] max-lg:end-[5vw] max-lg:bottom-[9svh] max-lg:h-[26svh]',
                         )}
                     >
                         <img
@@ -697,15 +730,15 @@ export function CollectionPageBody({
                             height={1560}
                             className="relative h-full w-auto"
                         />
-                        {c && (
-                            // its soft reflection on the glossy floor (flipped at the base;
-                            // the band, painted after it, covers whatever reaches past the floor)
+                        {(c || d) && (
+                            // its soft reflection on the field's floor (flipped at the base); the
+                            // header clips it at the cut (D) / the band covers it (C')
                             <img
                                 src={`/images/amoris/bottle-${gender}-front-640.avif`}
                                 alt=""
                                 width={640}
                                 height={1560}
-                                className="absolute start-0 top-[96%] h-full w-auto -scale-y-100 [mask-image:linear-gradient(to_top,black,transparent_30%)] opacity-35"
+                                className="absolute start-0 top-[96%] h-full w-auto -scale-y-100 [mask-image:linear-gradient(to_top,black,transparent_8%)] opacity-30"
                             />
                         )}
                     </span>
@@ -723,6 +756,7 @@ export function CollectionPageBody({
                         )}
                     />
                 )}
+
                 {context && (
                     <a
                         href={context.hrefs.night}
@@ -747,12 +781,7 @@ export function CollectionPageBody({
                     <TitleWords text={t(`store.night.${gender}.collection`)} />
                 </h1>
             </header>
-            <div
-                className={cn(
-                    'relative px-4 pt-6 pb-24 lg:px-12',
-                    c ? 'bg-(--c-paper) lg:pt-10' : 'bg-ivory-50',
-                )}
-            >
+            <div className="relative bg-ivory-50 px-4 pt-6 pb-24 lg:px-12">
                 <ListingBody {...listing} headingId="collection-products" />
             </div>
         </div>

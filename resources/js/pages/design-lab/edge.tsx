@@ -10,12 +10,17 @@ const variants = [
     {
         edge: null,
         name: 'OLD — the current fade',
-        note: 'Field → ivory with the stops mixed through ivory’s hue: grey / mauve midtones; the bottle stands in the fade.',
+        note: 'Field → ivory through ivory’s hue: grey / mauve midtones; the bottle stands in the fade.',
     },
     {
         edge: 'ombre',
-        name: 'C — Ombré',
-        note: 'Pre-computed OKLCH stops, one hue per gender, lightness eased up, chroma eased down to a tinted paper; ≤ 2 % grain. The bottle stands wholly on the dark field, on a floor; the band starts below it and flows into the listing.',
+        name: 'C′ — ombré onto ivory (comparison)',
+        note: 'Pre-computed OKLCH stops, one hue per gender, landing on ivory; no tinted page, no floor strip.',
+    },
+    {
+        edge: 'flat',
+        name: 'D — flat',
+        note: 'No page gradient: a flat field, the bottle on it with a soft reflection, a straight cut and a 1px foil hairline, ivory at once. Flat card tints; the ombré only in the bottle and the pour.',
     },
 ] as const;
 
@@ -51,20 +56,20 @@ export default function EdgeLab() {
 
     return (
         <>
-            <Head title="Header ombré — OLD / C" />
+            <Head title="Header — OLD / C′ / D" />
             <main className="min-h-svh bg-ivory-50 px-4 py-12 text-ink-900 lg:px-12">
                 <MiddotLabel className="text-sm text-foil-ink">
                     P10a-fixes · design lab
                 </MiddotLabel>
                 <h1 className="mt-2 font-display text-3xl font-medium lg:text-5xl">
-                    Header ombré
+                    Header: OLD · C′ · D
                 </h1>
                 <p className="mt-4 max-w-[60ch] text-base leading-[1.8] text-ink-600">
-                    The same pages, the old fade and variant C. Reduced motion
-                    draws the stills. C also recolours the product cards’
-                    backdrops and the pour between pages.
+                    The same pages in the three variants. Reduced motion draws
+                    the stills. The variants also change the product cards’
+                    backdrops (and C′ the pour between pages).
                 </p>
-                <div className="mt-10 grid gap-10 lg:grid-cols-2">
+                <div className="mt-10 grid gap-10 lg:grid-cols-3">
                     {variants.map((v) => (
                         <section
                             key={v.name}

@@ -101,8 +101,9 @@ void main() {
         float dist = (ypx - edge) / sqrt(1.0 + slope * slope);
         float aa = 0.5 / uDpr;
         header = mix(mid, uIvory50, smoothstep(-aa, aa, dist));
+        // one spec with the DOM stills (night-sections.tsx): touching the base, ~10 px tall
         float foot = exp(-pow((px.x - uFoot.x) / (uFoot.z * 0.9), 2.0)
-            - pow((ypx - uFoot.y) / 4.0, 2.0));
+            - pow((ypx - uFoot.y) / 6.0, 2.0));
         header = mix(header, uInk900Paper, 0.42 * foot * step(aa, dist));
         // the hairline is the field's last CSS px (as the DOM's border-bottom)
         float hair = smoothstep(-1.0 - aa, -1.0 + aa, dist) * (1.0 - smoothstep(-aa, aa, dist));

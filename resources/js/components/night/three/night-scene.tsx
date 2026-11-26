@@ -43,7 +43,7 @@ import {
 } from '../config';
 import fullscreenVert from '../shaders/fullscreen.vert.glsl?raw';
 import worldsFrag from '../shaders/worlds.frag.glsl?raw';
-import { EDGE, flapDepth } from '../edge';
+import { edgeAt, flapDepth, flapShoulder } from '../edge';
 import { COLLECTION_HEADER, collectionHeader } from '../store';
 import type { NightStore, NightTier } from '../store';
 import { AmorisBox, BOX, BOX_WIDTH, preparePinstripeMaps } from './box';
@@ -245,9 +245,9 @@ function useWorldsBackdrop(store: NightStore) {
                     uInk900: { value: tokenColor('--ink-900') },
                     // P10a-fixes: the header edge (edge.ts), set every frame
                     uEdge: { value: 0 },
-                    uEdgeAt: { value: EDGE.at },
-                    uFlapDepth: { value: EDGE.flap.depth.desktop },
-                    uShoulder: { value: EDGE.flap.shoulder },
+                    uEdgeAt: { value: 0.64 },
+                    uFlapDepth: { value: 28 },
+                    uShoulder: { value: 0.12 },
                     uDpr: { value: 1 },
                     uFoot: { value: new Vector3(-9999, -9999, 1) },
                     uInk900Paper: {
@@ -717,7 +717,9 @@ function Night({
         u.uResolution.value.set(size.width, size.height);
         u.uHeader.value = collectionHeader(size.width);
         u.uEdge.value = store.edge;
+        u.uEdgeAt.value = edgeAt(size.width);
         u.uFlapDepth.value = flapDepth(size.width);
+        u.uShoulder.value = flapShoulder(size.width);
         u.uDpr.value = gl.getPixelRatio();
 
         // camera: crane off the stamp → dolly into the rest framing (S1), then rest (S2)

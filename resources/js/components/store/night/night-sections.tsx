@@ -618,6 +618,12 @@ export function CollectionPageBody({
                     // field ends at EDGE.at = 70 %, the title's bottom at 62–63 %)
                     'relative flex h-[78svh] flex-col justify-end gap-4 px-4 pb-[30svh] max-lg:h-[38svh] max-lg:pb-[14svh] lg:px-12',
                     !live && fade && 'ombre',
+                    // the edge sits at 64 % on desktop (edge.ts): the title keeps 6 svh above it
+                    !fade && 'lg:pb-[34svh]',
+                    // unisex has no bottle to stand on the paper: a shorter header, all field
+                    !fade &&
+                        gender === 'unisex' &&
+                        'lg:h-[52svh] lg:pb-[12svh]',
                     // §7 unisex = ink field + foil line: the box's foil lip where the pour
                     // meets the paper (critic P04 D6); the edge's own hairline replaces it
                     gender === 'unisex' &&
@@ -632,7 +638,7 @@ export function CollectionPageBody({
                             // unisex has no bottle to stand on the paper: its field fills the
                             // header (the flap's depth left free above the listing)
                             gender !== 'unisex'
-                                ? 'bottom-[30%]'
+                                ? 'bottom-[30%] lg:bottom-[36%]'
                                 : edge === 'flap'
                                   ? 'bottom-4 lg:bottom-7'
                                   : 'bottom-0'
@@ -646,14 +652,16 @@ export function CollectionPageBody({
                             'pointer-events-none absolute',
                             fade
                                 ? 'end-[8vw] bottom-[24svh] h-[46svh] max-lg:end-[5vw] max-lg:bottom-[9svh] max-lg:h-[26svh]'
-                                : // the bottle crosses the edge and stands on the paper (as the
-                                  // canvas's: its foot ≈ 61 % of the screen, phones ≈ 35 %)
-                                  'end-[8vw] bottom-[16svh] h-[46svh] max-lg:end-[5vw] max-lg:bottom-[3svh] max-lg:h-[26svh]',
+                                : // the bottle crosses the edge and stands on the paper where the
+                                  // canvas's does (its foot ≈ 61 % of the screen, phones ≈ 35 %;
+                                  // the image's base is 2 % above its bottom)
+                                  'end-[22.5vw] bottom-[16svh] h-[49svh] max-lg:end-[3vw] max-lg:bottom-[2svh] max-lg:h-[27svh]',
                         )}
                     >
                         {!fade && (
-                            // the contact shadow: where the glass base meets the paper
-                            <span className="absolute inset-x-[14%] -bottom-[0.3em] h-[0.7em] rounded-full bg-ink-900/35 blur-[5px] max-lg:blur-[3px]" />
+                            // the contact shadow where the glass base meets the paper —
+                            // one spec with the canvas (worlds.frag.glsl): touching the base
+                            <span className="absolute inset-x-[12%] bottom-[calc(2%-5px)] h-2.5 rounded-full bg-ink-900/30 blur-[4px]" />
                         )}
                         <img
                             src={`/images/amoris/bottle-${gender}-front-640.avif`}

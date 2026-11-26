@@ -7,6 +7,7 @@
 // One geometry for every place that draws it (components/night/edge.ts): the DOM field here
 // (stills, reduced motion, unisex, the home band) and the canvas (worlds.frag.glsl).
 import { usePage } from '@inertiajs/react';
+import { useId } from 'react';
 import { EDGE } from '@/components/night/edge';
 import type { HeaderEdge } from '@/components/night/edge';
 import { cn } from '@/lib/utils';
@@ -46,33 +47,56 @@ export function FieldEdge({
             />
         );
     }
-    const s = EDGE.flap.shoulder * 100;
-
     return (
         <div
             aria-hidden
             className={cn('pointer-events-none absolute inset-0', className)}
         >
             <div className="absolute inset-0 bg-g-field" />
-            {/* the flap: angled shoulders down to a flat bottom; stretched to the width, the
-                stroke stays 1px (non-scaling) */}
-            <svg
-                className="absolute inset-x-0 top-full h-(--flap-depth) w-full overflow-visible [--flap-depth:16px] lg:[--flap-depth:28px]"
-                viewBox="0 0 100 10"
-                preserveAspectRatio="none"
-            >
-                <polygon
-                    points={`0,0 100,0 ${100 - s},10 ${s},10`}
-                    className="fill-g-field"
-                />
-                <polyline
-                    points={`0,0 ${s},10 ${100 - s},10 100,0`}
-                    className="fill-none stroke-foil-500"
-                    strokeWidth={1}
-                    vectorEffect="non-scaling-stroke"
-                />
-            </svg>
+            {/* the flap: angled shoulders down to a flat bottom (phones: shorter shoulders) */}
+            <Flap shoulder={EDGE.flap.shoulder.phone} className="lg:hidden" />
+            <Flap
+                shoulder={EDGE.flap.shoulder.desktop}
+                className="max-lg:hidden"
+            />
         </div>
+    );
+}
+
+/** Stretched to the width; the hairline is drawn 2px wide and clipped to the flap, so its
+ *  inner 1px is the field's last pixel (as the cut's border-bottom and the canvas). */
+function Flap({
+    shoulder,
+    className,
+}: {
+    shoulder: number;
+    className: string;
+}) {
+    const id = useId();
+    const s = shoulder * 100;
+    const points = `0,0 100,0 ${100 - s},10 ${s},10`;
+
+    return (
+        <svg
+            className={cn(
+                'absolute inset-x-0 top-full h-4 w-full overflow-visible lg:h-7',
+                className,
+            )}
+            viewBox="0 0 100 10"
+            preserveAspectRatio="none"
+        >
+            <clipPath id={id}>
+                <polygon points={points} />
+            </clipPath>
+            <polygon points={points} className="fill-g-field" />
+            <polyline
+                points={`0,0 ${s},10 ${100 - s},10 100,0`}
+                clipPath={`url(#${id})`}
+                className="fill-none stroke-foil-500"
+                strokeWidth={2}
+                vectorEffect="non-scaling-stroke"
+            />
+        </svg>
     );
 }
 

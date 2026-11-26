@@ -48,17 +48,25 @@ function PaperEdges({
                     data-paper-edge=""
                     className="h-28 border-t-[1.5px] border-foil-500/70 [background:var(--ombre-men)] max-lg:h-20"
                 />
+            ) : edge === 'cut' ? (
+                // the cut: the paper's foil lip is the edge itself, with room before the opener
+                // (critic: no empty navy strip stacking three rules)
+                <div
+                    aria-hidden
+                    data-paper-edge=""
+                    className="border-t-[1.5px] border-foil-500/70 pb-10 lg:pb-14"
+                />
             ) : (
+                // the flap hangs from the lip; the opener starts 40 / 56 px below its bottom
                 <div
                     aria-hidden
                     data-paper-edge=""
                     data-gender="men"
-                    className={cn(
-                        'relative h-14 border-t-[1.5px] border-foil-500/70 max-lg:h-10',
-                        edge === 'flap' && 'mb-4 lg:mb-7',
-                    )}
+                    className="border-t-[1.5px] border-foil-500/70 pb-[calc(16px+2.5rem)] lg:pb-[calc(28px+3.5rem)]"
                 >
-                    <FieldEdge edge={edge} />
+                    <div className="relative">
+                        <FieldEdge edge="flap" />
+                    </div>
                 </div>
             )}
             {children}

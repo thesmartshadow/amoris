@@ -30,7 +30,14 @@ export function formatDate(
             day: 'numeric',
             month: 'long',
             year: 'numeric',
-            ...(withTime ? { hour: 'numeric', minute: '2-digit' } : {}),
+            // English: a two-digit 24-hour clock — with `numeric`, Node (the server render)
+            // wrote 9:33 and Firefox 09:33, a hydration mismatch (P10a-QA)
+            ...(withTime
+                ? {
+                      hour: locale === 'en' ? '2-digit' : 'numeric',
+                      minute: '2-digit',
+                  }
+                : {}),
         });
         formatters.set(key, f);
     }

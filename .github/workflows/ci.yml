@@ -83,6 +83,11 @@ jobs:
             - name: Lint and format (Vite+ / Oxlint)
               run: npm run lint
 
+            # P10a-fixes #2: the ombré stops are generated (OKLCH, at build time) into tokens.css
+            # and ombre.generated.ts; the committed files must match the generator
+            - name: Ombré tokens up to date
+              run: node scripts/design/ombre.mjs --check
+
             - name: Type check
               run: npm run types
 

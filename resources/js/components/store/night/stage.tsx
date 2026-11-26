@@ -250,6 +250,11 @@ const StageContext = createContext<Stage | null>(null);
  *  only talk to the canvas never re-render when the stage's quality or tier changes (P04) */
 const StoreContext = createContext<NightStore | null>(null);
 
+/** the store when this page has a night stage (unisex collections do not) */
+export function useOptionalNightStore(): NightStore | null {
+    return useContext(StoreContext);
+}
+
 export function useNightStore(): NightStore {
     const store = useContext(StoreContext);
     if (!store) {

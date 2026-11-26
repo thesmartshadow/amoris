@@ -12,6 +12,7 @@ import { SAFE_SIDES } from '@/components/store/chrome';
 import { SearchHost } from '@/components/store/search/search-host';
 import { SiteFooter } from '@/components/store/site-footer';
 import { SiteHeader } from '@/components/store/site-header';
+import { useHeaderEdge } from '@/components/store/night/header-edge';
 import { useT } from '@/lib/i18n';
 import { defaultExperience, ExperienceProvider } from '@/lib/motion/experience';
 import type {
@@ -33,6 +34,7 @@ export function StoreLayout({
 }) {
     const t = useT();
     const { shell } = usePage().props;
+    const edge = useHeaderEdge();
     useCartMergedNotice();
     const experience = shell?.experience;
     const initial = useMemo<ExperienceSettings>(
@@ -81,6 +83,8 @@ export function StoreLayout({
         <ExperienceProvider initial={initial} storage={experienceStorage}>
             <div
                 ref={root}
+                // P10a-fixes #2 (lab until the owner chooses): the OKLCH ombré, variant C
+                data-ombre={edge === 'ombre' ? 'c' : undefined}
                 className="min-h-screen bg-navy-950 text-ivory-50"
                 style={
                     {

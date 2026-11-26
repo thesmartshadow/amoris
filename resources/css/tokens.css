@@ -450,3 +450,163 @@
 html {
     scrollbar-gutter: stable;
 }
+
+/* @ombre:generated — scripts/design/ombre.mjs, do not edit by hand */
+:root {
+    --c-field-men: #162443;
+    --c-floor-men: #0e1830;
+    --c-paper-men: #e2ebfd;
+    --c-card-men: #d1def9;
+    --ombre-c-men: linear-gradient(
+        180deg,
+        #0e1830 0%,
+        #2e3a55 9.09%,
+        #4f5b77 18.18%,
+        #6d7a96 27.27%,
+        #8996b1 36.36%,
+        #a1aec8 45.45%,
+        #b6c2d9 54.55%,
+        #c7d2e7 63.64%,
+        #d4def2 72.73%,
+        #dde6f9 81.82%,
+        #e1eafc 90.91%,
+        #e2ebfd 100%
+    );
+    --ombre-c-men-card: linear-gradient(
+        180deg,
+        #162443 calc(var(--card-band-end) * 0),
+        #334365 calc(var(--card-band-end) * 0.0909),
+        #506183 calc(var(--card-band-end) * 0.1818),
+        #6b7c9f calc(var(--card-band-end) * 0.2727),
+        #8394b7 calc(var(--card-band-end) * 0.3636),
+        #98a9ca calc(var(--card-band-end) * 0.4545),
+        #aabada calc(var(--card-band-end) * 0.5455),
+        #b9c8e6 calc(var(--card-band-end) * 0.6364),
+        #c4d3ef calc(var(--card-band-end) * 0.7273),
+        #ccdaf5 calc(var(--card-band-end) * 0.8182),
+        #d0ddf9 calc(var(--card-band-end) * 0.9091),
+        #d1def9 calc(var(--card-band-end) * 1)
+    );
+    --c-field-women: #6d103c;
+    --c-floor-women: #3d0821;
+    --c-paper-women: #fee8ee;
+    --c-card-women: #fad1de;
+    --ombre-c-women: linear-gradient(
+        180deg,
+        #3d0821 0%,
+        #642d43 9.09%,
+        #874e63 18.18%,
+        #a56d81 27.27%,
+        #bf899c 36.36%,
+        #d3a3b3 45.45%,
+        #e2b9c6 54.55%,
+        #edcbd6 63.64%,
+        #f6d8e1 72.73%,
+        #fbe1e9 81.82%,
+        #fde6ed 90.91%,
+        #fee8ee 100%
+    );
+    --ombre-c-women-card: linear-gradient(
+        180deg,
+        #6d103c calc(var(--card-band-end) * 0),
+        #8e3258 calc(var(--card-band-end) * 0.0909),
+        #aa4f71 calc(var(--card-band-end) * 0.1818),
+        #c26989 calc(var(--card-band-end) * 0.2727),
+        #d5819e calc(var(--card-band-end) * 0.3636),
+        #e296b0 calc(var(--card-band-end) * 0.4545),
+        #eca9bf calc(var(--card-band-end) * 0.5455),
+        #f2b9cb calc(var(--card-band-end) * 0.6364),
+        #f6c4d3 calc(var(--card-band-end) * 0.7273),
+        #f9ccd9 calc(var(--card-band-end) * 0.8182),
+        #fad0dd calc(var(--card-band-end) * 0.9091),
+        #fad1de calc(var(--card-band-end) * 1)
+    );
+    --c-field-unisex: #1f1a14;
+    --c-floor-unisex: #17120d;
+    --c-paper-unisex: #fcebda;
+    --c-card-unisex: #f6dcc1;
+    --ombre-c-unisex: linear-gradient(
+        180deg,
+        #1f1a14 0%,
+        #443b31 9.09%,
+        #695b4d 18.18%,
+        #8b7967 27.27%,
+        #a9947e 36.36%,
+        #c3ac93 45.45%,
+        #d9c0a4 54.55%,
+        #ead0b4 63.64%,
+        #f5dcc1 72.73%,
+        #fce4cb 81.82%,
+        #fee9d4 90.91%,
+        #fcebda 100%
+    );
+    --ombre-c-unisex-card: linear-gradient(
+        180deg,
+        #1f1a14 calc(var(--card-band-end) * 0),
+        #42392f calc(var(--card-band-end) * 0.0909),
+        #655749 calc(var(--card-band-end) * 0.1818),
+        #867360 calc(var(--card-band-end) * 0.2727),
+        #a38c74 calc(var(--card-band-end) * 0.3636),
+        #bda285 calc(var(--card-band-end) * 0.4545),
+        #d2b493 calc(var(--card-band-end) * 0.5455),
+        #e3c3a0 calc(var(--card-band-end) * 0.6364),
+        #efceab calc(var(--card-band-end) * 0.7273),
+        #f5d6b4 calc(var(--card-band-end) * 0.8182),
+        #f8dbbc calc(var(--card-band-end) * 0.9091),
+        #f6dcc1 calc(var(--card-band-end) * 1)
+    );
+    --ombre-c-home: linear-gradient(
+        180deg,
+        #1f1a14 0%,
+        #453c32 9.09%,
+        #695d4f 18.18%,
+        #8b7b6a 27.27%,
+        #a99784 36.36%,
+        #c3af9a 45.45%,
+        #d7c4af 54.55%,
+        #e7d4c1 63.64%,
+        #f1e1cf 72.73%,
+        #f7eadb 81.82%,
+        #f9efe4 90.91%,
+        #f6f1ea 100%
+    );
+    --c-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .04 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* @ombre:end */
+
+/* P10a-fixes #2, variant C: under [data-ombre='c'] (the store root, lab switch until the owner
+   chooses) every gender surface takes the generated OKLCH ombré: the collection header's field,
+   floor, band and paper, the card / gallery backdrop band and its tint. No color-mix here. */
+[data-ombre='c'] [data-gender='men'] {
+    --c-field: var(--c-field-men);
+    --c-floor: var(--c-floor-men);
+    --c-paper: var(--c-paper-men);
+    --ombre-c: var(--ombre-c-men);
+    --g-ombre-soft: var(--ombre-c-men-card);
+    --g-tint: var(--c-card-men);
+}
+[data-ombre='c'] [data-gender='women'] {
+    --c-field: var(--c-field-women);
+    --c-floor: var(--c-floor-women);
+    --c-paper: var(--c-paper-women);
+    --ombre-c: var(--ombre-c-women);
+    --g-ombre-soft: var(--ombre-c-women-card);
+    --g-tint: var(--c-card-women);
+}
+[data-ombre='c'] [data-gender='unisex'] {
+    /* the slightly warm ink: the whole field, so no cool ink sits above a warm band */
+    --g-field: var(--c-field-unisex);
+    --c-field: var(--c-field-unisex);
+    --c-floor: var(--c-floor-unisex);
+    --c-paper: var(--c-paper-unisex);
+    --ombre-c: var(--ombre-c-unisex);
+    --g-ombre-soft: var(--ombre-c-unisex-card);
+    --g-tint: var(--c-card-unisex);
+}
+/* the band itself: ≤ 2 % neutral grain over the pre-computed stops (no banding) */
+@utility ombre-c-band {
+    background-image: var(--c-grain), var(--ombre-c);
+}
+[data-ombre='c'] .ombre-soft {
+    background-image: var(--c-grain), var(--g-ombre-soft);
+}

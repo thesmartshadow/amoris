@@ -6,7 +6,7 @@ import { BrandName } from '@/components/store/brand-name';
 import { router, usePage } from '@inertiajs/react';
 import { ArrowLeftIcon } from 'lucide-react';
 import type { PointerEvent, Ref } from 'react';
-import { useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import type { NightStore } from '@/components/night/store';
 import type { BottleGender } from '@/components/signature/three/materials';
 import { ListingBody } from '@/components/store/listing/listing-body';
@@ -20,9 +20,9 @@ import type {
     StoreCard as Card,
     StorySection,
 } from '@/types/store';
-import { FieldEdge, useHeaderEdge } from './header-edge';
+import { useHeaderEdge } from './header-edge';
 import type { NightPageContext } from './night-page';
-import { useNightStore } from './stage';
+import { useNightStore, useOptionalNightStore } from './stage';
 
 /** Words as inline-blocks: the film reveals them one by one; Arabic letters are never split. */
 function Words({ text }: { text: string }) {
@@ -592,7 +592,8 @@ export function CollectionScene({
 }
 
 /** The collection a pour lands on: its ombré header is drawn by the canvas (the pour becomes
- *  it); paper below. Shop surface: calm motion only. */
+ *  it); paper below. Shop surface: calm motion only. P10a-fixes C: the bottle stands wholly on
+ *  the dark field, on a floor; the ombré starts below it and flows into the listing's paper. */
 export function CollectionPageBody({
     gender,
     listing,
@@ -605,44 +606,83 @@ export function CollectionPageBody({
 }) {
     const t = useT();
     const edge = useHeaderEdge();
+    const store = useOptionalNightStore();
     // without a canvas (LOW / reduced / unisex) the header draws its own field over paper
     const live = context?.live === true && gender !== 'unisex';
-    const fade = edge === 'fade';
+    const c = edge === 'ombre';
+    const band = useRef<HTMLDivElement>(null);
+
+    // the canvas draws the band where the DOM's is (page px at scroll 0)
+    useLayoutEffect(() => {
+        const el = band.current;
+        if (!c || !store || !el) {
+            return;
+        }
+        const measure = () => {
+            const r = el.getBoundingClientRect();
+            store.band = {
+                top: r.top + window.scrollY,
+                bottom: r.bottom + window.scrollY,
+            };
+            store.wake();
+        };
+        measure();
+        const ro = new ResizeObserver(measure);
+        ro.observe(el);
+        window.addEventListener('resize', measure);
+
+        return () => {
+            ro.disconnect();
+            window.removeEventListener('resize', measure);
+            store.band = null;
+        };
+    }, [c, store]);
 
     return (
-        <div data-gender={gender} className={cn(!live && 'bg-ivory-50')}>
+        <div
+            data-gender={gender}
+            className={cn(!live && (c ? 'bg-(--c-paper)' : 'bg-ivory-50'))}
+        >
             <header
                 className={cn(
                     // P06 step 0: 38 svh below lg (was 55) so the first products show in the first
-                    // screen; the title sits in the field, clear of its edge (P10a-fixes: the
-                    // field ends at EDGE.at = 70 %, the title's bottom at 62–63 %)
+                    // screen; the title sits in the coloured part above the ombré's clear end
                     'relative flex h-[78svh] flex-col justify-end gap-4 px-4 pb-[30svh] max-lg:h-[38svh] max-lg:pb-[14svh] lg:px-12',
-                    !live && fade && 'ombre',
-                    // the edge sits at 64 % on desktop (edge.ts): the title keeps 6 svh above it
-                    !fade && 'lg:pb-[34svh]',
-                    // unisex has no bottle to stand on the paper: a shorter header, all field
-                    !fade &&
-                        gender === 'unisex' &&
-                        'lg:h-[52svh] lg:pb-[12svh]',
+                    !live && !c && 'ombre',
                     // §7 unisex = ink field + foil line: the box's foil lip where the pour
-                    // meets the paper (critic P04 D6); the edge's own hairline replaces it
+                    // meets the paper (critic P04 D6)
                     gender === 'unisex' &&
-                        fade &&
+                        !c &&
                         'border-b-[1.5px] border-foil-500/70',
+                    // C (edge.ts): phones 48 svh so the bottle and its floor stay on the dark
+                    // field; the title stays above the floor (band 72 + floor 48 px)
+                    c &&
+                        gender !== 'unisex' &&
+                        'max-lg:h-[48svh] max-lg:pb-[128px]',
+                    // unisex has no bottle: no floor, a shorter header (38 / 52 svh)
+                    c &&
+                        gender === 'unisex' &&
+                        'max-lg:pb-[calc(72px+4svh)] lg:h-[52svh] lg:pb-[calc(96px+6svh)]',
+                    c && !live && 'bg-(--c-field)',
                 )}
             >
-                {!live && !fade && (
-                    <FieldEdge
-                        edge={edge}
-                        className={
-                            // unisex has no bottle to stand on the paper: its field fills the
-                            // header (the flap's depth left free above the listing)
-                            gender !== 'unisex'
-                                ? 'bottom-[30%] lg:bottom-[36%]'
-                                : edge === 'flap'
-                                  ? 'bottom-4 lg:bottom-7'
-                                  : 'bottom-0'
-                        }
+                {c && !live && gender !== 'unisex' && (
+                    // the dark floor the bottle stands on: from 16 px behind its base to the band
+                    <div
+                        aria-hidden
+                        className="pointer-events-none absolute inset-x-0 bottom-[72px] h-12 bg-(--c-floor) lg:bottom-[96px] lg:h-[72px]"
+                    />
+                )}
+                {c && (
+                    // the ombré band (72 / 96 px): drawn here without a canvas, measured with one
+                    <div
+                        ref={band}
+                        aria-hidden
+                        data-ombre-band=""
+                        className={cn(
+                            'pointer-events-none absolute inset-x-0 bottom-0 h-[72px] lg:h-24',
+                            live ? 'invisible' : 'ombre-c-band',
+                        )}
                     />
                 )}
                 {!live && gender !== 'unisex' && (
@@ -650,19 +690,13 @@ export function CollectionPageBody({
                         aria-hidden
                         className={cn(
                             'pointer-events-none absolute',
-                            fade
-                                ? 'end-[8vw] bottom-[24svh] h-[46svh] max-lg:end-[5vw] max-lg:bottom-[9svh] max-lg:h-[26svh]'
-                                : // the bottle crosses the edge and stands on the paper where the
-                                  // canvas's does (its foot ≈ 61 % of the screen, phones ≈ 35 %;
-                                  // the image's base is 2 % above its bottom)
-                                  'end-[22.5vw] bottom-[16svh] h-[49svh] max-lg:end-[3vw] max-lg:bottom-[2svh] max-lg:h-[27svh]',
+                            c
+                                ? // as the canvas's: its base 104 / 152 px above the header's end
+                                  // (band + floor gap); the image's base is 2 % above its bottom
+                                  'end-[22.5vw] bottom-[calc(152px-0.98svh)] h-[49svh] max-lg:end-[3vw] max-lg:bottom-[calc(104px-0.54svh)] max-lg:h-[27svh]'
+                                : 'end-[8vw] bottom-[24svh] h-[46svh] max-lg:end-[5vw] max-lg:bottom-[9svh] max-lg:h-[26svh]',
                         )}
                     >
-                        {!fade && (
-                            // the contact shadow where the glass base meets the paper —
-                            // one spec with the canvas (worlds.frag.glsl): touching the base
-                            <span className="absolute inset-x-[12%] bottom-[calc(2%-5px)] h-2.5 rounded-full bg-ink-900/30 blur-[4px]" />
-                        )}
                         <img
                             src={`/images/amoris/bottle-${gender}-front-640.avif`}
                             alt=""
@@ -670,6 +704,17 @@ export function CollectionPageBody({
                             height={1560}
                             className="relative h-full w-auto"
                         />
+                        {c && (
+                            // its soft reflection on the glossy floor (flipped at the base, the
+                            // first 12 % only: it ends inside the floor, never on the band)
+                            <img
+                                src={`/images/amoris/bottle-${gender}-front-640.avif`}
+                                alt=""
+                                width={640}
+                                height={1560}
+                                className="absolute start-0 top-[96%] h-full w-auto -scale-y-100 [mask-image:linear-gradient(to_top,black,transparent_12%)] opacity-20"
+                            />
+                        )}
                     </span>
                 )}
                 {context && (
@@ -696,7 +741,12 @@ export function CollectionPageBody({
                     <TitleWords text={t(`store.night.${gender}.collection`)} />
                 </h1>
             </header>
-            <div className="relative bg-ivory-50 px-4 pt-6 pb-24 lg:px-12">
+            <div
+                className={cn(
+                    'relative px-4 pt-6 pb-24 lg:px-12',
+                    c ? 'bg-(--c-paper)' : 'bg-ivory-50',
+                )}
+            >
                 <ListingBody {...listing} headingId="collection-products" />
             </div>
         </div>

@@ -1,40 +1,37 @@
-// P10a-fixes #2: the header edge's geometry, shared by the DOM field
-// (components/store/night/header-edge.tsx) and the canvas (shaders/worlds.frag.glsl), so the
-// LOW ↔ MID switch and a lost context never move the edge. Pure: the 3D chunk imports it.
+// P10a-fixes #2, variant C "Ombré": the collection header's geometry, shared by the DOM
+// (components/store/night/header-edge.tsx, night-sections.tsx), the pour curtain and the canvas
+// (shaders/worlds.frag.glsl + ombre.frag.glsl). The stops themselves are generated
+// (ombre.generated.ts, scripts/design/ombre.mjs). Pure: the 3D chunk imports it.
+//
+// From the top: the field (the bottle stands in it) · the dark floor under the bottle (its
+// reflection) · the ombré band (floor → tinted paper, short) · the listing on that paper.
 
-export type HeaderEdge = 'fade' | 'cut' | 'flap';
-
-export const EDGE = {
-    /** the field ends at this fraction of the collection header's height; desktop sits higher
-     *  so the edge clears the bottle's printed band (EAU DE PARFUM · 50 ml) by ≥ 16 px */
-    at: { phone: 0.7, desktop: 0.64 },
-    flap: {
-        /** how far the flap hangs below the edge, CSS px */
-        depth: { phone: 16, desktop: 28 },
-        /** each angled shoulder spans this fraction of the width (phones: the bottle stands
-         *  near the end side, so a short shoulder) */
-        shoulder: { phone: 0.06, desktop: 0.12 },
-    },
-} as const;
+export type HeaderEdge = 'fade' | 'ombre';
 
 /** phones = below Tailwind's lg (1024 px), as the DOM header's breakpoints */
-function size(viewportWidth: number): 'phone' | 'desktop' {
-    return viewportWidth < 1024 ? 'phone' : 'desktop';
+export function isPhoneWidth(viewportWidth: number): boolean {
+    return viewportWidth < 1024;
 }
 
-export function edgeAt(viewportWidth: number): number {
-    return EDGE.at[size(viewportWidth)];
+export const OMBRE_GEOMETRY = {
+    /** the ombré band's height, CSS px */
+    band: { phone: 72, desktop: 96 },
+    /** the floor between the bottle's base and the band (its reflection lives here), CSS px */
+    gap: { phone: 32, desktop: 56 },
+    /** the floor's back edge (the horizon) above the bottle's base, CSS px */
+    horizon: 16,
+    /** header heights, svh: men / women (a bottle on its floor) and unisex (no bottle) */
+    header: { phone: 48, desktop: 78 },
+    headerUnisex: { phone: 38, desktop: 52 },
+} as const;
+
+export function bandHeight(viewportWidth: number): number {
+    return OMBRE_GEOMETRY.band[
+        isPhoneWidth(viewportWidth) ? 'phone' : 'desktop'
+    ];
 }
 
-export function flapDepth(viewportWidth: number): number {
-    return EDGE.flap.depth[size(viewportWidth)];
-}
-
-export function flapShoulder(viewportWidth: number): number {
-    return EDGE.flap.shoulder[size(viewportWidth)];
-}
-
-/** the canvas uniform: 0 = fade, 1 = cut, 2 = flap */
+/** the canvas uniform: 0 = the old fade, 1 = the ombré */
 export function edgeCode(edge: HeaderEdge): number {
-    return edge === 'cut' ? 1 : edge === 'flap' ? 2 : 0;
+    return edge === 'ombre' ? 1 : 0;
 }

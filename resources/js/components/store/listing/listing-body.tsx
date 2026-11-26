@@ -122,7 +122,8 @@ export function ListingBody({
                     <SelectTrigger
                         // label in name: the visible value is part of it
                         aria-label={`${t('store.sort.label')}: ${t(`store.sort.${filters.sort}` as MessageKey)}`}
-                        className="w-full gap-3 lg:w-auto lg:min-w-44"
+                        // on the page's own paper (P10a-fixes: a collection's tinted paper), like the filter button
+                        className="w-full gap-3 bg-transparent lg:w-auto lg:min-w-44"
                     >
                         <SelectValue />
                     </SelectTrigger>

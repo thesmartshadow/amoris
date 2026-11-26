@@ -480,7 +480,9 @@ export function NightPage({
         const cover = document.createElement('div');
         cover.setAttribute('aria-hidden', 'true');
         cover.style.cssText = `position:fixed;inset:0;z-index:45;pointer-events:none;background:${
-            to === 'night' ? 'var(--navy-950)' : curtainBackground(to, edge)
+            to === 'night'
+                ? 'var(--navy-950)'
+                : curtainBackground(to, edge, window.innerWidth)
         }`;
         document.body.append(cover);
         await cover.animate(
@@ -602,7 +604,7 @@ export function NightPage({
             cover.style.cssText = `position:fixed;inset:0;z-index:45;pointer-events:none;background:${
                 view === 'night'
                     ? 'var(--navy-950)'
-                    : curtainBackground(view, edge)
+                    : curtainBackground(view, edge, window.innerWidth)
             }`;
             document.body.append(cover);
             void cover

@@ -8,6 +8,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
     CanvasTexture,
+    Color,
     Mesh,
     MeshBasicMaterial,
     NoToneMapping,
@@ -43,7 +44,9 @@ import {
 } from '../config';
 import fullscreenVert from '../shaders/fullscreen.vert.glsl?raw';
 import worldsFrag from '../shaders/worlds.frag.glsl?raw';
-import { edgeAt, flapDepth, flapShoulder } from '../edge';
+import { OMBRE_GEOMETRY } from '../edge';
+import { OMBRE } from '../ombre.generated';
+import ombreFrag from '../shaders/ombre.frag.glsl?raw';
 import { COLLECTION_HEADER, collectionHeader } from '../store';
 import type { NightStore, NightTier } from '../store';
 import { AmorisBox, BOX, BOX_WIDTH, preparePinstripeMaps } from './box';
@@ -84,8 +87,6 @@ const REST_TURN = (18 * Math.PI) / 180;
 const AWAY_TURN = (22 * Math.PI) / 180;
 const FOCUS_TURN = (6 * Math.PI) / 180;
 const BOTTLE_X = 0.8;
-/** half the bottle body's width (BOTTLE.w = 1): the contact shadow's half width at its foot */
-const BOTTLE_HALF_W = 0.5;
 const STAMP_HEIGHT = 0.31;
 const MONO_RATIO = (() => {
     const [, , w, h] = monogram.viewBox.split(' ').map(Number);
@@ -243,18 +244,11 @@ function useWorldsBackdrop(store: NightStore) {
                     uFoilShadow: { value: tokenColor('--foil-shadow') },
                     uFoil500: { value: tokenColor('--foil-500') },
                     uInk900: { value: tokenColor('--ink-900') },
-                    // P10a-fixes: the header edge (edge.ts), set every frame
+                    // P10a-fixes #2 C (edge.ts): the floor under the collection's bottle
                     uEdge: { value: 0 },
-                    uEdgeAt: { value: 0.64 },
-                    uFlapDepth: { value: 28 },
-                    uShoulder: { value: 0.12 },
-                    uDpr: { value: 1 },
-                    uFoot: { value: new Vector3(-9999, -9999, 1) },
-                    uInk900Paper: {
-                        value: inverseNeutral(tokenColor('--ink-900')),
-                    },
-                    uFoilLine: {
-                        value: inverseNeutral(tokenColor('--foil-500')),
+                    uHorizon2: { value: 1e5 },
+                    uFloor: {
+                        value: inverseNeutral(tokenColor('--navy-950')),
                     },
                 },
             }),
@@ -270,6 +264,46 @@ function useWorldsBackdrop(store: NightStore) {
     );
 
     return { material, geometry };
+}
+
+/** P10a-fixes #2 C: the collection header's ombré band and paper, a full-screen pass drawn
+ *  after the floor (and its reflection) and before the pour cover (renderOrder 800 < 899). */
+function useOmbreOverlay() {
+    const value = useMemo(() => {
+        const toned = (hex: string) => inverseNeutral(new Color(hex));
+        const system = (g: 'men' | 'women') => ({
+            floor: toned(OMBRE.systems[g].floor),
+            stops: OMBRE.systems[g].header.map((s) => toned(s.hex)),
+            paper: toned(OMBRE.systems[g].paper),
+        });
+        const systems = { men: system('men'), women: system('women') };
+        const material = new ShaderMaterial({
+            vertexShader: fullscreenVert,
+            fragmentShader: ombreFrag,
+            transparent: true,
+            depthTest: false,
+            depthWrite: false,
+            uniforms: {
+                uResolution: { value: new Vector2(1, 1) },
+                uOn: { value: 0 },
+                uBandTop: { value: 1e5 },
+                uBandBottom: { value: 1e5 },
+                uStops: { value: systems.men.stops },
+                uPaper: { value: systems.men.paper },
+            },
+        });
+
+        return { material, geometry: new PlaneGeometry(2, 2), systems };
+    }, []);
+    useEffect(
+        () => () => {
+            value.material.dispose();
+            value.geometry.dispose();
+        },
+        [value],
+    );
+
+    return value;
 }
 
 /** The neutral studio for the box, floor and plinths (the bottles carry their own). */
@@ -325,6 +359,7 @@ function Night({
     onWarm: () => void;
 }) {
     const backdrop = useWorldsBackdrop(store);
+    const ombre = useOmbreOverlay();
     const gl0 = useThree((s) => s.gl);
     // one PMREM generator for both worlds: its cubemap shader compiles once
     const pmrem = useMemo(() => new PMREMGenerator(gl0), [gl0]);
@@ -478,6 +513,9 @@ function Night({
     // re-shows its own mesh after its mirror pass; before the transmission pass (0.75)
     useFrame(() => {
         if (floorMesh.current) {
+            // P10a-fixes #2 C: no reflective floor on a collection — its grey multiplier and
+            // the box's geometry muddied the gender field (tried, 2026-11-26); the backdrop
+            // draws a flat floor (worlds.frag.glsl) and the stills carry the reflection
             floorMesh.current.visible = store.phase !== 'collection';
             // round 4e (director r4d): the floor is drawn in the transparent pass, i.e. after
             // the pour's depth clear; writing depth there kept the cover off the lower ~40 %
@@ -717,10 +755,6 @@ function Night({
         u.uResolution.value.set(size.width, size.height);
         u.uHeader.value = collectionHeader(size.width);
         u.uEdge.value = store.edge;
-        u.uEdgeAt.value = edgeAt(size.width);
-        u.uFlapDepth.value = flapDepth(size.width);
-        u.uShoulder.value = flapShoulder(size.width);
-        u.uDpr.value = gl.getPixelRatio();
 
         // camera: crane off the stamp → dolly into the rest framing (S1), then rest (S2)
         if (filming) {
@@ -806,18 +840,33 @@ function Night({
         }
         u.uCollection.value = store.phase === 'collection' ? 1 : 0;
         u.uCollectionMen.value = store.collection === 'men' ? 1 : 0;
-        if (store.phase === 'collection' && store.edge > 0) {
-            // the chosen bottle's foot on the paper (CSS px from the top-left) and its half
-            // width there: the contact shadow under it
+        // P10a-fixes #2 C: the floor's back edge sits 16 px behind the chosen bottle's base;
+        // the band and the paper (measured by the DOM header) are the ombré pass's
+        const ov = ombre.material.uniforms;
+        const ombreOn =
+            store.phase === 'collection' &&
+            store.edge > 0 &&
+            store.pour === null &&
+            store.band !== null &&
+            store.collection !== null;
+        ov.uOn.value = ombreOn ? 1 : 0;
+        ov.uResolution.value.set(size.width, size.height);
+        if (
+            store.phase === 'collection' &&
+            store.edge > 0 &&
+            store.collection
+        ) {
             tmp.v.set(rest.collX, 0, 0).project(camera);
-            const fx = ((tmp.v.x + 1) / 2) * size.width;
-            const fy = ((1 - tmp.v.y) / 2) * size.height;
-            tmp.v.set(rest.collX + BOTTLE_HALF_W, 0, 0).project(camera);
-            u.uFoot.value.set(
-                fx,
-                fy,
-                Math.abs(((tmp.v.x + 1) / 2) * size.width - fx),
-            );
+            u.uHorizon2.value =
+                ((1 - tmp.v.y) / 2) * size.height - OMBRE_GEOMETRY.horizon;
+            const sys = ombre.systems[store.collection];
+            u.uFloor.value = sys.floor;
+            ov.uStops.value = sys.stops;
+            ov.uPaper.value = sys.paper;
+            if (store.band) {
+                ov.uBandTop.value = store.band.top;
+                ov.uBandBottom.value = store.band.bottom;
+            }
         }
         u.uWorlds.value = f.worlds;
         u.uSeamGrow.value = f.seamLines;
@@ -1043,6 +1092,12 @@ function Night({
                 geometry={backdrop.geometry}
                 material={backdrop.material}
                 renderOrder={-1}
+                frustumCulled={false}
+            />
+            <mesh
+                geometry={ombre.geometry}
+                material={ombre.material}
+                renderOrder={800}
                 frustumCulled={false}
             />
             {/* only the floor, box and caps are diffuse: a low fill so the reflection reads */}

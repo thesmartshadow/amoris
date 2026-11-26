@@ -55,8 +55,11 @@ export type NightStore = {
     seamLabel: HTMLElement | null;
     /** start side is on the right (Arabic) */
     rtl: boolean;
-    /** P10a-fixes: the collection header's edge (edge.ts edgeCode: 0 fade, 1 cut, 2 flap) */
+    /** P10a-fixes: the collection header's edge (edge.ts edgeCode: 0 the old fade, 1 ombré) */
     edge: number;
+    /** P10a-fixes: the ombré band's rows on the page at scroll 0, CSS px (measured by the DOM
+     *  header: the canvas is lvh tall, the header svh — fractions would not line up) */
+    band: { top: number; bottom: number } | null;
     /** wakes the demand frame loop */
     wake: () => void;
     /** the canvas has drawn its first complete frame (bottles and textures in place) */
@@ -79,6 +82,7 @@ export function createNightStore(rtl: boolean): NightStore {
         seamLabel: null,
         rtl,
         edge: 0,
+        band: null,
         wake: () => {},
         onReady: () => {},
     };

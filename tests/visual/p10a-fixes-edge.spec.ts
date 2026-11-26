@@ -1,42 +1,65 @@
 import { expect, test } from '@playwright/test';
 
-// P10a-fixes #2: the collection header's edge (the dark field meeting the ivory paper), men /
-// women / unisex, AR, 390 and 1440, in the live 3D tier (lab, ?tier=mid), the still tier (the
-// store page in a software-WebGL browser starts at LOW) and reduced motion.
-// EDGE=fade|cut|flap picks the lab variant (?edge=); OUT names the output folder.
-// Run: EDGE=cut docker compose run --rm playwright npx playwright test -c playwright.screens.config.ts p10a-fixes-edge
+// P10a-fixes #2: the collection header's ombré, OLD fade vs C, AR, 390 and 1440 — headers in the
+// live 3D tier (?tier=mid / high; SwiftShader: stills only, never fps evidence) and the still tier
+// (a software-WebGL browser starts at LOW), a card row, unisex, reduced motion, the home band.
+// EDGE=fade|ombre picks the variant (?edge=); screenshots → storage/screens/p10a-fixes/<edge>/.
+// Run: EDGE=ombre docker compose run --rm -e EDGE playwright npx playwright test \
+//        -c playwright.screens.config.ts p10a-fixes-edge
 
 const edge = process.env.EDGE ?? 'fade';
 const out = `storage/screens/p10a-fixes/${edge}`;
+const q = edge === 'fade' ? '' : `edge=${edge}`;
+const url = (path: string, tier?: string) =>
+    `${path}?${[q, tier ? `tier=${tier}` : ''].filter(Boolean).join('&')}`;
 
 const sizes = [
     { name: '390', width: 390, height: 844 },
     { name: '1440', width: 1440, height: 900 },
 ] as const;
 
-type Shot = { name: string; url: string; reduced?: boolean; scroll?: number };
+type Shot = {
+    name: string;
+    url: string;
+    live?: boolean;
+    reduced?: boolean;
+    cards?: boolean;
+    band?: boolean;
+    scroll?: number;
+};
 const shots: Shot[] = [
-    {
-        name: 'men-live',
-        url: `/ar/collections/men?tier=mid&edge=${edge}`,
-    },
+    { name: 'men-live', url: url('/ar/collections/men', 'mid'), live: true },
     {
         name: 'women-live',
-        url: `/ar/collections/women?tier=mid&edge=${edge}`,
+        url: url('/ar/collections/women', 'mid'),
+        live: true,
     },
-    { name: 'men-still', url: `/ar/collections/men?edge=${edge}` },
-    { name: 'women-still', url: `/ar/collections/women?edge=${edge}` },
-    { name: 'unisex', url: `/ar/collections/unisex?edge=${edge}` },
+    { name: 'men-high', url: url('/ar/collections/men', 'high'), live: true },
     {
-        name: 'men-reduced',
-        url: `/ar/collections/men?edge=${edge}`,
-        reduced: true,
+        name: 'women-high',
+        url: url('/ar/collections/women', 'high'),
+        live: true,
     },
-    { name: 'home-band', url: `/ar?edge=${edge}` },
-    // the canvas is fixed and the paper slides over it: the edge must not drift
+    { name: 'men-still', url: url('/ar/collections/men', 'low') },
+    { name: 'women-still', url: url('/ar/collections/women', 'low') },
+    { name: 'unisex', url: url('/ar/collections/unisex', 'low') },
+    { name: 'men-reduced', url: url('/ar/collections/men'), reduced: true },
+    {
+        name: 'women-cards',
+        url: url('/ar/collections/women', 'low'),
+        cards: true,
+    },
+    {
+        name: 'unisex-cards',
+        url: url('/ar/collections/unisex', 'low'),
+        cards: true,
+    },
+    { name: 'home-band', url: url('/ar', 'low'), band: true },
+    // the canvas is fixed and the paper slides over it: the band must not drift
     {
         name: 'women-live-scrolled',
-        url: `/ar/collections/women?tier=mid&edge=${edge}`,
+        url: url('/ar/collections/women', 'mid'),
+        live: true,
         scroll: 150,
     },
 ];
@@ -57,18 +80,25 @@ for (const size of sizes) {
                 /^(full|reduced)$/,
                 { timeout: 30_000 },
             );
-            if (shot.name.includes('-live')) {
-                // the canvas has drawn (stills only: SwiftShader, never fps evidence)
+            if (shot.live) {
                 await page
                     .locator('[data-night-canvas][data-ready]')
-                    .waitFor({ state: 'attached', timeout: 90_000 });
+                    .waitFor({ state: 'attached', timeout: 120_000 });
             }
-            if (shot.name === 'home-band') {
+            if (shot.band) {
                 await page
                     .locator('[data-paper-edge]')
                     .first()
                     .scrollIntoViewIfNeeded();
                 await page.mouse.wheel(0, -120);
+            }
+            if (shot.cards) {
+                await page
+                    .locator(
+                        '[aria-labelledby="collection-products"], #collection-products',
+                    )
+                    .first()
+                    .scrollIntoViewIfNeeded();
             }
             if (shot.scroll) {
                 await page.mouse.wheel(0, shot.scroll);
@@ -79,11 +109,5 @@ for (const size of sizes) {
             });
             await context.close();
         });
-    }
-}
-
-declare global {
-    interface Window {
-        __night?: { tier: string; frames: number; ready: boolean };
     }
 }

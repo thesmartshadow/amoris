@@ -271,3 +271,22 @@ test('product images go to the private disk, preview through the public thumb, a
         ->and($media->getPath())->toContain($media->uuid)
         ->and($media->getUrl('thumb'))->toContain($media->uuid.'/conversions/');
 });
+
+// Demo prep 2026-11-27: the brand picker searched the slug only, so the brand's Arabic (or English)
+// name found nothing («لا توجد خيارات تطابق بحثك») in the product form.
+test('the product form brand picker finds a brand by its Arabic or English name', function () {
+    $this->actingAs(owner(), 'admin');
+    $noor = Brand::factory()->create(['slug' => 'noor-parfums', 'name' => ['ar' => 'نور للعطور', 'en' => 'Noor Parfums']]);
+    Brand::factory()->create(['slug' => 'dar-al-oud', 'name' => ['ar' => 'دار العود', 'en' => 'Dar Al Oud']]);
+
+    $search = fn (string $term): array => collect(Livewire::test(CreateProduct::class)
+        ->instance()
+        ->callSchemaComponentMethod('form.brand_id', 'getSearchResultsForJs', ['search' => $term]))
+        ->pluck('value')
+        ->map(fn (mixed $id): int => (int) $id)
+        ->all();
+
+    expect($search('نور'))->toBe([$noor->id])
+        ->and($search('noor'))->toBe([$noor->id])
+        ->and($search('parfums'))->toBe([$noor->id]);
+});

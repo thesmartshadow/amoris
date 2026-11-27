@@ -61,7 +61,8 @@ class ProductForm
                                 ->label(__('admin.products.brand'))
                                 ->relationship('brand', 'slug')
                                 ->getOptionLabelFromRecordUsing(fn (Brand $brand): string => (string) $brand->getTranslation('name', app()->getLocale()))
-                                ->searchable()
+                                // searched by what the picker shows (the Arabic/English name), not only the slug
+                                ->searchable(['name->ar', 'name->en', 'slug'])
                                 ->preload()
                                 ->required(),
                             Select::make('gender')->label(__('admin.products.gender'))->options(Gender::class)->required(),

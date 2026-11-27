@@ -40,6 +40,22 @@ class EditAdmin extends EditRecord
         )));
     }
 
+    /**
+     * Direct permissions the staff role also grants: not in the form, never revoked by saving it
+     * (they were granted to this person; the role may drop them again later).
+     *
+     * @return list<AdminPermission>
+     */
+    private static function keptRolePermissions(Admin $record): array
+    {
+        $kept = array_intersect($record->getDirectPermissions()->pluck('name')->all(), AdminPermission::staffRolePermissionNames());
+
+        return array_values(array_filter(array_map(
+            fn (mixed $name): ?AdminPermission => is_string($name) ? AdminPermission::tryFrom($name) : null,
+            $kept,
+        )));
+    }
+
     protected function getHeaderActions(): array
     {
         return [
@@ -72,7 +88,12 @@ class EditAdmin extends EditRecord
         $record = $this->getRecord();
 
         if ($record instanceof Admin) {
-            $data['extra_permissions'] = $record->getDirectPermissions()->pluck('name')->all();
+            // only the extras the form offers: a direct permission the staff role now includes too
+            // is not shown (it is kept on save, see handleRecordUpdate)
+            $data['extra_permissions'] = array_values(array_diff(
+                $record->getDirectPermissions()->pluck('name')->all(),
+                AdminPermission::staffRolePermissionNames(),
+            ));
         }
 
         unset($data['password']);
@@ -94,7 +115,7 @@ class EditAdmin extends EditRecord
         try {
             $attributes = array_intersect_key($data, array_flip(['name', 'email', 'password', 'is_active']));
             $permissions = $record->role === AdminRole::Staff && array_key_exists('extra_permissions', $data)
-                ? self::permissionsFrom($data)
+                ? [...self::permissionsFrom($data), ...self::keptRolePermissions($record)]
                 : null;
 
             $role = isset($data['role']) ? AdminRole::tryFrom((string) ($data['role'] instanceof AdminRole ? $data['role']->value : $data['role'])) : null;

@@ -23,11 +23,11 @@ use App\Http\Controllers\Store\ShowProduct;
 use App\Http\Controllers\Store\ShowSearch;
 use App\Http\Controllers\Store\WishlistSignIn;
 use App\Http\Controllers\Store\WishlistToggle;
+use App\Http\Middleware\EncryptSignedInHistory;
 use App\Http\Middleware\NoIndex;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
-use Inertia\Middleware\EncryptHistory;
 
 Route::get('/', RedirectToDefaultLocale::class)->name('home');
 
@@ -74,7 +74,7 @@ Route::prefix('{locale}')
         // Checkout (P07): signed-in customers only; placement is rate limited per customer.
         // P09 (audit S10): signed-in pages keep their history entries encrypted, so Back after
         // signing out on a shared phone shows nothing (the key is dropped at logout)
-        Route::middleware(['auth:web', EncryptHistory::class, NoIndex::class])->group(function () {
+        Route::middleware(['auth:web', EncryptSignedInHistory::class, NoIndex::class])->group(function () {
             Route::get('checkout', [CheckoutController::class, 'show'])->name('checkout');
             Route::post('checkout', [CheckoutController::class, 'store'])->middleware('throttle:place-order')->name('checkout.store');
             Route::get('checkout/done/{number}', [CheckoutController::class, 'done'])->where('number', '[A-Za-z0-9-]+')->name('checkout.done');
@@ -84,7 +84,7 @@ Route::prefix('{locale}')
         Route::get('wishlist/sign-in', WishlistSignIn::class)->middleware(NoIndex::class)->name('wishlist.sign-in');
 
         // Customer account (P06): own records only (every lookup is scoped to the signed-in user).
-        Route::middleware(['auth:web', EncryptHistory::class, NoIndex::class])->group(function () {
+        Route::middleware(['auth:web', EncryptSignedInHistory::class, NoIndex::class])->group(function () {
             Route::get('wishlist', ShowWishlist::class)->name('wishlist');
             Route::prefix('account')->name('account')->group(function () {
                 Route::get('/', ShowAccount::class)->name('');

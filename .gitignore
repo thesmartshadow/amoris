@@ -58,3 +58,6 @@ docs/design/perf/p08/ab/
 
 # P10a: deploy state on the server (releases, pre-deploy dumps)
 /.deploy/
+
+# design screenshots before they are curated into docs/design/screens (P10a-fixes)
+/storage/screens/

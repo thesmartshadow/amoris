@@ -1,0 +1,5 @@
+
+Running 1 test using 1 worker
+
+[1/1] [lan] › tests/e2e/lan-preview.lan.spec.ts:54:1 › lan (plain http): cart → sign in → checkout → account sections → sign out → sign in
+  1 passed (9.0s)

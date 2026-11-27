@@ -1,0 +1,13 @@
+# LAN phone preview profile (P10a-fixes). Applied only by scripts/design/lan-serve.sh:
+#   docker compose -f compose.yaml -f compose.lan.yaml up -d app
+# A phone opens the store at http://<LAN IP>:8080 — plain http on a LAN address, which browsers
+# do NOT treat as a secure context (localhost and https are). Without crypto.subtle, Inertia cannot
+# encrypt history and every signed-in page hung (docs/qa/p10a-fixes/ROOT-CAUSE.md).
+# This profile turns history encryption off and nothing else: session cookies are already
+# non-Secure, HSTS and upgrade-insecure-requests already absent outside production over HTTPS,
+# and CSP connect-src 'self' already matches the LAN origin. AMORIS_LAN_PREVIEW is ignored when
+# APP_ENV=production (config/amoris.php). `docker compose up -d app` returns to the normal stack.
+services:
+    app:
+        environment:
+            AMORIS_LAN_PREVIEW: 'true'

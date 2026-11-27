@@ -196,7 +196,7 @@ export function ProductGallery({
                         })}
                         className="relative w-full shrink-0 snap-center"
                     >
-                        <div className="relative aspect-square overflow-hidden border-t border-g-line bg-g-tint ombre-soft outline outline-1 -outline-offset-8 outline-g-line/50 sm:aspect-4/5 lg:aspect-auto lg:h-[min(72svh,46rem)]">
+                        <div className="relative aspect-square overflow-hidden border-t border-g-line bg-g-tint outline outline-1 -outline-offset-8 outline-g-line/50 sm:aspect-4/5 lg:aspect-auto lg:h-[min(72svh,46rem)]">
                             {/* the floor every bottle stands on, whatever the image source */}
                             <div
                                 // the add-to-cart flight leaves from here (lib/motion/cart-flight)

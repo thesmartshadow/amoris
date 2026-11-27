@@ -269,3 +269,12 @@ test('re-audit R10: a refused form goes back only to this site, never to a forei
         ->post('/ar/register', ['name' => 'x', 'email' => 'r4', 'password' => 'short'])
         ->assertRedirect('/ar');
 });
+
+test('P10a-fixes: the LAN-preview profile serves signed-in pages unencrypted (plain http has no crypto.subtle)', function () {
+    config(['amoris.security.lan_preview' => true]);
+    $user = User::factory()->create();
+    $inertia = ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request())];
+
+    $this->actingAs($user, 'web')->get('/ar/account', $inertia)->assertOk()->assertJsonMissingPath('encryptHistory');
+    $this->get('/ar/wishlist', $inertia)->assertOk()->assertJsonMissingPath('encryptHistory');
+});

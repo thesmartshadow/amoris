@@ -18,7 +18,6 @@ uniform vec3 uFoil500;
 uniform vec3 uInk900;
 uniform float uCollection;  // 1 = a collection page: its header ombré over paper
 uniform float uCollectionMen;
-uniform float uHeader;      // header height, fraction of the viewport
 uniform vec3 uIvory50;
 // P06 step 0: the collection header's colours, tone-mapped back onto their tokens (like the
 // paper) so the canvas meets the DOM chrome (--navy-900) without a step
@@ -26,6 +25,10 @@ uniform vec3 uHeadNavy;
 uniform vec3 uHeadWine950;
 uniform vec3 uHeadWine900;
 uniform float uSeamGrow;    // S1 hand-off: the foil lines grow from the floor up, 0..1
+// P10a-fixes: a collection's header is the flat gender field (DESIGN §1b: the ombré lives in
+// the bottle and the pour, not on the page); the bottle's soft reflection under its base
+uniform vec3 uFoot;         // the chosen bottle's foot: CSS px (x, y from the top) + half width
+uniform float uReflH;       // CSS px the reflection takes to vanish
 varying vec2 vUv;
 
 vec3 night(float y) {
@@ -65,13 +68,22 @@ void main() {
     lines *= smoothstep(-0.01, 0.0, mix(-0.05, 1.02, uSeamGrow) - y);
     col = mix(col, uFoil500, lines * 0.85);
 
-    // collection: the header is the gender's ombré (62 / 73 / 86 %) fading onto paper
+    // collection: the flat gender field (men continue the chrome's navy-900)
     float yt = 1.0 - y;
-    // men: the field continues the chrome's navy-900 (no darker band under the header)
-    vec3 top = mix(uHeadWine950, uHeadNavy, uCollectionMen);
     vec3 mid = mix(uHeadWine900, uHeadNavy, uCollectionMen);
-    vec3 header = mix(top, mid, smoothstep(0.0, 0.3 * uHeader, yt));
-    header = mix(header, uIvory50, smoothstep(0.62 * uHeader, 0.86 * uHeader, yt));
+    vec3 header;
+    {
+        float ypx = yt * uResolution.y;
+        float dy = ypx - uFoot.y;
+        // the bottle's soft reflection, as the stills': the field lifted a little in its own
+        // hue (never a lighter tone of another colour), tapering over the outer half of the
+        // glass, eased in at the base and gone within 7 % of the bottle's height — well above
+        // the cut. No hard edge anywhere.
+        float side = 1.0 - smoothstep(0.55 * uFoot.z, uFoot.z, abs(px.x - uFoot.x));
+        float down = 1.0 - smoothstep(0.0, max(uReflH, 1.0), dy);
+        float alpha = 0.16 * side * down * down * smoothstep(-1.0, 2.0, dy);
+        header = mid * (1.0 + alpha);
+    }
     col = mix(col, header, uCollection);
 
     // before the worlds are lit (S0/S1) the frame is the navy void

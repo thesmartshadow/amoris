@@ -1,0 +1,35 @@
+12:53:02.901 RESP 200 GET document http://192.168.0.120:8080/ar/register x-inertia= loc= set-cookie=
+12:53:02.904 CONSOLE error The Cross-Origin-Opener-Policy header has been ignored, because the URL's origin was untrustworthy. It was defined either in the final response or a redirect. Please deliver the response using the HTTPS protocol. You can also use the 'localhost' origin instead. See https://www.w3.org/TR/powerful-features/#potentially-trustworthy-origin and https://html.spec.whatwg.org/#the-cross-origin-opener-poli
+12:53:02.910 CONSOLE log 🔍 Browser logger active (MCP server detected). Posting to: http://192.168.0.120:8080/_boost/browser-logs
+12:53:02.960 LOGIN HEADERS [{"name":"Content-Security-Policy","value":"default-src 'self'; script-src 'self' 'nonce-2jtl9jS1R9gxIapgO2hDLTLInczRaNn9z4sLfGDG' 'strict-dynamic'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"}]
+12:53:03.253 RESP 302 POST xhr http://192.168.0.120:8080/ar/register x-inertia= loc=http://192.168.0.120:8080/ar/register/check-email set-cookie=
+12:53:03.274 RESP 200 GET xhr http://192.168.0.120:8080/ar/register/check-email x-inertia=true loc= set-cookie=
+12:53:07.068 AFTER REGISTER url= http://192.168.0.120:8080/ar/register/check-email
+12:53:07.099 RESP 200 GET document http://192.168.0.120:8080/ar/login x-inertia= loc= set-cookie=
+12:53:07.104 CONSOLE error The Cross-Origin-Opener-Policy header has been ignored, because the URL's origin was untrustworthy. It was defined either in the final response or a redirect. Please deliver the response using the HTTPS protocol. You can also use the 'localhost' origin instead. See https://www.w3.org/TR/powerful-features/#potentially-trustworthy-origin and https://html.spec.whatwg.org/#the-cross-origin-opener-poli
+12:53:07.104 CONSOLE log 🔍 Browser logger active (MCP server detected). Posting to: http://192.168.0.120:8080/_boost/browser-logs
+12:53:07.226 --- click sign in
+12:53:07.447 RESP 302 POST xhr http://192.168.0.120:8080/ar/login x-inertia= loc=http://192.168.0.120:8080/ar/account set-cookie=
+12:53:07.479 RESP 200 GET xhr http://192.168.0.120:8080/ar/account x-inertia=true loc= set-cookie=
+12:53:07.480 CONSOLE warning Encryption is not supported in this environment. SSL is required.
+12:53:07.481 PAGEERROR Unable to encrypt history
+12:53:07.598 RESP 200 POST fetch http://192.168.0.120:8080/_boost/browser-logs x-inertia= loc= set-cookie=
+12:53:13.264 AFTER LOGIN url= http://192.168.0.120:8080/ar/login
+12:53:13.265 COOKIES [{"n":"appearance","secure":false,"ss":"Lax","d":"192.168.0.120"},{"n":"XSRF-TOKEN","secure":false,"ss":"Lax","d":"192.168.0.120"},{"n":"amoris-fragrance-session","secure":false,"ss":"Lax","d":"192.168.0.120"}]
+12:53:13.375 RESP 200 GET document http://192.168.0.120:8080/ar/account x-inertia= loc= set-cookie=
+12:53:13.379 CONSOLE error The Cross-Origin-Opener-Policy header has been ignored, because the URL's origin was untrustworthy. It was defined either in the final response or a redirect. Please deliver the response using the HTTPS protocol. You can also use the 'localhost' origin instead. See https://www.w3.org/TR/powerful-features/#potentially-trustworthy-origin and https://html.spec.whatwg.org/#the-cross-origin-opener-poli
+12:53:13.380 CONSOLE log 🔍 Browser logger active (MCP server detected). Posting to: http://192.168.0.120:8080/_boost/browser-logs
+12:53:13.432 CONSOLE warning Encryption is not supported in this environment. SSL is required.
+12:53:13.433 PAGEERROR Unable to encrypt history
+12:53:13.472 ACCOUNT url= http://192.168.0.120:8080/ar/account
+12:53:13.482 ACCOUNT LINKS ["/ar/account","/ar/account","/ar/account/orders","/ar/account/addresses","/ar/account/profile","/ar/account/addresses"]
+12:53:13.485 --- tap طلباتي
+12:53:13.540 RESP 200 GET xhr http://192.168.0.120:8080/ar/account/orders x-inertia=true loc= set-cookie=
+12:53:13.550 RESP 200 POST fetch http://192.168.0.120:8080/_boost/browser-logs x-inertia= loc= set-cookie=
+12:53:17.516 after tap طلباتي http://192.168.0.120:8080/ar/account -> http://192.168.0.120:8080/ar/account
+12:53:17.518 --- tap العناوين
+12:53:17.572 RESP 200 GET xhr http://192.168.0.120:8080/ar/account/addresses x-inertia=true loc= set-cookie=
+12:53:21.547 after tap العناوين http://192.168.0.120:8080/ar/account -> http://192.168.0.120:8080/ar/account
+12:53:21.549 --- tap المفضلة
+12:53:21.607 RESP 200 GET xhr http://192.168.0.120:8080/ar/wishlist x-inertia=true loc= set-cookie=
+12:53:25.580 after tap المفضلة http://192.168.0.120:8080/ar/account -> http://192.168.0.120:8080/ar/account

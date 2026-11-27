@@ -1,0 +1,16 @@
+12:56:58.744 AFTER REGISTER url= http://192.168.0.120:8080/ar/register/check-email
+12:56:59.152 PAGEERROR Unable to encrypt history
+12:57:04.939 AFTER LOGIN url= http://192.168.0.120:8080/ar/login
+12:57:05.090 PAGEERROR Unable to encrypt history
+12:57:05.109 --- tap طلباتي
+12:57:09.141 after tap طلباتي http://192.168.0.120:8080/ar/account -> http://192.168.0.120:8080/ar/account
+12:57:09.144 --- tap العناوين
+12:57:13.171 after tap العناوين http://192.168.0.120:8080/ar/account -> http://192.168.0.120:8080/ar/account
+12:57:13.172 --- tap المفضلة
+12:57:17.203 after tap المفضلة http://192.168.0.120:8080/ar/account -> http://192.168.0.120:8080/ar/account
+12:57:17.391 --- signed-in nav from /ar tap /ar/collections/men
+12:57:55.402 nav result /ar -> http://192.168.0.120:8080/ar 38011ms
+12:57:55.492 PAGEERROR Unable to encrypt history
+12:57:55.503 --- signed-in nav from /ar/account tap /ar
+12:58:03.536 nav result /ar/account -> http://192.168.0.120:8080/ar/account 8033ms
+12:58:03.541 TOASTS []

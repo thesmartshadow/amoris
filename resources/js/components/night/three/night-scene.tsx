@@ -43,7 +43,6 @@ import {
 } from '../config';
 import fullscreenVert from '../shaders/fullscreen.vert.glsl?raw';
 import worldsFrag from '../shaders/worlds.frag.glsl?raw';
-import { COLLECTION_HEADER, collectionHeader } from '../store';
 import type { NightStore, NightTier } from '../store';
 import { AmorisBox, BOX, BOX_WIDTH, preparePinstripeMaps } from './box';
 import {
@@ -83,6 +82,8 @@ const REST_TURN = (18 * Math.PI) / 180;
 const AWAY_TURN = (22 * Math.PI) / 180;
 const FOCUS_TURN = (6 * Math.PI) / 180;
 const BOTTLE_X = 0.8;
+/** the house bottle's full height, cap included (signature/three/bottle.tsx BOTTLE.total) */
+const BOTTLE_TOTAL = 2.62;
 const STAMP_HEIGHT = 0.31;
 const MONO_RATIO = (() => {
     const [, , w, h] = monogram.viewBox.split(' ').map(Number);
@@ -218,7 +219,6 @@ function useWorldsBackdrop(store: NightStore) {
                     uSeamGrow: { value: 1 },
                     uCollection: { value: 0 },
                     uCollectionMen: { value: 0 },
-                    uHeader: { value: COLLECTION_HEADER },
                     // the paper under a collection header: tone-mapped back onto the token
                     uIvory50: {
                         value: inverseNeutral(tokenColor('--ivory-50')),
@@ -240,6 +240,9 @@ function useWorldsBackdrop(store: NightStore) {
                     uFoilShadow: { value: tokenColor('--foil-shadow') },
                     uFoil500: { value: tokenColor('--foil-500') },
                     uInk900: { value: tokenColor('--ink-900') },
+                    // P10a-fixes: the collection bottle's soft reflection on the flat field
+                    uFoot: { value: new Vector3(-1e5, -1e5, 1) },
+                    uReflH: { value: 30 },
                 },
             }),
         [store.rtl],
@@ -462,6 +465,9 @@ function Night({
     // re-shows its own mesh after its mirror pass; before the transmission pass (0.75)
     useFrame(() => {
         if (floorMesh.current) {
+            // P10a-fixes #2 C: no reflective floor on a collection — its grey multiplier and
+            // the box's geometry muddied the gender field (tried, 2026-11-26); the backdrop
+            // draws a flat floor (worlds.frag.glsl) and the stills carry the reflection
             floorMesh.current.visible = store.phase !== 'collection';
             // round 4e (director r4d): the floor is drawn in the transparent pass, i.e. after
             // the pour's depth clear; writing depth there kept the cover off the lower ~40 %
@@ -699,7 +705,6 @@ function Night({
             store.phase === 'worlds' && (store.story > 0.001 || store.s4 > 0);
         const stage = storyStage(store.story);
         u.uResolution.value.set(size.width, size.height);
-        u.uHeader.value = collectionHeader(size.width);
 
         // camera: crane off the stamp → dolly into the rest framing (S1), then rest (S2)
         if (filming) {
@@ -785,6 +790,19 @@ function Night({
         }
         u.uCollection.value = store.phase === 'collection' ? 1 : 0;
         u.uCollectionMen.value = store.collection === 'men' ? 1 : 0;
+        if (store.phase === 'collection') {
+            // P10a-fixes: the chosen bottle's foot, half width and height on screen — its soft
+            // reflection on the flat field (worlds.frag.glsl) fades over 7 % of its height
+            tmp.v.set(rest.collX, 0, 0).project(camera);
+            const fx = ((tmp.v.x + 1) / 2) * size.width;
+            const fy = ((1 - tmp.v.y) / 2) * size.height;
+            tmp.v.set(rest.collX + 0.5, 0, 0).project(camera);
+            const half = Math.abs(((tmp.v.x + 1) / 2) * size.width - fx);
+            tmp.v.set(rest.collX, BOTTLE_TOTAL, 0).project(camera);
+            const height = fy - ((1 - tmp.v.y) / 2) * size.height;
+            u.uFoot.value.set(fx, fy, half);
+            u.uReflH.value = 0.07 * height;
+        }
         u.uWorlds.value = f.worlds;
         u.uSeamGrow.value = f.seamLines;
 

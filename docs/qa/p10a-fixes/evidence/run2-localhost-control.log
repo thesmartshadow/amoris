@@ -1,0 +1,17 @@
+12:55:35.281 AFTER REGISTER url= http://localhost:8080/ar/register/check-email
+12:55:35.421 --- click sign in
+12:55:41.458 AFTER LOGIN url= http://localhost:8080/ar/account
+12:55:41.459 COOKIES [{"n":"appearance","secure":false,"ss":"Lax","d":"localhost"},{"n":"XSRF-TOKEN","secure":false,"ss":"Lax","d":"localhost"},{"n":"amoris-fragrance-session","secure":false,"ss":"Lax","d":"localhost"}]
+12:55:41.680 --- tap طلباتي
+12:55:45.709 after tap طلباتي http://localhost:8080/ar/account -> http://localhost:8080/ar/account/orders
+12:55:45.711 --- tap العناوين
+12:55:49.720 after tap العناوين http://localhost:8080/ar/account/orders -> http://localhost:8080/ar/account/addresses
+12:55:49.722 --- tap المفضلة
+12:55:53.739 after tap المفضلة http://localhost:8080/ar/account/addresses -> http://localhost:8080/ar/wishlist
+12:55:53.886 --- signed-in nav from /ar tap /ar/collections/men
+12:56:23.888 click failed locator.click: Timeout 30000ms exceeded.
+12:56:31.893 nav result /ar -> http://localhost:8080/ar 38007ms
+12:56:31.987 --- signed-in nav from /ar/account tap /ar
+12:56:32.070 nav result /ar/account -> http://localhost:8080/ar 83ms
+12:56:32.115 TOASTS []
+12:56:32.142 isSecureContext true subtle object

@@ -6,7 +6,7 @@ import { BrandName } from '@/components/store/brand-name';
 import { router, usePage } from '@inertiajs/react';
 import { ArrowLeftIcon } from 'lucide-react';
 import type { PointerEvent, Ref } from 'react';
-import { useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import type { NightStore } from '@/components/night/store';
 import type { BottleGender } from '@/components/signature/three/materials';
 import { ListingBody } from '@/components/store/listing/listing-body';
@@ -590,8 +590,12 @@ export function CollectionScene({
     );
 }
 
-/** The collection a pour lands on: its ombré header is drawn by the canvas (the pour becomes
- *  it); paper below. Shop surface: calm motion only. */
+/** The collection a pour lands on (P10a-fixes, DESIGN §1b/§7): a flat gender field — the ombré
+ *  lives in the bottle and the pour, never on the page. The bottle stands wholly on the field
+ *  with a soft reflection; the field ends just under it on the box's straight cut with a 1px
+ *  foil hairline, and the ivory listing starts at once. Live, the canvas draws the field and the
+ *  bottle (and scrolls with this header); without a canvas (LOW / reduced / unisex) it is DOM.
+ *  Shop surface: calm motion only. */
 export function CollectionPageBody({
     gender,
     listing,
@@ -603,38 +607,84 @@ export function CollectionPageBody({
     context: NightPageContext | null;
 }) {
     const t = useT();
-    // without a canvas (LOW / reduced / unisex) the header draws its own ombré over paper
     const live = context?.live === true && gender !== 'unisex';
+    const bottle = gender !== 'unisex';
+
+    // the live stage scrolls with its header (a plain header: the cut never crosses the bottle)
+    useLayoutEffect(() => {
+        if (!live) {
+            return;
+        }
+        // the canvas mounts with the stage (after this page's effects): find it on each frame
+        const canvas = () =>
+            document.querySelector<HTMLElement>('[data-night-canvas]');
+        let frame = 0;
+        const follow = () => {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(() => {
+                const el = canvas();
+                if (el) {
+                    el.style.transform = `translate3d(0, ${-window.scrollY}px, 0)`;
+                }
+            });
+        };
+        follow();
+        window.addEventListener('scroll', follow, { passive: true });
+
+        return () => {
+            cancelAnimationFrame(frame);
+            window.removeEventListener('scroll', follow);
+            const el = canvas();
+            if (el) {
+                el.style.transform = '';
+            }
+        };
+    }, [live]);
 
     return (
         <div data-gender={gender} className={cn(!live && 'bg-ivory-50')}>
             <header
                 className={cn(
-                    // P06 step 0: 38 svh below lg (was 55) so the first products show in the first
-                    // screen; the title sits
-                    // in the coloured part above the ombré's clear end either way
-                    'flex h-[78svh] flex-col justify-end gap-4 px-4 pb-[30svh] max-lg:h-[38svh] max-lg:pb-[14svh] lg:px-12',
-                    !live && 'relative ombre',
-                    // §7 unisex = ink field + foil line: the box's foil lip where the pour
-                    // meets the paper (critic P04 D6)
-                    gender === 'unisex' &&
-                        'border-b-[1.5px] border-foil-500/70',
+                    // the field ends just under the bottle's floor (its base ≈ 61 % / 35.5 % of
+                    // the screen): the first product row starts in the first phone screen
+                    'relative flex flex-col justify-end gap-4 overflow-hidden border-b border-foil-500 px-4 lg:px-12',
+                    bottle
+                        ? 'h-[66svh] pb-[18svh] max-lg:h-[39svh] max-lg:pb-[15svh]'
+                        : 'h-[36svh] pb-[8svh] max-lg:h-[26svh] max-lg:pb-[5svh]',
+                    !live && 'bg-g-field',
                 )}
             >
-                {!live && gender !== 'unisex' && (
-                    <img
-                        src={`/images/amoris/bottle-${gender}-front-640.avif`}
-                        alt=""
-                        width={640}
-                        height={1560}
-                        className="pointer-events-none absolute end-[8vw] bottom-[24svh] h-[46svh] w-auto max-lg:end-[5vw] max-lg:bottom-[9svh] max-lg:h-[26svh]"
-                    />
+                {!live && bottle && (
+                    <span
+                        aria-hidden
+                        // as the canvas's bottle: its base ≈ 5 / 3.5 svh above the cut (the image's
+                        // base is 2 % above its bottom)
+                        className="pointer-events-none absolute end-[22.5vw] bottom-[4svh] h-[49svh] max-lg:end-[3vw] max-lg:bottom-[3svh] max-lg:h-[27svh]"
+                    >
+                        <img
+                            src={`/images/amoris/bottle-${gender}-front-640.avif`}
+                            alt=""
+                            width={640}
+                            height={1560}
+                            className="relative h-full w-auto"
+                        />
+                        {/* its soft reflection on the field (flipped at the base), gone well
+                            above the cut */}
+                        <img
+                            src={`/images/amoris/bottle-${gender}-front-640.avif`}
+                            alt=""
+                            width={640}
+                            height={1560}
+                            className="absolute start-0 top-[96%] h-full w-auto -scale-y-100 [mask-image:linear-gradient(to_top,black,transparent_8%)] opacity-30"
+                        />
+                    </span>
                 )}
+
                 {context && (
                     <a
                         href={context.hrefs.night}
                         onClick={(e) => context.go(e, 'night')}
-                        className="inline-flex min-h-11 w-max items-center text-sm text-ivory-50 underline-offset-4 outline-none hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-foil-500"
+                        className="relative inline-flex min-h-11 w-max items-center text-sm text-ivory-50 underline-offset-4 outline-none hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-foil-500"
                     >
                         {/* points back toward the start side: flips in RTL */}
                         <ArrowLeftIcon
@@ -649,7 +699,7 @@ export function CollectionPageBody({
                     data-night-title=""
                     // phones: the bottle stands at the end side of the header; the title keeps
                     // clear of its column (critic r4c D4: EN ran into it)
-                    className="max-w-[18ch] font-display text-[clamp(1.75rem,4vw,3.5rem)] leading-[1.25] font-medium text-ivory-50 outline-none max-lg:max-w-[calc(100%-9.5rem)]"
+                    className="relative max-w-[18ch] font-display text-[clamp(1.75rem,4vw,3.5rem)] leading-[1.25] font-medium text-ivory-50 outline-none max-lg:max-w-[calc(100%-9.5rem)]"
                 >
                     <TitleWords text={t(`store.night.${gender}.collection`)} />
                 </h1>

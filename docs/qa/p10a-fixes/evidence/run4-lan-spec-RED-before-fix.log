@@ -1,0 +1,40 @@
+
+    Test timeout of 240000ms exceeded.
+
+    Error: page.waitForURL: Test timeout of 240000ms exceeded.
+    =========================== logs ===========================
+    waiting for navigation to "**/ar/checkout" until "load"
+      navigated to "http://192.168.0.120:8080/ar/login"
+    ============================================================
+
+       at support/journey.ts:213
+
+      211 |         await page.getByRole('button', { name: w.signIn, exact: true }).click();
+      212 |     }
+    > 213 |     await page.waitForURL(`**/${locale}/checkout`);
+          |                ^
+      214 |     await waitForInteractive(page);
+      215 | }
+      216 |
+        at checkoutSignedIn (/work/tests/e2e/support/journey.ts:213:16)
+        at /work/tests/e2e/lan-preview.lan.spec.ts:69:5
+
+    Error Context: storage/playwright/results/lan-preview.lan-lan-plain--302d7-ctions-→-sign-out-→-sign-in-lan/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    storage/playwright/results/lan-preview.lan-lan-plain--302d7-ctions-→-sign-out-→-sign-in-lan/trace.zip
+    Usage:
+
+        npx playwright show-trace storage/playwright/results/lan-preview.lan-lan-plain--302d7-ctions-→-sign-out-→-sign-in-lan/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+  1 failed
+    [lan] › tests/e2e/lan-preview.lan.spec.ts:54:1 › lan (plain http): cart → sign in → checkout → account sections → sign out → sign in 
+npm notice
+npm notice New major version of npm available! 11.20.0 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+

@@ -37,10 +37,12 @@ function PaperEdges({
             )}
         >
             {/* the box edge: the same foil lip as the exit edge, so the paper reads as a fold
-                of the box sliding over the night, not a crop (critic r4c D3) */}
+                of the box sliding over the night, not a crop (critic r4c D3). P10a-fixes: the
+                band's ombré is computed per hue (variant C), never through grey */}
             <div
                 aria-hidden
-                className="h-28 border-t-[1.5px] border-foil-500/70 [background:var(--ombre-men)] max-lg:h-20"
+                data-paper-edge=""
+                className="h-10 border-t-[1.5px] border-foil-500/70 lg:h-14"
             />
             {children}
             <div

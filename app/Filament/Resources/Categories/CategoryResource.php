@@ -65,7 +65,8 @@ class CategoryResource extends Resource
                 ->label(__('admin.categories.parent'))
                 ->relationship('parent', 'slug', fn (Builder $query, ?Category $record) => $query->whereNull('parent_id')->when($record, fn (Builder $query) => $query->whereKeyNot($record?->id)))
                 ->getOptionLabelFromRecordUsing(fn (Category $category): string => (string) $category->getTranslation('name', app()->getLocale()))
-                ->searchable()
+                // searched by what the picker shows (the Arabic/English name), not only the slug
+                ->searchable(['name->ar', 'name->en', 'slug'])
                 ->preload(),
             Toggle::make('is_active')->label(__('admin.catalog.is_active'))->default(true),
             TextInput::make('sort')->label(__('admin.catalog.sort'))->integer()->minValue(-100000)->maxValue(100000)->default(0),

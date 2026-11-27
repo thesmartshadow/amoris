@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Admins\UpdateAdmin;
+use App\Actions\Admins\UpdateStaffRolePermissions;
 use App\Domain\Auth\AdminPermission;
 use App\Enums\AdminAuditAction;
 use App\Enums\AdminRole;
@@ -183,4 +184,27 @@ test('P09: account changes land in the audit trail without secrets', function ()
         ->and($audits[0]->details['values'])->toBe(['name' => 'New Name'])
         ->and(json_encode($audits))->not->toContain('An0ther')
         ->and($audits[2]->details)->toEqual(['from' => 'staff', 'to' => 'owner']);
+});
+
+// Demo prep 2026-11-27: an extra permission the owner later adds to the shared staff role stayed on
+// the account as a direct permission, so the edit form loaded a value its checkbox list no longer
+// offers and refused every save («القيمة المختارة في extra permissions غير صالحة»).
+test('an extra permission later added to the staff role does not block saving the account, and is kept', function () {
+    $this->actingAs(owner(), 'admin');
+    $staff = staffWith(AdminPermission::PaymentsUpdate);
+    app(UpdateStaffRolePermissions::class)(owner(), [
+        ...array_map(fn (string $name): AdminPermission => AdminPermission::from($name), AdminPermission::staffRolePermissionNames()),
+        AdminPermission::PaymentsUpdate,
+    ]);
+
+    Livewire::test(EditAdmin::class, ['record' => $staff->id])
+        ->assertFormSet(['extra_permissions' => []])
+        ->fillForm(['name' => 'Sara', 'extra_permissions' => [AdminPermission::CustomersView->value]])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $staff->refresh();
+    expect($staff->name)->toBe('Sara')
+        ->and($staff->getDirectPermissions()->pluck('name')->sort()->values()->all())
+        ->toBe([AdminPermission::CustomersView->value, AdminPermission::PaymentsUpdate->value]);
 });

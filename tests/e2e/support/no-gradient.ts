@@ -74,7 +74,23 @@ export async function sampleFlat(
     off: { y: number; x: number; rgb: Rgb; de: number }[];
     rows: number;
 }> {
-    const shot = await decode(browser, await page.screenshot());
+    // only the sampled region is captured and decoded (a full 1440 × 900 frame shipped back as
+    // JSON took > 30 s on a 2-core CI runner)
+    const top = Math.ceil(rect.top);
+    const bottom = Math.floor(rect.bottom);
+    const left = Math.min(...columns);
+    const right = Math.max(...columns);
+    const shot = await decode(
+        browser,
+        await page.screenshot({
+            clip: {
+                x: left,
+                y: top,
+                width: right - left + 1,
+                height: bottom - top,
+            },
+        }),
+    );
     const lab = (rgb: Rgb) => {
         const [L, C, H] = oklch(rgb);
         return [
@@ -85,11 +101,9 @@ export async function sampleFlat(
     };
     const want = lab(expected);
     const off: { y: number; x: number; rgb: Rgb; de: number }[] = [];
-    const top = Math.ceil(rect.top);
-    const bottom = Math.min(Math.floor(rect.bottom), shot.height - 1);
-    for (let y = top; y < bottom; y++) {
+    for (let y = 0; y < shot.height; y++) {
         for (const x of columns) {
-            const i = (y * shot.width + Math.round(x)) * 4;
+            const i = (y * shot.width + Math.round(x - left)) * 4;
             const rgb: Rgb = [
                 shot.pixels[i],
                 shot.pixels[i + 1],
@@ -102,10 +116,10 @@ export async function sampleFlat(
                 got[2] - want[2],
             );
             if (de > FLAT_TOLERANCE) {
-                off.push({ y, x, rgb, de });
+                off.push({ y: y + top, x, rgb, de });
             }
         }
     }
 
-    return { off, rows: Math.max(0, bottom - top) };
+    return { off, rows: shot.height };
 }

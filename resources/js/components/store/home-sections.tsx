@@ -3,7 +3,6 @@
 // foil lip, exit edge = a hard foil lip; one row only (phones: a 1¼-card swipe row; wide: a
 // two-column first card + three), so the film resumes within a swipe.
 import { Link } from '@inertiajs/react';
-import { useHeaderEdge } from '@/components/store/night/header-edge';
 import { SectionOpener } from '@/components/store/section-opener';
 import { StoreCard } from '@/components/store/store-card';
 import { useT } from '@/lib/i18n';
@@ -29,8 +28,6 @@ function PaperEdges({
     labelledBy: string;
     deferred?: boolean;
 }) {
-    const edge = useHeaderEdge();
-
     return (
         <section
             aria-labelledby={labelledBy}
@@ -45,15 +42,7 @@ function PaperEdges({
             <div
                 aria-hidden
                 data-paper-edge=""
-                className={cn(
-                    'border-t-[1.5px] border-foil-500/70',
-                    // D: the hero ends on the foil lip, the paper starts at once — no band
-                    edge === 'flat' ? 'h-10 lg:h-14' : 'h-28 max-lg:h-20',
-                    edge === 'fade' && '[background:var(--ombre-men)]',
-                    // C': the warm ink ombré (the one hue that lands on ivory within ±12°)
-                    edge === 'ombre' &&
-                        '[background-image:var(--c-grain),var(--ombre-c-home)]',
-                )}
+                className="h-10 border-t-[1.5px] border-foil-500/70 lg:h-14"
             />
             {children}
             <div

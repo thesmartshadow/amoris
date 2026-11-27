@@ -58,9 +58,9 @@ export function shownSize(product: Card): Card['sizes'][number] | null {
         : product.sizes.reduce((a, b) => (b.price < a.price ? b : a));
 }
 
-// P10a-fixes D (lab): on the flat light tint the heart takes the field's colour (≥ 3:1)
+// P10a-fixes: on the flat light tint the heart takes the field's colour (8.6–12.7 : 1)
 const heartClass =
-    'absolute end-1 top-1 z-10 grid size-11 place-items-center text-ivory-50 outline-none hover:text-foil-300 focus-visible:outline focus-visible:outline-1 focus-visible:outline-foil-500 in-data-[ombre=d]:text-g-field in-data-[ombre=d]:hover:text-foil-ink';
+    'absolute end-1 top-1 z-10 grid size-11 place-items-center text-g-field outline-none hover:text-foil-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-foil-500';
 
 export function StoreCard({
     product,
@@ -105,8 +105,10 @@ export function StoreCard({
                 below the image on touch (it never covers the bottle there) */}
             <div className="relative grid overflow-hidden [@media(hover:none)]:overflow-visible">
                 <div
+                    // the flat backdrop (P10a-fixes: tests/e2e/no-gradient.spec.ts reads it)
+                    data-card-backdrop=""
                     className={cn(
-                        'foil-sheen relative overflow-hidden border-t border-g-line bg-g-tint ombre-soft outline outline-1 -outline-offset-8 outline-g-line/50',
+                        'foil-sheen relative overflow-hidden border-t border-g-line bg-g-tint outline outline-1 -outline-offset-8 outline-g-line/50',
                         wide
                             ? 'aspect-4/5 lg:aspect-auto lg:h-full lg:min-h-0'
                             : 'aspect-4/5',
@@ -119,12 +121,12 @@ export function StoreCard({
                         <div ref={morph} className="relative h-full">
                             {product.image ? (
                                 <>
-                                    {/* D (lab): photos stand on the same floor ellipse as the
+                                    {/* P10a-fixes: photos stand on the same floor ellipse as the
                                         house bottle and the placeholders */}
                                     <svg
                                         aria-hidden
                                         viewBox="0 0 120 10"
-                                        className="absolute inset-x-0 -bottom-[2%] hidden w-full text-g-field in-data-[ombre=d]:block"
+                                        className="absolute inset-x-0 -bottom-[2%] w-full text-g-field"
                                     >
                                         <ellipse
                                             cx="60"
@@ -132,9 +134,8 @@ export function StoreCard({
                                             rx="46"
                                             ry="5"
                                             fill="currentColor"
-                                            fillOpacity="0.14"
-                                            // D (lab): a firmer floor under clear glass on a light tint
-                                            className="in-data-[ombre=d]:[fill-opacity:0.24]"
+                                            // a firm floor under clear glass on the light tint
+                                            fillOpacity="0.24"
                                         />
                                     </svg>
                                     <img
@@ -162,9 +163,8 @@ export function StoreCard({
                                             rx="46"
                                             ry="5"
                                             fill="currentColor"
-                                            fillOpacity="0.14"
-                                            // D (lab): a firmer floor under clear glass on a light tint
-                                            className="in-data-[ombre=d]:[fill-opacity:0.24]"
+                                            // a firm floor under clear glass on the light tint
+                                            fillOpacity="0.24"
                                         />
                                     </svg>
                                     <BottleStill

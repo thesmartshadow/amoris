@@ -8,7 +8,6 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
     CanvasTexture,
-    Color,
     Mesh,
     MeshBasicMaterial,
     NoToneMapping,
@@ -44,9 +43,6 @@ import {
 } from '../config';
 import fullscreenVert from '../shaders/fullscreen.vert.glsl?raw';
 import worldsFrag from '../shaders/worlds.frag.glsl?raw';
-import { OMBRE } from '../ombre.generated';
-import ombreFrag from '../shaders/ombre.frag.glsl?raw';
-import { COLLECTION_HEADER, collectionHeader } from '../store';
 import type { NightStore, NightTier } from '../store';
 import { AmorisBox, BOX, BOX_WIDTH, preparePinstripeMaps } from './box';
 import {
@@ -223,7 +219,6 @@ function useWorldsBackdrop(store: NightStore) {
                     uSeamGrow: { value: 1 },
                     uCollection: { value: 0 },
                     uCollectionMen: { value: 0 },
-                    uHeader: { value: COLLECTION_HEADER },
                     // the paper under a collection header: tone-mapped back onto the token
                     uIvory50: {
                         value: inverseNeutral(tokenColor('--ivory-50')),
@@ -245,13 +240,9 @@ function useWorldsBackdrop(store: NightStore) {
                     uFoilShadow: { value: tokenColor('--foil-shadow') },
                     uFoil500: { value: tokenColor('--foil-500') },
                     uInk900: { value: tokenColor('--ink-900') },
-                    // P10a-fixes #2 (edge.ts): the lab variant, the bottle's reflection
-                    uEdge: { value: 0 },
+                    // P10a-fixes: the collection bottle's soft reflection on the flat field
                     uFoot: { value: new Vector3(-1e5, -1e5, 1) },
-                    uReflH: { value: 100 },
-                    uGlass: {
-                        value: inverseNeutral(tokenColor('--bottle-glass-men')),
-                    },
+                    uReflH: { value: 30 },
                 },
             }),
         [store.rtl],
@@ -266,48 +257,6 @@ function useWorldsBackdrop(store: NightStore) {
     );
 
     return { material, geometry };
-}
-
-/** P10a-fixes #2 C: the collection header's ombré band and paper, a full-screen pass drawn
- *  after the floor (and its reflection) and before the pour cover (renderOrder 800 < 899). */
-function useOmbreOverlay() {
-    const value = useMemo(() => {
-        const toned = (hex: string) => inverseNeutral(new Color(hex));
-        const system = (g: 'men' | 'women') => ({
-            // the reflection's tone: the field's hue at mid lightness (the generated ramp's
-            // 4th stop), so the floor reads lit, never grey or pink-washed
-            glass: toned(OMBRE.systems[g].header[3].hex),
-            stops: OMBRE.systems[g].header.map((s) => toned(s.hex)),
-            paper: toned(OMBRE.systems[g].paper),
-        });
-        const systems = { men: system('men'), women: system('women') };
-        const material = new ShaderMaterial({
-            vertexShader: fullscreenVert,
-            fragmentShader: ombreFrag,
-            transparent: true,
-            depthTest: false,
-            depthWrite: false,
-            uniforms: {
-                uResolution: { value: new Vector2(1, 1) },
-                uOn: { value: 0 },
-                uBandTop: { value: 1e5 },
-                uBandBottom: { value: 1e5 },
-                uStops: { value: systems.men.stops },
-                uPaper: { value: systems.men.paper },
-            },
-        });
-
-        return { material, geometry: new PlaneGeometry(2, 2), systems };
-    }, []);
-    useEffect(
-        () => () => {
-            value.material.dispose();
-            value.geometry.dispose();
-        },
-        [value],
-    );
-
-    return value;
 }
 
 /** The neutral studio for the box, floor and plinths (the bottles carry their own). */
@@ -363,7 +312,6 @@ function Night({
     onWarm: () => void;
 }) {
     const backdrop = useWorldsBackdrop(store);
-    const ombre = useOmbreOverlay();
     const gl0 = useThree((s) => s.gl);
     // one PMREM generator for both worlds: its cubemap shader compiles once
     const pmrem = useMemo(() => new PMREMGenerator(gl0), [gl0]);
@@ -757,8 +705,6 @@ function Night({
             store.phase === 'worlds' && (store.story > 0.001 || store.s4 > 0);
         const stage = storyStage(store.story);
         u.uResolution.value.set(size.width, size.height);
-        u.uHeader.value = collectionHeader(size.width);
-        u.uEdge.value = store.edge;
 
         // camera: crane off the stamp → dolly into the rest framing (S1), then rest (S2)
         if (filming) {
@@ -844,24 +790,9 @@ function Night({
         }
         u.uCollection.value = store.phase === 'collection' ? 1 : 0;
         u.uCollectionMen.value = store.collection === 'men' ? 1 : 0;
-        // P10a-fixes #2 C: the floor's back edge sits 16 px behind the chosen bottle's base;
-        // the band and the paper (measured by the DOM header) are the ombré pass's
-        const ov = ombre.material.uniforms;
-        const ombreOn =
-            store.phase === 'collection' &&
-            store.edge === 1 &&
-            store.pour === null &&
-            store.band !== null &&
-            store.collection !== null;
-        ov.uOn.value = ombreOn ? 1 : 0;
-        ov.uResolution.value.set(size.width, size.height);
-        if (
-            store.phase === 'collection' &&
-            store.edge > 0 &&
-            store.collection
-        ) {
-            // the chosen bottle's foot, half width and height on screen: its soft reflection
-            // (C', D) is its body mirrored, fading over ¼ of its height
+        if (store.phase === 'collection') {
+            // P10a-fixes: the chosen bottle's foot, half width and height on screen — its soft
+            // reflection on the flat field (worlds.frag.glsl) fades over 7 % of its height
             tmp.v.set(rest.collX, 0, 0).project(camera);
             const fx = ((tmp.v.x + 1) / 2) * size.width;
             const fy = ((1 - tmp.v.y) / 2) * size.height;
@@ -870,17 +801,7 @@ function Night({
             tmp.v.set(rest.collX, BOTTLE_TOTAL, 0).project(camera);
             const height = fy - ((1 - tmp.v.y) / 2) * size.height;
             u.uFoot.value.set(fx, fy, half);
-            u.uReflH.value = 0.24 * height;
-            const sys = ombre.systems[store.collection];
-            u.uGlass.value = sys.glass;
-            ov.uStops.value = sys.stops;
-            ov.uPaper.value = sys.paper;
-            if (store.band) {
-                // the band and the paper scroll with the page; the stage (field, floor,
-                // bottle) holds still behind them, as the listing slides over it
-                ov.uBandTop.value = store.band.top - window.scrollY;
-                ov.uBandBottom.value = store.band.bottom - window.scrollY;
-            }
+            u.uReflH.value = 0.07 * height;
         }
         u.uWorlds.value = f.worlds;
         u.uSeamGrow.value = f.seamLines;
@@ -1106,12 +1027,6 @@ function Night({
                 geometry={backdrop.geometry}
                 material={backdrop.material}
                 renderOrder={-1}
-                frustumCulled={false}
-            />
-            <mesh
-                geometry={ombre.geometry}
-                material={ombre.material}
-                renderOrder={800}
                 frustumCulled={false}
             />
             {/* only the floor, box and caps are diffuse: a low fill so the reflection reads */}

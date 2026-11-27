@@ -27,7 +27,6 @@ import {
     SEEN_KEY,
     useStage,
 } from './stage';
-import { curtainBackground, useHeaderEdge } from './header-edge';
 import type { NightView } from './stage';
 import type { BottleGender } from '@/components/signature/three/materials';
 
@@ -203,7 +202,6 @@ export function NightPage({
     const departing = pourFrom !== null && pourFrom === view;
     const main = useRef<HTMLElement>(null);
     const { reduced } = useMotionSafe();
-    const edge = useHeaderEdge();
     const { store, tier, live, layoutLive, lastView, freezeAt } = useStage();
     const liveStory = live && wantsLiveStory;
     const heroRef = useRef<HTMLElement>(null);
@@ -480,9 +478,7 @@ export function NightPage({
         const cover = document.createElement('div');
         cover.setAttribute('aria-hidden', 'true');
         cover.style.cssText = `position:fixed;inset:0;z-index:45;pointer-events:none;background:${
-            to === 'night'
-                ? 'var(--navy-950)'
-                : curtainBackground(to, edge, window.innerWidth)
+            to === 'night' ? 'var(--navy-950)' : `var(--ombre-${to})`
         }`;
         document.body.append(cover);
         await cover.animate(
@@ -602,9 +598,7 @@ export function NightPage({
             const cover = document.createElement('div');
             cover.setAttribute('aria-hidden', 'true');
             cover.style.cssText = `position:fixed;inset:0;z-index:45;pointer-events:none;background:${
-                view === 'night'
-                    ? 'var(--navy-950)'
-                    : curtainBackground(view, edge, window.innerWidth)
+                view === 'night' ? 'var(--navy-950)' : `var(--ombre-${view})`
             }`;
             document.body.append(cover);
             void cover
@@ -646,7 +640,7 @@ export function NightPage({
             },
         );
         revealTitle(front + 150);
-    }, [view, live, store, lastView, reduced, edge]);
+    }, [view, live, store, lastView, reduced]);
 
     // round 4: the phone thumb bar appears once the hero (and its own CTAs) has scrolled away
     const [heroGone, setHeroGone] = useState(false);

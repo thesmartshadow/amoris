@@ -130,8 +130,6 @@ if (app()->isLocal()) {
                 ->whereAlphaNumeric('product')
                 ->name('signature-product');
             Route::inertia('design-lab/night', 'design-lab/night')->name('night');
-            // P10a-fixes #2: the collection header edge, A / B (links to the real pages with ?edge=)
-            Route::inertia('design-lab/edge', 'design-lab/edge')->name('edge');
             Route::get('design-lab/night/collection/{gender}', fn (string $gender) => Inertia::render('design-lab/night', ['collection' => $gender]))
                 ->whereIn('gender', ['men', 'women'])
                 ->name('night-collection');

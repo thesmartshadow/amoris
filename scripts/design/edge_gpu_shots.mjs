@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// P10a-fixes #2: OLD | C' | D on this PC's real GPU (headed Google Chrome, hardware WebGL — never
-// SwiftShader), the stack up. Live = the tier the real GPU picks; still = ?tier=low.
+// P10a-fixes #2: the collection headers, card rows and home band on this PC's real GPU (headed
+// Google Chrome, hardware WebGL — never SwiftShader), the stack up. Live = the tier the real GPU
+// picks; still = ?tier=low. (The OLD | C′ | D comparison sheets: docs/design/screens/p10a-fixes/.)
 //
-//   node scripts/design/edge_gpu_shots.mjs [fade|ombre|flat ...]
-//   → storage/screens/p10a-fixes/gpu/<edge>/<shot>-<size>.png
+//   LOCALE=en node scripts/design/edge_gpu_shots.mjs [only-these-shot-names...]
+//   → storage/screens/p10a-fixes/gpu/final-<locale>/<shot>-<size>.png
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,36 +13,35 @@ import { chromium } from 'playwright-core';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = join(ROOT, 'storage/screens/p10a-fixes/gpu');
 const BASE = process.env.BASE ?? 'http://localhost:8080';
-const edges = process.argv.slice(2).length
-    ? process.argv.slice(2)
-    : ['fade', 'ombre', 'flat'];
+const locale = process.env.LOCALE ?? 'ar';
+const only = process.argv.slice(2);
 
 const sizes = [
     { name: '390', width: 390, height: 844 },
     { name: '1440', width: 1440, height: 900 },
 ];
 const shots = [
-    { name: 'men-live', path: '/ar/collections/men', live: true },
-    { name: 'women-live', path: '/ar/collections/women', live: true },
-    { name: 'men-still', path: '/ar/collections/men', tier: 'low' },
-    { name: 'women-still', path: '/ar/collections/women', tier: 'low' },
-    { name: 'unisex', path: '/ar/collections/unisex', tier: 'low' },
+    { name: 'men-live', path: '/LOCALE/collections/men', live: true },
+    { name: 'women-live', path: '/LOCALE/collections/women', live: true },
+    { name: 'men-still', path: '/LOCALE/collections/men', tier: 'low' },
+    { name: 'women-still', path: '/LOCALE/collections/women', tier: 'low' },
+    { name: 'unisex', path: '/LOCALE/collections/unisex', tier: 'low' },
     {
         name: 'women-cards',
-        path: '/ar/collections/women',
+        path: '/LOCALE/collections/women',
         tier: 'low',
         cards: true,
     },
     {
         name: 'men-cards',
-        path: '/ar/collections/men',
+        path: '/LOCALE/collections/men',
         tier: 'low',
         cards: true,
     },
-    { name: 'home-band', path: '/ar', tier: 'low', band: true },
+    { name: 'home-band', path: '/LOCALE', tier: 'low', band: true },
     {
         name: 'women-live-scrolled',
-        path: '/ar/collections/women',
+        path: '/LOCALE/collections/women',
         live: true,
         scroll: 150,
     },
@@ -76,10 +76,13 @@ if (/swiftshader|llvmpipe/i.test(gpu)) {
     process.exit(1);
 }
 
-for (const edge of edges) {
+{
+    const edge = `final-${locale}`;
     mkdirSync(join(OUT, edge), { recursive: true });
     for (const size of sizes) {
-        for (const shot of shots) {
+        for (const shot of shots.filter(
+            (x) => !only.length || only.includes(x.name),
+        )) {
             const mobile = size.width < 768;
             const context = await browser.newContext({
                 viewport: { width: size.width, height: size.height },
@@ -94,15 +97,15 @@ for (const edge of edges) {
             });
             const page = await context.newPage();
             const q = new URLSearchParams();
-            if (edge !== 'fade') {
-                q.set('edge', edge);
-            }
             if (shot.tier) {
                 q.set('tier', shot.tier);
             }
-            await page.goto(`${BASE}${shot.path}?${q}`, {
-                waitUntil: 'networkidle',
-            });
+            await page.goto(
+                `${BASE}${shot.path.replace('LOCALE', locale)}?${q}`,
+                {
+                    waitUntil: 'networkidle',
+                },
+            );
             await page.waitForSelector('html[data-motion]', { timeout: 30000 });
             if (shot.live) {
                 await page
@@ -127,7 +130,7 @@ for (const edge of edges) {
                 // the first card row near the top of the screen (phones included)
                 await page.evaluate(() => {
                     const card = document.querySelector(
-                        '[data-gender] .ombre-soft',
+                        '[data-gender] [data-card-backdrop]',
                     );
                     if (card) {
                         window.scrollTo(

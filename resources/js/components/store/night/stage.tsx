@@ -21,7 +21,6 @@ import type { NightStore, NightTier } from '@/components/night/store';
 import { nightConfig } from '@/components/night/config';
 import { LADDER, nextRung } from '@/components/night/quality';
 import type { QualityStep } from '@/components/night/quality';
-import { edgeCode } from '@/components/night/edge';
 import { detectNightStart } from '@/components/night/tier';
 import type { BottleGender } from '@/components/signature/three/materials';
 import { useIsClient, whenIdle } from '@/lib/client-only';
@@ -29,7 +28,6 @@ import { useMotionSafe } from '@/lib/motion/experience';
 import { cn } from '@/lib/utils';
 import { nextTask } from '@/lib/yield';
 import type { HomeSection } from '@/types/store';
-import { useHeaderEdge } from './header-edge';
 
 type SceneProps = {
     store: NightStore;
@@ -250,11 +248,6 @@ const StageContext = createContext<Stage | null>(null);
  *  only talk to the canvas never re-render when the stage's quality or tier changes (P04) */
 const StoreContext = createContext<NightStore | null>(null);
 
-/** the store when this page has a night stage (unisex collections do not) */
-export function useOptionalNightStore(): NightStore | null {
-    return useContext(StoreContext);
-}
-
 export function useNightStore(): NightStore {
     const store = useContext(StoreContext);
     if (!store) {
@@ -354,12 +347,6 @@ export function NightStage({
             });
         }, 3000);
     }, [live]);
-    // P10a-fixes: the canvas draws the same header edge as the DOM (header-edge.tsx)
-    const edge = useHeaderEdge();
-    useEffect(() => {
-        store.edge = edgeCode(edge);
-        store.wake();
-    }, [store, edge]);
     const [lastView] = useState<Stage['lastView']>(() => ({ current: null }));
     const value = useMemo(
         () => ({ store, tier, live, layoutLive, lastView, freezeAt }),

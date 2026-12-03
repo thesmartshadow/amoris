@@ -26,6 +26,11 @@ case "${APP_KEY:-}" in
     base64:*) ;;
     *) APP_KEY="base64:${APP_KEY}"; export APP_KEY ;;
 esac
+# AES-256 needs exactly 32 bytes: a wrong key passes /up but answers 500 on every page
+if [ "$(printf '%s' "${APP_KEY#base64:}" | base64 -d 2>/dev/null | wc -c)" -ne 32 ]; then
+    echo "amoris-preview: APP_KEY must be 32 random bytes, base64-encoded (Render: generateValue)" >&2
+    exit 1
+fi
 
 # the site's own address (TrustHosts answers only APP_URL's host)
 if [ -z "${APP_URL:-}" ]; then
@@ -57,13 +62,13 @@ server {
 }
 CONF
 
-# ── Laravel: wait for the database, cache config/routes/views, reset the demo data ──
+# ── Laravel: wait for the database and Key Value, cache config/routes/views, reset the data ──
 cd /var/www/html
 tries=0
-until php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); Illuminate\Support\Facades\DB::connection()->getPdo();' > /dev/null 2>&1; do
+until php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); Illuminate\Support\Facades\DB::connection()->getPdo(); Illuminate\Support\Facades\Redis::connection()->ping();' > /dev/null 2>&1; do
     tries=$((tries + 1))
     if [ "$tries" -ge 30 ]; then
-        echo "amoris-preview: the database is not reachable (DB_URL)" >&2
+        echo "amoris-preview: the database (DB_URL) or Key Value (REDIS_URL) is not reachable" >&2
         exit 1
     fi
     sleep 2

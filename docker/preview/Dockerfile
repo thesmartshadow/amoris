@@ -109,7 +109,8 @@ ENV APP_ENV=staging \
     MAIL_MAILER=log \
     INERTIA_SSR_URL=http://127.0.0.1:13714 \
     NODE_ENV=production \
-    SSR_MAX_OLD_SPACE=160
+    SSR_MAX_OLD_SPACE=160 \
+    MALLOC_ARENA_MAX=2
 
 USER app
 EXPOSE 10000

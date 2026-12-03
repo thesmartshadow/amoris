@@ -25,9 +25,9 @@
 
 ## ٢. إنشاء الـBlueprint (مرة واحدة)
 
-1. في لوحة Render: **New +** ← **Blueprint**.
+1. في لوحة Render: **New** ← **Blueprint**.
 2. اختر المستودع `thesmartshadow/amoris` ثم **Connect**.
-3. **Branch**: اختر `phase/preview-render`. ‏**Blueprint Name**: ‏`amoris-preview`. ‏**Blueprint Path**: اتركه `render.yaml`.
+3. اكتب اسم الـBlueprint ‏`amoris-preview`، واختر الفرع `phase/preview-render`. حقل **Blueprint Path** اتركه `render.yaml`.
 4. يعرض Render الموارد الثلاثة، ثم يطلب القيم المعلّمة بـ`sync: false`. انسخ كل قيمة من الملف المحلي:
 
 | المفتاح | من أين |
@@ -40,17 +40,19 @@
 | `PREVIEW_CUSTOMER_EMAIL` | الملف المحلي |
 | `PREVIEW_CUSTOMER_PASSWORD` | الملف المحلي |
 
-5. اضغط **Apply** (أو **Deploy Blueprint**). سيُنشئ Render قاعدة البيانات وKey Value، ثم يبني الصورة ويشغّلها.
+5. راجع قائمة التغييرات ثم اضغط **Deploy Blueprint**. سيُنشئ Render قاعدة البيانات وKey Value، ثم يبني الصورة ويشغّلها.
    - البناء الأول يستغرق نحو 10 إلى 15 دقيقة.
    - `APP_KEY` يولّده Render تلقائياً. ‏`APP_URL` لا تضبطه: الحاوية تأخذ عنوان `onrender.com` من Render.
 
 > **تنبيه:** يطلب Render قيم `sync: false` عند إنشاء الـBlueprint **فقط**. لتغييرها بعد ذلك:
-> ‏`amoris-preview` ← **Environment** ← عدّل القيمة ← **Save, rebuild, and deploy** (أو **Save and deploy**).
+> ‏`amoris-preview` ← **Environment** ← **Edit** ← عدّل القيمة ← من قائمة الحفظ اختر **Save and deploy**. (**Save, rebuild, and deploy** يعيد البناء أيضاً، و**Save only** يحفظ دون نشر.)
 
 ## ٣. النشر والتحقق
 
-- **أي `push`** إلى `phase/preview-render` يبدأ نشراً جديداً تلقائياً (`autoDeployTrigger: commit`).
-- النشر اليدوي: `amoris-preview` ← **Manual Deploy** ← **Deploy latest commit**.
+- **أي `push`** إلى `phase/preview-render` يبدأ نشراً جديداً تلقائياً (`autoDeployTrigger: commit`)، و**كل نشر يمسح بيانات العميل التجريبية**. بعد أن يبدأ العميل التجربة لا تدفع إلى هذا الفرع إلا عن قصد.
+  - إذا فشل نشر جديد بعد الإقلاع، يبقى القديم يعمل، لكن البيانات تكون قد أُعيد ضبطها.
+  - لإيقاف النشر التلقائي: غيّر `autoDeployTrigger` إلى `off` في `render.yaml`.
+- النشر اليدوي: `amoris-preview` ← صفحة **Deploys** ← قائمة **Manual Deploy** ← **Deploy latest commit**.
 - العنوان يظهر أعلى صفحة الخدمة: `https://amoris-preview-xxxx.onrender.com`.
   - المتصفح يطلب أولاً اسم المستخدم وكلمة المرور (`STAGING_USER` و`STAGING_PASSWORD`).
   - بعدها يفتح المتجر على `/ar` ولوحة الإدارة على `/admin`.
@@ -75,8 +77,8 @@
 
 كل ما يضيفه العميل يُحذف عند إعادة الضبط: طلبات، منتجات، صور، حسابات، إعدادات. الحسابان والسر نفسه يبقيان، فيبقى تطبيق المصادقة على هاتف العميل صالحاً.
 
-**إعادة ضبط يدوية:** `amoris-preview` ← **Manual Deploy** ← **Restart service**. الإقلاع يعيد الضبط.
-- خطة Starter مدفوعة، فيمكن أيضاً تشغيل الأمر من **Shell**:
+**إعادة ضبط يدوية:** `amoris-preview` ← **Deploys** ← **Manual Deploy** ← **Restart service**. الإقلاع يعيد الضبط.
+- خطة Starter مدفوعة، فيمكن أيضاً تشغيل الأمر من صفحة **Shell** للخدمة:
   ```
   php artisan amoris:preview-reset --force
   ```
@@ -103,11 +105,14 @@
 
 ## ٧. الذاكرة والخطة
 
-- الخطة `0.5c-512mb` (‏512 MB). القياس المحلي مذكور في `docs/PROGRESS.md` (P10 preview).
-- إذا ظهر في السجلات `Out of memory` أو أُعيد تشغيل الخدمة مراراً: ‏`amoris-preview` ← **Settings** ← **Instance Type** ← **Standard** (`1c-2g`: ‏1 CPU و2 GB).
+- الخطة `0.5c-512mb` (‏512 MB). قِسناها محلياً بالحدود نفسها:
+  - التصفح (8 زوار في الوقت نفسه): أقصى استهلاك 369 MB.
+  - رفع صورة منتج كبيرة (4000×3000) من لوحة الإدارة: أقصى استهلاك 402 MB، ثم يعود الاستهلاك إلى نحو 255 MB.
+  - لم تُقتل الحاوية لنفاد الذاكرة في أي تجربة.
+- إذا ظهر في السجلات نفاد الذاكرة، أو أُعيد تشغيل الخدمة وحدها (وهذا يمسح البيانات): انقل الخدمة إلى `1c-2g` (‏1 CPU و2 GB) من صفحة **Compute** للخدمة، أو غيّر `plan` في `render.yaml`.
 
 ## ٨. الإيقاف أو الحذف
 
-- **إيقاف مؤقت**: ‏`amoris-preview` ← **Settings** ← **Suspend Web Service**.
-- **حذف كامل**: ‏Blueprint ‏`amoris-preview` ← **Settings** ← **Delete Blueprint**، ثم احذف الخدمة وقاعدة البيانات وKey Value كلاً من صفحة **Settings** الخاصة به.
+- **إيقاف مؤقت**: ‏`amoris-preview` ← **Settings** ← زر الإيقاف المؤقت (**Suspend**) أسفل الصفحة.
+- **حذف كامل**: احذف كل مورد من صفحة **Settings** الخاصة به: الخدمة، ثم Key Value، ثم قاعدة البيانات (**Delete Database**). حذف تعريف من `render.yaml` لا يحذف المورد نفسه.
 - قاعدة البيانات المجانية تتوقف وحدها بعد 30 يوماً. لتمديد المعاينة: رقّها إلى خطة مدفوعة، أو احذفها وأنشئ الـBlueprint من جديد.

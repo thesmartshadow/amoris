@@ -9,6 +9,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Redis;
+use Throwable;
 
 /**
  * Client preview only (Render, docs/PREVIEW-RENDER.md): wipes the database and starts again from
@@ -49,9 +50,14 @@ class ResetPreview extends Command
             return $status;
         }
 
-        // after the seed: nothing cached from the old data survives (sessions, settings, queue)
+        // after the seed: nothing cached from the old data survives (sessions, settings, queue).
+        // Best effort: a Key Value that refuses FLUSHDB must not stop the preview from starting.
         foreach (['default', 'cache'] as $connection) {
-            Redis::connection($connection)->flushdb();
+            try {
+                Redis::connection($connection)->flushdb();
+            } catch (Throwable $e) {
+                $this->warn("Redis ({$connection}) not emptied: ".$e->getMessage());
+            }
         }
 
         $this->info('Preview data reset.');

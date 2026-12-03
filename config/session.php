@@ -170,7 +170,8 @@ return [
     */
 
     // P09 (DOMAIN §6.9, audit S3): Secure by default in production; plain http only elsewhere
-    'secure' => env('SESSION_SECURE_COOKIE', env('APP_ENV') === 'production'),
+    // the client preview (AMORIS_PREVIEW, HTTPS on Render) is Secure as well
+    'secure' => env('SESSION_SECURE_COOKIE', env('APP_ENV') === 'production' || (bool) env('AMORIS_PREVIEW', false)),
 
     /*
     |--------------------------------------------------------------------------

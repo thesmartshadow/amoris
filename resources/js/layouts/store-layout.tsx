@@ -8,6 +8,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { AnnouncementBar } from '@/components/store/announcement-bar';
 import { useCartMergedNotice } from '@/components/store/cart-feedback';
 import { CartHost } from '@/components/store/cart/cart-host';
+import { PreviewBanner } from '@/components/store/preview-banner';
 import { SAFE_SIDES } from '@/components/store/chrome';
 import { SearchHost } from '@/components/store/search/search-host';
 import { SiteFooter } from '@/components/store/site-footer';
@@ -19,7 +20,7 @@ import type {
     ExperienceStorage,
 } from '@/lib/motion/experience';
 
-/** chrome height: header (56 px phones / 80 px desktop) + the announcement when shown */
+/** chrome height: header (56 px phones / 80 px desktop) + the announcement (and the preview banner) when shown */
 export const CHROME_OFFSET =
     'pt-[calc(3.5rem+var(--announce-h,0px))] lg:pt-[calc(5rem+var(--announce-h,0px))]';
 
@@ -32,7 +33,7 @@ export function StoreLayout({
     experienceStorage?: ExperienceStorage | null;
 }) {
     const t = useT();
-    const { shell } = usePage().props;
+    const { shell, preview } = usePage().props;
     useCartMergedNotice();
     const experience = shell?.experience;
     const initial = useMemo<ExperienceSettings>(
@@ -75,7 +76,7 @@ export function StoreLayout({
             observer.disconnect();
             document.documentElement.style.removeProperty('--announce-h');
         };
-    }, [announcement]);
+    }, [announcement, preview]);
 
     return (
         <ExperienceProvider initial={initial} storage={experienceStorage}>
@@ -84,7 +85,8 @@ export function StoreLayout({
                 className="min-h-screen bg-navy-950 text-ivory-50"
                 style={
                     {
-                        '--announce-h': announcement ? '2.25rem' : '0px',
+                        // the preview banner (1.5rem) stacks above the announcement
+                        '--announce-h': `calc(${announcement ? '2.25rem' : '0px'} + ${preview ? '1.5rem' : '0px'})`,
                     } as CSSProperties
                 }
             >
@@ -112,9 +114,12 @@ export function StoreLayout({
                     // the notch is physical: left / right insets, not logical ones
                     style={SAFE_SIDES}
                 >
-                    {announcement && (
+                    {(announcement || preview) && (
                         <div ref={bar}>
-                            <AnnouncementBar announcement={announcement} />
+                            {preview && <PreviewBanner />}
+                            {announcement && (
+                                <AnnouncementBar announcement={announcement} />
+                            )}
                         </div>
                     )}
                     <SiteHeader />

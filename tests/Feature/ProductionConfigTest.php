@@ -38,6 +38,23 @@ test('the LAN-preview profile can never switch off history encryption in product
         ->and(productionConfig('amoris', 'security', ['AMORIS_LAN_PREVIEW' => 'true', 'APP_ENV' => 'local'])['lan_preview'])->toBeTrue();
 });
 
+test('the client-preview flag is ignored in production: no reset, no banner, staging and Secure cookies as configured (Render preview)', function () {
+    // APP_ENV=production with AMORIS_PREVIEW=true: the flag counts for nothing
+    expect(productionConfig('amoris', 'preview', ['AMORIS_PREVIEW' => 'true'])['enabled'])->toBeFalse()
+        ->and(productionConfig('amoris', 'preview', ['AMORIS_PREVIEW' => 'true', 'APP_ENV' => false])['enabled'])->toBeFalse()
+        ->and(productionConfig('amoris', 'staging', ['AMORIS_PREVIEW' => 'true'])['enabled'])->toBeFalse()
+        ->and(productionConfig('amoris', 'seo', ['AMORIS_PREVIEW' => 'true'])['indexable'])->toBeTrue()
+        ->and(productionConfig('session', 'secure', ['AMORIS_PREVIEW' => 'true']))->toBeTrue();
+
+    // the preview itself (APP_ENV=staging on Render): private, out of search engines, Secure cookies
+    $preview = ['AMORIS_PREVIEW' => 'true', 'APP_ENV' => 'staging'];
+    expect(productionConfig('amoris', 'preview', $preview)['enabled'])->toBeTrue()
+        ->and(productionConfig('amoris', 'staging', $preview)['enabled'])->toBeTrue()
+        ->and(productionConfig('amoris', 'seo', $preview)['indexable'])->toBeFalse()
+        ->and(productionConfig('session', 'secure', $preview))->toBeTrue()
+        ->and(productionConfig('amoris', 'preview', ['APP_ENV' => 'staging'])['enabled'])->toBeFalse();
+});
+
 test('forwarded headers count only from the configured proxies', function () {
     $request = Request::create('http://amoris.test/ar', server: ['REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '203.0.113.9']);
 

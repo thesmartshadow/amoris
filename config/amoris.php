@@ -1,5 +1,12 @@
 <?php
 
+/*
+| Client preview on Render (phase/preview-render, docs/PREVIEW-RENDER.md). AMORIS_PREVIEW=true is
+| ignored when APP_ENV=production, whatever else the environment says (ProductionConfigTest), and
+| the container refuses to start with both (docker/preview/entrypoint.sh).
+*/
+$preview = (bool) env('AMORIS_PREVIEW', false) && env('APP_ENV', 'production') !== 'production';
+
 return [
 
     /*
@@ -53,7 +60,8 @@ return [
     */
 
     'staging' => [
-        'enabled' => (bool) env('APP_STAGING', false),
+        // the client preview is always private
+        'enabled' => (bool) env('APP_STAGING', false) || $preview,
         'user' => env('STAGING_USER'),
         'password' => env('STAGING_PASSWORD'),
     ],
@@ -64,7 +72,30 @@ return [
     */
 
     'seo' => [
-        'indexable' => (bool) env('SEO_INDEXABLE', true) && ! (bool) env('APP_STAGING', false),
+        'indexable' => (bool) env('SEO_INDEXABLE', true) && ! (bool) env('APP_STAGING', false) && ! $preview,
+    ],
+
+    /*
+    | Client preview (Render): demo data reset on every start and daily at 04:00 Baghdad time
+    | (amoris:preview-reset), a «preview» banner on the store and the admin, production-like
+    | security (HTTPS-only headers, Secure cookies, production password rules). The two demo
+    | accounts come from the environment (Render env vars, never committed) so they survive the
+    | daily reset; the owner's authenticator is enrolled with PREVIEW_OWNER_TOTP_SECRET.
+    */
+
+    'preview' => [
+        'enabled' => $preview,
+        'owner' => [
+            'name' => env('PREVIEW_OWNER_NAME', 'مالك المتجر'),
+            'email' => env('PREVIEW_OWNER_EMAIL'),
+            'password' => env('PREVIEW_OWNER_PASSWORD'),
+            'totp_secret' => env('PREVIEW_OWNER_TOTP_SECRET'),
+        ],
+        'customer' => [
+            'name' => env('PREVIEW_CUSTOMER_NAME', 'زبون تجريبي'),
+            'email' => env('PREVIEW_CUSTOMER_EMAIL'),
+            'password' => env('PREVIEW_CUSTOMER_PASSWORD'),
+        ],
     ],
 
     /*

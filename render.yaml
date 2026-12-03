@@ -1,0 +1,125 @@
+# AMORIS — CLIENT PREVIEW on Render (Blueprint). Not production; lives on phase/preview-render only.
+# Steps in Arabic: docs/PREVIEW-RENDER.md. Everything in Frankfurt so the private (internal) URLs work.
+#
+#   web   amoris-preview      Docker (docker/preview/Dockerfile), 0.5 CPU / 512 MB, health check /up
+#   db    amoris-preview-db   PostgreSQL 18, free (expires 30 days after creation)
+#   kv    amoris-preview-kv   Key Value (Redis), free, private network only, no persistence
+#
+# Values marked `sync: false` are asked for once, when the Blueprint is created (Render dashboard).
+# They are never in this file. The demo data is reset on every start and daily at 04:00 Baghdad.
+
+services:
+    - type: web
+      name: amoris-preview
+      runtime: docker
+      branch: phase/preview-render
+      region: frankfurt
+      # "Starter" instance (0.5 CPU, 512 MB RAM); the next size is 1c-2g
+      plan: 0.5c-512mb
+      numInstances: 1
+      dockerfilePath: ./docker/preview/Dockerfile
+      dockerContext: .
+      healthCheckPath: /up
+      autoDeployTrigger: commit
+      envVars:
+          # the preview switch: ignored (and the container refuses to start) with APP_ENV=production
+          - key: AMORIS_PREVIEW
+            value: 'true'
+          - key: APP_ENV
+            value: staging
+          - key: APP_DEBUG
+            value: 'false'
+          - key: APP_NAME
+            value: AMORIS FRAGRANCE
+          - key: APP_KEY
+            generateValue: true
+          - key: APP_LOCALE
+            value: ar
+          - key: APP_FALLBACK_LOCALE
+            value: en
+          # APP_URL: left empty, the container uses RENDER_EXTERNAL_URL (https://<name>.onrender.com)
+
+          # private copy: basic auth on everything but /up, noindex (always on in the preview)
+          - key: APP_STAGING
+            value: 'true'
+          - key: STAGING_USER
+            sync: false
+          - key: STAGING_PASSWORD
+            sync: false
+
+          # Render's proxy is the only way in (TLS ends there)
+          - key: TRUSTED_PROXIES
+            value: '*'
+          - key: SESSION_SECURE_COOKIE
+            value: 'true'
+          - key: CSP_ENABLED
+            value: 'true'
+          - key: SEO_INDEXABLE
+            value: 'false'
+
+          - key: DB_CONNECTION
+            value: pgsql
+          - key: DB_URL
+            fromDatabase:
+                name: amoris-preview-db
+                property: connectionString
+          - key: REDIS_CLIENT
+            value: phpredis
+          - key: REDIS_URL
+            fromService:
+                type: keyvalue
+                name: amoris-preview-kv
+                property: connectionString
+          - key: SESSION_DRIVER
+            value: redis
+          - key: CACHE_STORE
+            value: redis
+          - key: QUEUE_CONNECTION
+            value: redis
+
+          # no e-mail leaves the preview: messages are written to the log
+          - key: MAIL_MAILER
+            value: log
+          - key: MAIL_FROM_ADDRESS
+            value: preview@amoris.invalid
+          - key: MAIL_FROM_NAME
+            value: AMORIS FRAGRANCE
+          - key: LOG_CHANNEL
+            value: stderr
+          - key: LOG_LEVEL
+            value: info
+
+          # /up checks the database and Redis only (a fresh reset has no worker heartbeat yet)
+          - key: HEALTH_REQUIRE_WORKERS
+            value: 'false'
+
+          # the client's two demo accounts (docs/PREVIEW-RENDER.md §2); they survive every reset
+          - key: PREVIEW_OWNER_EMAIL
+            sync: false
+          - key: PREVIEW_OWNER_PASSWORD
+            sync: false
+          - key: PREVIEW_OWNER_TOTP_SECRET
+            sync: false
+          - key: PREVIEW_CUSTOMER_EMAIL
+            sync: false
+          - key: PREVIEW_CUSTOMER_PASSWORD
+            sync: false
+
+    - type: keyvalue
+      name: amoris-preview-kv
+      region: frankfurt
+      plan: free
+      # private network only
+      ipAllowList: []
+      # sessions and cache carry a TTL and are evicted first (as production)
+      maxmemoryPolicy: volatile-lru
+
+databases:
+    - name: amoris-preview-db
+      region: frankfurt
+      plan: free
+      postgresMajorVersion: '18'
+      databaseName: amoris
+      user: amoris
+      # private network only
+      ipAllowList: []

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Preview;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
@@ -17,7 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Admin (Filament + Livewire): Alpine evaluates expressions and Livewire runs `@script` blocks
  * with `new Function`, so the panel also needs 'unsafe-eval' (Livewire's CSP-safe build cannot
  * parse Filament's views); the nonce still blocks injected <script> tags.
- * HSTS only in production over HTTPS (local http and LAN phone tests are never pinned).
+ * HSTS only in production (and the HTTPS client preview) over HTTPS (local http and LAN phone
+ * tests are never pinned).
  */
 final class SecurityHeaders
 {
@@ -38,7 +40,7 @@ final class SecurityHeaders
         $headers->set('Cross-Origin-Opener-Policy', 'same-origin');
         $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()');
 
-        if (app()->isProduction() && $request->isSecure()) {
+        if (Preview::productionLike() && $request->isSecure()) {
             $headers->set('Strict-Transport-Security', 'max-age='.config('amoris.security.hsts_max_age').'; includeSubDomains');
         }
 
@@ -77,7 +79,7 @@ final class SecurityHeaders
         $policy = implode('; ', array_map(fn (string $name, string $value): string => "{$name} {$value}", array_keys($directives), $directives));
 
         // only meaningful (and only honoured) on an enforced policy over HTTPS
-        if (app()->isProduction() && $request->isSecure() && ! config('amoris.security.csp_report_only')) {
+        if (Preview::productionLike() && $request->isSecure() && ! config('amoris.security.csp_report_only')) {
             $policy .= '; upgrade-insecure-requests';
         }
 

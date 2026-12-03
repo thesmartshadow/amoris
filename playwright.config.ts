@@ -25,7 +25,7 @@ export default defineConfig({
             use: { ...devices['Desktop Chrome'] },
             dependencies: ['admin-setup'],
             testIgnore:
-                /(settings-storefront|journeys)\.spec\.ts|\.lan\.spec\.ts/,
+                /(settings-storefront|journeys)\.spec\.ts|\.(lan|preview)\.spec\.ts/,
         },
         // P08: this spec changes the owner's store-wide settings (intro off, reduced motion,
         // Arabic digits, 3D off) in the admin. Beside other specs it hid the home's S0 cover and

@@ -4,6 +4,7 @@ use App\Domain\Ops\Heartbeat;
 use App\Jobs\QueueHeartbeat;
 use App\Models\Cart;
 use App\Models\User;
+use App\Support\Preview;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -25,8 +26,14 @@ Schedule::call(fn () => app(Heartbeat::class)->beat(Heartbeat::SCHEDULER))->ever
 Schedule::job(new QueueHeartbeat)->everyMinute()->name('heartbeat:queue')->onOneServer();
 Schedule::command('amoris:monitor')->everyFiveMinutes()->onOneServer()->withoutOverlapping();
 
-// P10a backups (config/backup.php): cleanup, then the encrypted DB + media backup, nightly in
-// Baghdad time; backup:monitor e-mails when the newest one is missing or older than a day
-Schedule::command('backup:clean')->dailyAt('03:00')->timezone((string) config('amoris.timezone'))->onOneServer();
-Schedule::command('backup:run')->dailyAt('03:30')->timezone((string) config('amoris.timezone'))->onOneServer()->withoutOverlapping();
-Schedule::command('backup:monitor')->dailyAt('09:00')->timezone((string) config('amoris.timezone'))->onOneServer();
+if (Preview::enabled()) {
+    // the client preview: demo data again every night at 04:00 Baghdad time; it has nothing to
+    // back up (docs/PREVIEW-RENDER.md)
+    Schedule::command('amoris:preview-reset', ['--force' => true])->dailyAt('04:00')->timezone((string) config('amoris.timezone'))->onOneServer()->withoutOverlapping();
+} else {
+    // P10a backups (config/backup.php): cleanup, then the encrypted DB + media backup, nightly in
+    // Baghdad time; backup:monitor e-mails when the newest one is missing or older than a day
+    Schedule::command('backup:clean')->dailyAt('03:00')->timezone((string) config('amoris.timezone'))->onOneServer();
+    Schedule::command('backup:run')->dailyAt('03:30')->timezone((string) config('amoris.timezone'))->onOneServer()->withoutOverlapping();
+    Schedule::command('backup:monitor')->dailyAt('09:00')->timezone((string) config('amoris.timezone'))->onOneServer();
+}

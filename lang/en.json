@@ -191,6 +191,8 @@
     "store.collection.products": "Perfumes",
     "store.night.cover": "AMORIS intro",
     "store.announcement_label": "Store announcement",
+    "store.preview_banner": "Preview copy — data for display only",
+    "store.preview_banner_label": "Preview copy",
     "store.nav.home": "Home",
     "store.listing.all": "All perfumes",
     "store.listing.offers": "Offers",

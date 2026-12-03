@@ -9,6 +9,7 @@ use App\Listeners\AuditSettingsChanges;
 use App\Policies\MediaPolicy;
 use App\Policies\PermissionPolicy;
 use App\Policies\RolePolicy;
+use App\Support\Preview;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -105,7 +106,8 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
-        Password::defaults(fn (): ?Password => app()->isProduction()
+        // the client preview shows the production password rules
+        Password::defaults(fn (): ?Password => Preview::productionLike()
             ? Password::min(12)
                 ->mixedCase()
                 ->letters()

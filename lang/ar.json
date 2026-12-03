@@ -191,6 +191,8 @@
     "store.collection.products": "العطور",
     "store.night.cover": "مقدمة أموريس",
     "store.announcement_label": "إعلان المتجر",
+    "store.preview_banner": "نسخة معاينة — البيانات للعرض فقط",
+    "store.preview_banner_label": "نسخة المعاينة",
     "store.nav.home": "الرئيسية",
     "store.listing.all": "كل العطور",
     "store.listing.offers": "العروض",

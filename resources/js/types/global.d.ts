@@ -22,6 +22,8 @@ declare module '@inertiajs/core' {
             cartCount: number;
             /** the cart drawer's contents, only after it asked for them (partial reload) */
             cartDrawer?: import('./store').CartView;
+            /** the client preview on Render: shows the «preview» banner (never shared elsewhere) */
+            preview?: true;
             /** store settings for the header, footer and motion gate (store pages) */
             shell?: Shell;
             [key: string]: unknown;

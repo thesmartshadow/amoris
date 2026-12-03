@@ -15,6 +15,7 @@ use App\Http\Middleware\NoIndex;
 use App\Http\Middleware\RequireAdminMultiFactor;
 use App\Http\Middleware\SetAdminLocale;
 use App\Livewire\AdminDatabaseNotifications;
+use App\Support\Preview;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -90,6 +91,8 @@ class AdminPanelProvider extends PanelProvider
                     ->defaultLocale('ar'),
             ])
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): View => view('filament.locale-switch'))
+            // the client preview on Render: «preview — data for display only» on every page
+            ->renderHook(PanelsRenderHook::BODY_START, fn (): string => Preview::enabled() ? view('filament.preview-banner')->render() : '')
             ->authenticatedRoutes(function (): void {
                 Route::post('locale', SwitchAdminLocale::class)->name('locale');
                 Route::get('orders/{order}/print', PrintOrder::class)->middleware(RequireAdminMultiFactor::class)->name('orders.print');

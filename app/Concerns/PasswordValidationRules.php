@@ -2,6 +2,7 @@
 
 namespace App\Concerns;
 
+use App\Support\Preview;
 use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rules\Password;
@@ -33,6 +34,6 @@ trait PasswordValidationRules
     {
         $rule = Password::min(8);
 
-        return app()->isProduction() ? $rule->uncompromised() : $rule;
+        return Preview::productionLike() ? $rule->uncompromised() : $rule;
     }
 }

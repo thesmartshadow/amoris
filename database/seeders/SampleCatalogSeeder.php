@@ -12,13 +12,14 @@ use App\Models\Category;
 use App\Models\HomeSection;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Support\Preview;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Development sample catalog (local only: refuses any other APP_ENV): the AMORIS house line plus five fictional
+ * Development sample catalog (local and the client preview only: refuses anything else): the AMORIS house line plus five fictional
  * houses, 30 products over men / women / unisex with 1–3 sizes, some discounted, some sold out,
  * notes on some. AMORIS notes are lab placeholders until the client's data sheet arrives.
  * Opening stock is booked through the StockLedger so Σ movements = stock.
@@ -96,9 +97,10 @@ class SampleCatalogSeeder extends Seeder
 
     public function run(StockLedger $ledger): void
     {
-        // Demo data never reaches a real database (P04 owner decision): local only.
-        if (! app()->environment('local')) {
-            throw new RuntimeException('SampleCatalogSeeder runs in the local environment only.');
+        // Demo data never reaches a real database (P04 owner decision): local only, and the client
+        // preview (demo data by definition, reset daily; never in production).
+        if (! Preview::allowsDemoData()) {
+            throw new RuntimeException('SampleCatalogSeeder runs in the local environment only (or the client preview).');
         }
 
         DB::transaction(function () use ($ledger): void {
